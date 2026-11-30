@@ -1,10 +1,10 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-11-28 00:48 bởi Gemini (Antigravity)
+Updated: 2026-11-30 12:55 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
 
-## 1. Mục tiêu (nguyên văn của user, dạng checklist — ĐÃ HOÀN TẤT 100%)
+## 1. Mục tiêu & Lộ trình (nguyên văn của user + các đợt nâng cấp)
 Yêu cầu gốc: "dựa trên các logic/feature/color hiện tại, đập đi xây lại toàn bộ thiết kế, UX-UI, tối ưu hiển thị sâu hơn vào các button, các icon đẹp mắt (không đại trà), độ mượt sử dụng pwa, chat mess, ..., không làm ảnh hưởng đến dữ liệu hiện tại"
 Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn hết token thì tôi đổi AI khác đọc và hoàn thiện được tiếp"
 
@@ -39,22 +39,33 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Khôi phục dán ảnh chụp màn hình (`Ctrl+V` / clipboard) trong Chat đính vào khung xem trước `.messages-photo-preview` thay vì gửi nhầm làm sticker, đồng thời căn sát phải/trái chuẩn cho ảnh & sticker trong luồng chat (`chat-bubbles.css`, `message-sticker-input.ts`, `messages/bubble.ts`, `messages/index.ts`).
   - Sửa triệt để 4 lỗi hiển thị từ ảnh thực tế trên điện thoại: (1) lỗi sập chiều cao modal trên Android WebView do đơn vị `dvh` (`love-journey.css`, `journey.css`, `overlays.css`, `keyboard.ts`, `StickerWebView.kt`) + ép nút `+ Thêm điểm đến` / `+ Thêm điều ước` nằm gọn 1 dòng; (2) modal chi tiết ảnh `polaroid-cover.css` tự động đổi nền theo Light/Dark mode; (3) trình xem ảnh Chat PWA (`message-image-viewer.css`, `message-image-viewer.ts`) chuyển sang `@layer components`, nền theo theme, đầy đủ nút Đóng/Tải về + bo góc `18px`; (4) trình xem ảnh native Android (`PhotoViewerActivity.kt`) bo góc `RoundedCornerShape(18.dp)` ôm sát tỷ lệ ảnh thật + đồng bộ Light/Dark mode.
 
+- [x] **Phase A — Hồ sơ, Date Wheel & Accent Picker tự do, Flame C, Home/Random 1:1, Album ảnh chung & Cron Pools**:
+  - **Hồ sơ (`profile.ts`, `dev-helper.ts`)**: gỡ khối cài đặt nhắc giờ trên UI prod (giữ `restoreReminderOnLoad`), chuyển nút thử thông báo đẩy thật sang Dev Helper panel, chỉ hiển thị thẻ phiên bản APK khi `isAndroidApp() === true`, và chuẩn hoá đủ 13 câu chữ tiếng Việt đã duyệt.
+  - **Date Wheel dùng chung (`src/ui/date-wheel.ts`, `date-wheel.css`)**: component vòng quay 3 cột Ngày/Tháng/Năm dùng chung cho Onboarding, Hồ sơ và Hành trình yêu (0 `<input type="date">`, 0 `!important`).
+  - **Accent Picker tự do (`src/ui/color-picker.ts`, `color-picker.css`, `theme/color-math.ts`, `theme/index.ts`)**: chọn màu tự do hệ OkLCH / Display-P3 kèm tự động tính bảng màu Sáng/Tối đạt WCAG AA `>= 4.5:1`, thêm 8 preset mới tươi tắn + giữ 6 preset legacy (`lovecheck_ui_v2_accent_custom`, 0 `<input type="color">`).
+  - **Flame C `streak` (`icons.ts`, `icons.css`, `home.ts`, `profile.ts`)**: ngọn lửa gradient cam-đỏ cố định kèm lõi tim kem (`#ffe9a8`) độc lập với màu nhấn, xám dịu khi `streak === 0`, giữ nguyên `react-fire`.
+  - **Home & Hộp bất ngờ (`home.ts`, `home.css`, `components.css`, `random.ts`, `secondary.css`)**: thẻ ảnh khoảnh khắc Home vuông `1:1` + ô trả lời nhanh dạng viên thuốc (`border-radius: 999px`, viền `1.5px solid var(--border-strong)`, `"Nhắn gì đó..."`, `13px`), và 6 ô chủ đề Hộp bất ngờ vuông bằng nhau tuyệt đối.
+  - **Hành trình yêu & Album ảnh chung (`0003_albums.sql`, `apps/api/src/routes/albums.ts`, `api/albums.ts`, `memories.ts`, `memories-albums.ts`, `memories-albums.css`, `love-journey.ts`, `journey.css`)**: thay `<select>` và ô URL ảnh bằng nút bấm bo góc chọn Khu vực / Trạng thái + bộ chọn `Album ảnh (Tùy chọn)` (tạo nhanh album inline, cuộn mượt trên 390×844); bảng D1 + API `albums`/`album_items` phân quyền theo cặp đôi, chia chunk truy vấn `IN (...)` ở mức 80 tham số, xoá album giữ nguyên ảnh check-in; thanh chip lọc Album (`?album=<id>`), chọn nhiều ảnh gán album & thêm vào album từ Polaroid viewer.
+  - **Nhắc lịch hàng ngày không lặp (`apps/api/src/services/cron.ts`)**: tắt nhánh nhắc giờ tuỳ chỉnh theo user (giữ `/api/me/reminder` & cột DB tương thích), chuyển 4 khung giờ `07:00 / 12:00 / 18:00 / 23:00` VN sang kho 7 mẫu câu tự nhiên mỗi khung với thuật toán xáo trộn định sẵn không trùng 2 ngày liên tiếp.
+
+- [ ] **Phase B — Tích hợp `vnlogos` (mục 9–15 của `implementation_plan.md`)**
+
 ## 2. Trạng thái hiện tại
-- **Toàn bộ 10 giai đoạn (P0 → P9), hệ thống Hộp thiệp bí mật hai chiều và các bản vá thực tế đã hoàn thành, triển khai lên `main`, Cloudflare D1 + Worker API (`api.couple.io.vn`), Cloudflare Pages (`couple.io.vn`) và GitHub Releases (`v0.0.51`).**
+- **Toàn bộ P0 → P9, hệ thống Hộp thiệp bí mật hai chiều (`v0.0.51`), và toàn bộ Phase A đã hoàn thành, kiểm chứng qua 2 verifier độc lập, triển khai lên `main`, Cloudflare D1 (`0003_albums.sql`) + Worker API (`api.couple.io.vn`) và Cloudflare Pages (`couple.io.vn`).**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **34 file / 165 test pass**.
+  - `npm test`: **40 file / 194 test pass** (có cưỡng chế giới hạn 100 tham số bind D1 trong `sqlite-test-d1.ts`).
   - `npm run build --workspace=apps/api` & `npm run build --workspace=apps/pwa`: xanh 100%.
-  - Android Release APK: `v0.0.51` (`versionCode = 63`), đã ký release và xuất ra `app-release.apk`.
+  - Android Release APK hiện hành: `v0.0.51` (`versionCode = 63`), đã ký release tại `app-release.apk`.
 
-## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
-1. Mở app trên điện thoại để nhận cập nhật lên `v0.0.51` (`versionCode 63`) từ GitHub Releases hoặc cài trực tiếp `app-release.apk`.
-2. Xem báo cáo nghiệm thu đầy đủ và hướng dẫn rollback tại `docs/redesign-v2/REPORT.md` và bảng số liệu tại `design/redesign-v2/metrics.md`.
+## 3. Bước kế tiếp (Phase B)
+1. **Triển khai Phase B (`vnlogos` integration — mục 9–15 của `implementation_plan.md`)**.
+2. Hậu kiểm thực tế các tính năng Phase A (Album ảnh chung, Date Wheel, Accent Picker OkLCH, Hành trình yêu) trên `couple.io.vn` và APK `v0.0.51`.
 
 ## 4. Ràng buộc bất khả xâm phạm (chi tiết: PROMPT.md mục 1)
-- Không sửa `apps/api`, `packages/shared`, `apps/admin`, schema, env, `wrangler.toml`, `docker-compose.yml`, `nginx.conf`.
+- Không sửa `packages/shared`, `apps/admin`, `.env*`, `wrangler.toml`, `docker-compose.yml`, `nginx.conf` (chỉ mở rộng API/D1 khi được duyệt rõ theo kế hoạch Phase).
 - Giữ nguyên tên + định dạng mọi khoá `localStorage` + `IndexedDB`. Khoá mới dùng `lovecheck_ui_v2_*`.
-- Không đổi chữ ký hàm trong `apps/pwa/src/api`, `store`, `router`, `session`.
+- Không đổi chữ ký hàm sẵn có trong `apps/pwa/src/api`, `store`, `router`, `session`.
 - Android: không đụng bridge `LoveCheckAndroid`, FCM, Google sign-in, share-target.
 - Push `main` = auto deploy production thật.
 
@@ -63,10 +74,11 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
 Set-Location d:\memory\check-in-love
 npm run lint
 npm test
+$env:CLOUDFLARE_ACCOUNT_ID = "8ccdd0f39d9060b1de9fdb6132acbcb7"
+npx wrangler d1 migrations apply couple-db --remote --config apps/api/wrangler.toml
+npm run deploy:api
 $env:VITE_GOOGLE_CLIENT_ID = "894898478385-g6e1nfj90upono5559an4r443f13ds9s.apps.googleusercontent.com"
 npm run build --workspace=apps/pwa
-$env:CLOUDFLARE_ACCOUNT_ID = "8ccdd0f39d9060b1de9fdb6132acbcb7"
-npm run deploy:api
 npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch main
 ```
 - Đo lại Web Vitals + chụp lại 44 ảnh `after`: `node scripts\capture-after-and-metrics.mjs`
@@ -75,10 +87,12 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
 - Shell là PowerShell: mỗi lệnh một dòng, không dùng `&&`.
 - Trong token v2: `--ink-border` là shorthand đầy đủ (`2.5px solid var(--ink-stroke-color)`), còn màu viền thuần là `--ink-stroke-color` (không viết `2px solid var(--ink-border)`).
 - Trong CSS `@layer`: mọi `!important` đặt trong `@layer legacy` sẽ thắng ngược `@layer components`, vì vậy tuyệt đối không thêm `!important` ngoài khối reduced-motion ở `01-base.css` (đã khoá bằng `p9-acceptance.test.ts`).
+- Cloudflare D1 giới hạn tối đa `100` tham số bind trên mỗi câu SQL: mọi truy vấn `IN (...)` động phải chia chunk (ví dụ `D1_IN_CHUNK_SIZE = 80`), đã khoá tự động trong `apps/api/src/db/sqlite-test-d1.ts`.
 - File secret ở gốc repo (`firebase-adminsdk` json, service account, `.env*`): KHÔNG commit thêm, KHÔNG ghi vào log.
 
 ## 7. Bản đồ file chính
-- Design System & UI v2: `apps/pwa/src/ui/*`, `apps/pwa/src/styles/{00-fonts,00-tokens,01-base,02-utilities}.css`, `apps/pwa/src/styles/10-components/*`
-- Styles theo trang: `apps/pwa/src/styles/20-pages/{preview-ui,chat-layout,chat-bubbles,chat-menus,home,checkin,camera,memories,journey,secondary,auth,profile,cards-fan-deck,cards-studio}.css`
+- Design System & UI v2: `apps/pwa/src/ui/*` (`date-wheel.ts`, `color-picker.ts`, `theme/{index,color-math}.ts`, `icons/icons.ts`), `apps/pwa/src/styles/{00-fonts,00-tokens,01-base,02-utilities}.css`, `apps/pwa/src/styles/10-components/*` (`date-wheel.css`, `color-picker.css`)
+- Styles & tính năng theo trang: `apps/pwa/src/styles/20-pages/{preview-ui,chat-layout,chat-bubbles,chat-menus,home,checkin,camera,memories,memories-albums,journey,secondary,auth,profile,cards-fan-deck,cards-studio}.css`, `apps/pwa/src/pages/memories-albums.ts`, `apps/pwa/src/api/albums.ts`
+- Backend API & D1 Migrations: `apps/api/src/routes/{albums,occasion-cards,journey,me}.ts`, `apps/api/src/services/cron.ts`, `apps/api/migrations/{0002_occasion_cards,0003_albums}.sql`
 - PWA shell & offline: `apps/pwa/public/{manifest.webmanifest,offline.html,sw.js,icons/*,screenshots/*}`
 - Tài liệu & đối chiếu: `docs/redesign-v2/{PROMPT,DECISIONS,PROGRESS,REPORT}.md`, `design/redesign-v2/{audit,metrics,icon-spec,decisions}.md`, `design/redesign-v2/{baseline,after}/`

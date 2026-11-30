@@ -81,11 +81,11 @@ export function renderRandomPage(): HTMLElement {
       categories = await getCategories();
     } catch {
       categories = [
-        { category: 'questions', label: 'Câu hỏi', description: 'Hỏi đáp thấu hiểu', icon: 'help', usageCount: 0 },
-        { category: 'snap', label: 'Chụp hình', description: 'Thử thách chụp ảnh', icon: 'camera', usageCount: 0 },
-        { category: 'today', label: 'Hôm nay', description: 'Hoạt động trong ngày', icon: 'calendar', usageCount: 0 },
-        { category: 'food', label: 'Món ăn', description: 'Hôm nay ăn gì', icon: 'gift', usageCount: 0 },
-        { category: 'universe', label: 'Vũ trụ', description: 'Lời nhắn ngẫu nhiên', icon: 'sparkle', usageCount: 0 },
+        { category: 'questions', label: 'Câu hỏi tình yêu', description: 'Hỏi đáp thấu hiểu', icon: 'help', usageCount: 0 },
+        { category: 'snap', label: 'Thử thách ảnh', description: 'Thử thách chụp ảnh', icon: 'camera', usageCount: 0 },
+        { category: 'today', label: 'Hôm nay của bạn', description: 'Hoạt động trong ngày', icon: 'calendar', usageCount: 0 },
+        { category: 'food', label: 'Ăn gì hôm nay?', description: 'Hôm nay ăn gì', icon: 'gift', usageCount: 0 },
+        { category: 'universe', label: 'Vũ trụ nói gì', description: 'Lời nhắn ngẫu nhiên', icon: 'sparkle', usageCount: 0 },
       ];
     }
     renderCategories();

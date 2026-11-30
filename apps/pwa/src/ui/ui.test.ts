@@ -125,8 +125,9 @@ describe('Design System v2 (P1 Foundation)', () => {
     expect(REACTION_ICON_MAP['❤️']).toBe('heart');
     expect(REACTION_ICON_MAP['😂']).toBe('react-haha');
 
-    // Verify hybrid icon set contract: streak preserved, memories & send use Liquid Glass, chat & settings use Enamel Sticker
-    expect(iconMarkup('streak')).toContain('cil-tone cil-fill-active');
+    // Verify hybrid icon set contract: streak uses Flame C heart-core, react-fire preserved, memories & send use Liquid Glass, chat & settings use Enamel Sticker
+    expect(iconMarkup('streak')).toContain('cil-streak-outer');
+    expect(iconMarkup('react-fire')).toContain('cil-tone cil-fill-active');
     expect(iconMarkup('memories')).toContain('cil-lg-front');
     expect(iconMarkup('send')).toContain('cil-lg-front');
     expect(iconMarkup('chat')).toContain('cil-enamel-gold');

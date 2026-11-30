@@ -11,13 +11,15 @@ const mocks = vi.hoisted(() => ({
   showModal: vi.fn(),
 }));
 
+let mockCoupleStreak = 4;
+
 vi.mock('../router', () => ({ navigate: vi.fn() }));
 vi.mock('../store/index', () => ({
   store: {
     get: () => ({
       theme: 'light',
       user: { id: 'me', partnerName: 'Bạn ấy' },
-      couple: { streak: 4, loveStartDate: '2024-01-01' },
+      couple: { streak: mockCoupleStreak, loveStartDate: '2024-01-01' },
     }),
     isAuthenticated: () => true,
     set: vi.fn(),
@@ -65,6 +67,7 @@ describe('Home interaction patches', () => {
   beforeEach(() => {
     vi.resetModules();
     document.body.innerHTML = '';
+    mockCoupleStreak = 4;
     mocks.getCachedLatestPartnerCheckin.mockReturnValue({ ...cachedCheckin, reactions: [], replies: [] });
     mocks.getLatestPartnerCheckin.mockResolvedValue({ ...cachedCheckin, reactions: [], replies: [] });
     mocks.getCheckins.mockResolvedValue({ data: [], total: 0, page: 1, limit: 12, hasMore: false });
@@ -126,5 +129,51 @@ describe('Home interaction patches', () => {
     expect(page.querySelector('.checkin-card')).toBe(card);
     expect(page.querySelector('.checkin-card-image')).toBe(image);
     expect(page.querySelector('.skeleton')).toBeNull();
+  });
+
+  it('renders Flame C streak with non-colliding gradient ids, muted state at streak=0, and pill reply composers', async () => {
+    mocks.getCheckins.mockResolvedValue({
+      data: [{ ...cachedCheckin, id: 'today-1', createdAt: new Date().toISOString() }],
+      total: 1,
+      page: 1,
+      limit: 12,
+      hasMore: false,
+    });
+
+    const { icon, iconMarkup } = await import('../ui/icons/icons');
+    const s1 = iconMarkup('streak');
+    const s2 = iconMarkup('streak');
+    const id1 = s1.match(/linearGradient id="([^"]+)"/)?.[1];
+    const id2 = s2.match(/linearGradient id="([^"]+)"/)?.[1];
+    expect(id1).toBeTruthy();
+    expect(id2).toBeTruthy();
+    expect(id1).not.toBe(id2);
+    expect(s1).toContain('cil-streak-outer');
+    expect(s1).toContain('cil-streak-core');
+    expect(iconMarkup('react-fire')).toContain('cil-tone cil-fill-active');
+
+    const { renderHomePage } = await import('./home');
+    const activePage = renderHomePage();
+    document.body.appendChild(activePage);
+    await flush();
+
+    const activeFlame = activePage.querySelector('.p-home-streak svg[data-cil-icon="streak"]');
+    expect(activeFlame).not.toBeNull();
+    expect(activeFlame?.classList.contains('c-icon--muted')).toBe(false);
+
+    const composers = activePage.querySelectorAll<HTMLFormElement>('form.p-home-inline-composer');
+    expect(composers.length).toBe(2);
+    composers.forEach((form) => {
+      const input = form.querySelector<HTMLInputElement>('input');
+      expect(input?.getAttribute('placeholder')).toBe('Nhắn gì đó...');
+    });
+
+    mockCoupleStreak = 0;
+    const zeroPage = renderHomePage();
+    const zeroChip = zeroPage.querySelector<HTMLElement>('.p-home-streak');
+    const zeroFlame = zeroPage.querySelector('.p-home-streak svg[data-cil-icon="streak"]');
+    expect(zeroChip?.classList.contains('is-zero')).toBe(true);
+    expect(zeroFlame?.classList.contains('c-icon--muted')).toBe(true);
+    expect(icon('streak').classList.contains('c-icon--muted')).toBe(true);
   });
 });

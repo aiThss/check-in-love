@@ -338,7 +338,7 @@ function buildCheckinCard(
       name="home_partner_msg"
       aria-label="Gửi tin nhắn cho khoảnh khắc này"
       maxlength="500"
-      placeholder="Nhắn gì đó cho ảnh này..."
+      placeholder="Nhắn gì đó..."
       autocomplete="off"
       autocorrect="off"
       autocapitalize="sentences"
@@ -552,7 +552,7 @@ function buildRecentMemoriesSection(): HTMLElement {
         reactionRow.className = 'rm-reaction-row';
 
         const replyForm = document.createElement('form');
-        replyForm.className = 'rm-inline-composer';
+        replyForm.className = 'rm-inline-composer p-home-inline-composer';
         replyForm.setAttribute('autocomplete', 'off');
         replyForm.innerHTML = `
           <input
@@ -560,7 +560,7 @@ function buildRecentMemoriesSection(): HTMLElement {
             name="home_chat_msg"
             aria-label="Gửi tin nhắn cho ảnh này"
             maxlength="500"
-            placeholder="Nhắn gì đó cho tấm ảnh này..."
+            placeholder="Nhắn gì đó..."
             autocomplete="off"
             autocorrect="off"
             autocapitalize="sentences"
@@ -669,8 +669,10 @@ export function renderHomePage(): HTMLElement {
   const days = calcDaysTogether(couple?.loveStartDate);
 
   const streakChip = document.createElement('div');
-  streakChip.className = 'p-home-streak';
-  streakChip.appendChild(icon('streak', { size: 16, variant: 'filled' }));
+  streakChip.className = `p-home-streak${streak <= 0 ? ' is-zero' : ''}`;
+  streakChip.dataset.streak = String(streak);
+  const streakIcon = icon('streak', { size: 16, variant: 'filled', muted: streak <= 0 });
+  streakChip.appendChild(streakIcon);
   const streakVal = document.createElement('span');
   streakVal.className = 'p-home-streak__val';
   streakVal.textContent = `${streak} ngày`;
@@ -737,6 +739,9 @@ export function renderHomePage(): HTMLElement {
     }
     const nextStreak = calcStreak(nextState.couple);
     streakVal.textContent = `${nextStreak} ngày`;
+    streakChip.dataset.streak = String(nextStreak);
+    streakChip.classList.toggle('is-zero', nextStreak <= 0);
+    streakIcon.classList.toggle('c-icon--muted', nextStreak <= 0);
     syncQuickThemeButton(nextState.theme);
   });
 

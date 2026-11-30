@@ -7,23 +7,19 @@ import { getMe, type MeResponse } from '../api/auth';
 import { showToast } from '../components/toast';
 import { showModal } from '../components/modal';
 import { openCamera, openGallery, type CameraResult } from '../components/camera';
-import { apiFetch } from '../api/client';
-import { ensurePushSubscription, isAndroidApp, testPushNotification, syncAndroidFcmNow } from '../api/push';
-import { isMockPreviewMode } from '../dev/mock-data';
+import { isAndroidApp } from '../api/push';
 import { iconMarkup } from '../ui/icons/icons';
 import { createButton, getInitials } from '../ui/primitives';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
 import { createListGroup, createListRow, createSkeleton } from '../ui/feedback';
 import { openSheet } from '../ui/overlays';
 import { triggerHaptic } from '../ui/haptics';
+import { createDateField, formatIsoDateLocal, normalizeIsoDate } from '../ui/date-wheel';
+import { createAccentPicker } from '../ui/color-picker';
 import {
-  ACCENT_PRESETS,
-  getUiAccent,
   getUiReducedMotion,
-  setUiAccent,
   setUiReducedMotion,
   setUiTheme,
-  type UiAccentId,
   type UiThemePreference,
 } from '../ui/theme/index';
 import type { User, Couple } from '../api/types';
@@ -147,209 +143,37 @@ async function checkApkUpdate(
   }
 }
 
-/* ── Check-in Reminder ── */
-const REMINDER_KEY = 'lovecheck_reminder';
-const REMINDER_MIGRATION_KEY = 'lovecheck_reminder_migrated_v2';
-
-interface ReminderSettings {
-  enabled: boolean;
-  time: string;
-  timezone: 'Asia/Ho_Chi_Minh';
-}
-
-function getReminderSettings(): ReminderSettings {
-  try {
-    const raw = localStorage.getItem(REMINDER_KEY);
-    if (raw) return JSON.parse(raw) as ReminderSettings;
-  } catch {}
-  return { enabled: false, time: '20:30', timezone: 'Asia/Ho_Chi_Minh' };
-}
-
-function saveReminderSettings(settings: ReminderSettings): void {
-  try {
-    localStorage.setItem(REMINDER_KEY, JSON.stringify(settings));
-  } catch {}
-}
-
-async function loadReminderSettings(): Promise<ReminderSettings> {
-  if (isMockPreviewMode()) return getReminderSettings();
-  const response = await apiFetch<{ reminder: ReminderSettings }>('/me/reminder');
-  return response.reminder;
-}
-
-async function saveRemoteReminderSettings(settings: ReminderSettings): Promise<ReminderSettings> {
-  if (isMockPreviewMode()) {
-    saveReminderSettings(settings);
-    return settings;
+function buildApkCard(): HTMLElement {
+  const apkCard = document.createElement('div');
+  apkCard.className = 'p-profile-card p-profile-apk-card';
+  apkCard.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <span style="width:36px;height:36px;border-radius:12px;background:var(--neutral-100);color:var(--text-primary);display:grid;place-items:center;flex-shrink:0;">
+          ${iconMarkup('download', { size: 20 })}
+        </span>
+        <div style="min-width:0;">
+          <strong style="display:block;font-size:14px;">Phiên bản ứng dụng Android</strong>
+          <span id="apk-update-status" class="u-text-secondary" style="font-size:12px;display:block;">Xem có bản mới của app Android không</span>
+        </div>
+      </div>
+      <button type="button" id="check-apk-update-btn" class="c-btn c-btn--secondary c-btn--sm c-btn--pill">Kiểm tra</button>
+    </div>
+    <button type="button" id="download-apk-update-btn" class="c-btn c-btn--primary c-btn--sm c-btn--pill c-btn--block" style="display:none;">Tải APK mới</button>
+  `;
+  const statusEl = apkCard.querySelector<HTMLElement>('#apk-update-status');
+  const checkBtn = apkCard.querySelector<HTMLButtonElement>('#check-apk-update-btn');
+  const downloadBtn = apkCard.querySelector<HTMLButtonElement>('#download-apk-update-btn');
+  if (statusEl && checkBtn && downloadBtn) {
+    checkBtn.addEventListener('click', () => void checkApkUpdate(statusEl, checkBtn, downloadBtn));
+    downloadBtn.addEventListener('click', () => {
+      window.location.href = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
+    });
   }
-  const response = await apiFetch<{ reminder: ReminderSettings }>('/me/reminder', {
-    method: 'PATCH',
-    body: JSON.stringify(settings),
-  });
-  return response.reminder;
+  return apkCard;
 }
 
 export function restoreReminderOnLoad(): void {}
-
-function getPermissionStatus(): { label: string; ok: boolean } {
-  if (isAndroidApp()) return { label: 'Thông báo Native Android FCM + SSE đang sẵn sàng', ok: true };
-  if (!('Notification' in window)) return { label: 'Đồng bộ nhắc qua máy chủ sẵn sàng', ok: true };
-  if (Notification.permission === 'granted') return { label: 'Đã cấp quyền thông báo trình duyệt (Web Push + SSE)', ok: true };
-  if (Notification.permission === 'denied') return { label: 'Quyền thông báo đang bị tắt trong cài đặt trình duyệt', ok: false };
-  return { label: 'Chưa bật quyền nhận thông báo đẩy', ok: false };
-}
-
-function buildReminderCard(): HTMLElement {
-  const card = document.createElement('div');
-  card.className = 'p-profile-card reminder-card';
-
-  const localInitial = { ...getReminderSettings() };
-
-  const render = () => {
-    const current = getReminderSettings();
-    const perm = getPermissionStatus();
-    card.replaceChildren();
-
-    const top = document.createElement('div');
-    top.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;';
-    top.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-        <span style="width:36px;height:36px;border-radius:12px;background:var(--accent-100);color:var(--accent-600);display:grid;place-items:center;flex-shrink:0;">
-          ${iconMarkup('bell', { size: 20, variant: current.enabled ? 'filled' : 'outline' })}
-        </span>
-        <div>
-          <strong style="display:block;font-size:14px;">Nhắc gửi khoảnh khắc mỗi ngày</strong>
-          <span class="u-text-secondary" style="font-size:12px;">Nhắc đúng giờ hẹn kể cả khi đã đóng ứng dụng</span>
-        </div>
-      </div>
-    `;
-
-    const sw = createSwitch({
-      ariaLabel: current.enabled ? 'Tắt nhắc check-in' : 'Bật nhắc check-in',
-      checked: current.enabled,
-      onChange: async (nowEnabled) => {
-        const timeInput = card.querySelector<HTMLInputElement>('#reminder-time-input');
-        const savedTime = timeInput?.value || current.time;
-
-        if (nowEnabled && !isAndroidApp() && 'Notification' in window) {
-          if (Notification.permission === 'denied') {
-            showToast('Quyền thông báo đang bị chặn trong trình duyệt.', 'error');
-            sw.setChecked(false);
-            return;
-          }
-          let permission: NotificationPermission = Notification.permission;
-          if (permission === 'default') permission = await Notification.requestPermission();
-          if (permission !== 'granted') {
-            showToast('Chưa cấp quyền thông báo', 'error');
-            sw.setChecked(false);
-            return;
-          }
-          const pushSetup = await ensurePushSubscription(true);
-          if (pushSetup.status !== 'subscribed') {
-            showToast(pushSetup.message ?? 'Chưa đăng ký được nhận thông báo', 'error');
-            sw.setChecked(false);
-            return;
-          }
-        }
-
-        try {
-          const next: ReminderSettings = { enabled: nowEnabled, time: savedTime, timezone: 'Asia/Ho_Chi_Minh' };
-          saveReminderSettings(await saveRemoteReminderSettings(next));
-          showToast(nowEnabled ? `Đã bật nhắc lúc ${savedTime}` : 'Đã tắt nhắc check-in', 'success');
-          render();
-        } catch {
-          sw.setChecked(!nowEnabled);
-          showToast('Không lưu được cài đặt nhắc hẹn, thử lại nhé', 'error');
-        }
-      },
-    });
-    top.appendChild(sw.element);
-    card.appendChild(top);
-
-    const timeRow = document.createElement('div');
-    timeRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--border-subtle);';
-    timeRow.innerHTML = `
-      <span style="font-size:13px;font-weight:600;">Khung giờ nhắc</span>
-      <input type="time" id="reminder-time-input" class="c-input" style="width:auto;min-height:38px;padding:4px 10px;" value="${current.time}" aria-label="Chọn giờ nhắc" />
-    `;
-    const timeInput = timeRow.querySelector<HTMLInputElement>('#reminder-time-input');
-    timeInput?.addEventListener('change', async () => {
-      const latest = getReminderSettings();
-      const newTime = timeInput.value || latest.time;
-      const next: ReminderSettings = { ...latest, time: newTime };
-      saveReminderSettings(next);
-      if (latest.enabled) {
-        try {
-          saveReminderSettings(await saveRemoteReminderSettings(next));
-          showToast(`Đã đổi giờ nhắc sang ${newTime}`, 'success');
-        } catch {
-          showToast('Không lưu được giờ nhắc', 'error');
-        }
-      }
-    });
-    card.appendChild(timeRow);
-
-    const statusFoot = document.createElement('div');
-    statusFoot.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;';
-    statusFoot.innerHTML = `
-      <span class="u-text-secondary" style="font-size:11px;display:inline-flex;align-items:center;gap:6px;">
-        ${iconMarkup(perm.ok ? 'check' : 'info', { size: 16 })}<span>${perm.label}</span>
-      </span>
-    `;
-    const testBtn = createButton({
-      label: 'Thử gửi thông báo',
-      variant: 'secondary',
-      size: 'sm',
-      pill: true,
-      leadingIcon: 'bell',
-      onClick: async () => {
-        testBtn.setLoading(true, 'Đang gửi thử...');
-        try {
-          if (isAndroidApp()) {
-            const synced = await syncAndroidFcmNow().catch(() => false);
-            if (!synced) {
-              try {
-                const rawDebug = window.LoveCheckAndroid?.getFcmDebugInfo?.();
-                if (rawDebug) {
-                  const debug = JSON.parse(rawDebug) as { error?: string };
-                  if (debug.error) {
-                    showToast(`Lỗi Firebase Native: ${debug.error}`, 'error');
-                    return;
-                  }
-                }
-              } catch {}
-            }
-          }
-          const res = await testPushNotification();
-          showToast(res.message || 'Đã gửi thông báo thử nghiệm thành công!', 'success');
-        } catch (err) {
-          showToast((err as Error)?.message || 'Không gửi được thông báo thử', 'error');
-        } finally {
-          testBtn.setLoading(false);
-        }
-      },
-    });
-    testBtn.element.id = 'btn-test-push';
-    statusFoot.appendChild(testBtn.element);
-    card.appendChild(statusFoot);
-  };
-
-  render();
-  void loadReminderSettings()
-    .then(async (remoteSettings) => {
-      const hasMigrated = localStorage.getItem(REMINDER_MIGRATION_KEY) === 'true';
-      if (!hasMigrated && localInitial.enabled && !remoteSettings.enabled) {
-        saveReminderSettings(await saveRemoteReminderSettings(localInitial));
-      } else {
-        saveReminderSettings(remoteSettings);
-      }
-      localStorage.setItem(REMINDER_MIGRATION_KEY, 'true');
-      render();
-    })
-    .catch(() => {});
-
-  return card;
-}
 
 export function renderProfilePage(): HTMLElement {
   const root = document.createElement('div');
@@ -359,7 +183,7 @@ export function renderProfilePage(): HTMLElement {
   header.className = 'p-profile-header';
   header.innerHTML = `
     <h1>Hồ sơ hai đứa</h1>
-    <p>Cá nhân hoá giao diện, thông báo và kỷ niệm chung</p>
+    <p>Thông tin, giao diện và kỷ niệm của hai đứa</p>
   `;
   root.appendChild(header);
 
@@ -429,6 +253,18 @@ export function renderProfilePage(): HTMLElement {
     return btn;
   }
 
+  function scrollAndOpenBirthdayField(selector: string): void {
+    const card =
+      root.querySelector<HTMLElement>('.birthday-settings-card')
+      ?? document.querySelector<HTMLElement>('.birthday-settings-card');
+    card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    const btn =
+      root.querySelector<HTMLButtonElement>(selector)
+      ?? document.querySelector<HTMLButtonElement>(selector);
+    btn?.focus();
+    btn?.click();
+  }
+
   function renderProfileCard(data: MeResponse): void {
     const user = data.user;
     const couple = data.couple;
@@ -471,17 +307,21 @@ export function renderProfilePage(): HTMLElement {
     myBdayBtn.type = 'button';
     myBdayBtn.id = 'btn-my-bday-pill';
     myBdayBtn.className = 'p-profile-stat-pill';
+    myBdayBtn.setAttribute('aria-label', myAge !== undefined ? `Sinh nhật của bạn (${myAge} tuổi)` : 'Đặt sinh nhật của bạn');
     myBdayBtn.innerHTML = `${iconMarkup('anniversary', { size: 16 })}<strong>${myAge !== undefined ? `${myAge} tuổi` : 'Đặt tuổi'}</strong>`;
-    myBdayBtn.addEventListener('click', () => {
-      document.querySelector<HTMLInputElement>('#birthday-self')?.focus();
-      document.querySelector('.birthday-settings-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+    myBdayBtn.addEventListener('click', () => scrollAndOpenBirthdayField('#birthday-self'));
 
+    const streakCount = couple?.streak || 0;
     const streakPill = document.createElement('div');
-    streakPill.className = 'p-profile-stat-pill p-profile-stat-pill--gold';
+    streakPill.className = `p-profile-stat-pill p-profile-stat-pill--gold${streakCount <= 0 ? ' is-zero' : ''}`;
+    streakPill.dataset.streak = String(streakCount);
     streakPill.innerHTML = `
-      <span style="display:inline-flex;align-items:center;gap:4px;">${iconMarkup('streak', { size: 16, variant: 'filled' })}<span>Chuỗi ngày</span></span>
-      <strong>${couple?.streak || 0} ngày</strong>
+      <span style="display:inline-flex;align-items:center;gap:4px;">${iconMarkup('streak', {
+        size: 16,
+        variant: 'filled',
+        className: streakCount <= 0 ? 'c-icon--muted' : undefined,
+      })}<span>Chuỗi ngày</span></span>
+      <strong>${streakCount} ngày</strong>
       <span class="streak-banner" hidden></span>
     `;
 
@@ -489,11 +329,12 @@ export function renderProfilePage(): HTMLElement {
     partnerBdayBtn.type = 'button';
     partnerBdayBtn.id = 'btn-partner-bday-pill';
     partnerBdayBtn.className = 'p-profile-stat-pill';
+    partnerBdayBtn.setAttribute(
+      'aria-label',
+      partnerAge !== undefined ? `Sinh nhật người ấy (${partnerAge} tuổi)` : 'Đặt sinh nhật người ấy',
+    );
     partnerBdayBtn.innerHTML = `${iconMarkup('anniversary', { size: 16 })}<strong>${partnerAge !== undefined ? `${partnerAge} tuổi` : 'Đặt tuổi'}</strong>`;
-    partnerBdayBtn.addEventListener('click', () => {
-      document.querySelector<HTMLInputElement>('#birthday-partner')?.focus();
-      document.querySelector('.birthday-settings-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
+    partnerBdayBtn.addEventListener('click', () => scrollAndOpenBirthdayField('#birthday-partner'));
 
     pills.append(myBdayBtn, streakPill, partnerBdayBtn);
     profileCard.appendChild(pills);
@@ -600,7 +441,7 @@ export function renderProfilePage(): HTMLElement {
     // ── Section 1: Hồ sơ & Kỷ niệm ──
     const editRow = createListRow({
       title: 'Chỉnh sửa thông tin',
-      subtitle: 'Tên hiển thị của hai đứa & Ngày bắt đầu yêu',
+      subtitle: 'Đổi tên và ngày yêu nhau',
       leadingIcon: 'edit',
       chevron: true,
       onClick: () => {
@@ -611,46 +452,63 @@ export function renderProfilePage(): HTMLElement {
 
     const journeyRow = createListRow({
       title: 'Bản đồ hẹn hò & Điều ước',
-      subtitle: 'Toạ độ đã ghé qua và mục tiêu thực hiện cùng nhau',
+      subtitle: 'Nơi đã đi và nơi muốn đi cùng nhau',
       leadingIcon: 'map',
       chevron: true,
       onClick: () => navigate('/app/journey'),
     });
 
     const cardsRow = createListRow({
-      title: 'Album & Xưởng thiệp bí mật',
-      subtitle: 'Xem lại thiệp đã nhận & tự tay làm thiệp tặng người ấy',
+      title: 'Thiệp bí mật',
+      subtitle: 'Thiệp đã nhận và thiệp tự làm tặng người ấy',
       leadingIcon: 'gift',
       chevron: true,
       onClick: () => navigate('/app/cards'),
     });
 
-    // Native Birthday Settings Card (rendered cleanly from frame 0)
+    // Birthday Settings Card (3-column wheel picker)
     const bdayCard = document.createElement('div');
     bdayCard.className = 'p-profile-card birthday-settings-card';
-    const todayIso = new Date().toISOString().split('T')[0];
-    const selfBday = user.birthday ? user.birthday.split('T')[0] : '';
-    const partBday = (user.partnerBirthday || partner?.birthday || '').split('T')[0];
-    bdayCard.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="width:36px;height:36px;border-radius:12px;background:var(--gold-bg);color:var(--gold-ink);display:grid;place-items:center;flex-shrink:0;">
-          ${iconMarkup('anniversary', { size: 20, variant: 'filled' })}
-        </span>
-        <div>
-          <strong style="display:block;font-size:14px;">Ngày sinh nhật hai đứa</strong>
-        </div>
-      </div>
-      <div class="p-bday-grid">
-        <div>
-          <label class="c-field__label" for="birthday-self" style="font-size:11px;">Sinh nhật của bạn</label>
-          <input id="birthday-self" type="date" class="c-input" max="${todayIso}" value="${selfBday}" style="margin-top:4px;min-height:42px;" />
-        </div>
-        <div>
-          <label class="c-field__label" for="birthday-partner" style="font-size:11px;">Sinh nhật người ấy</label>
-          <input id="birthday-partner" type="date" class="c-input" max="${todayIso}" value="${partBday}" style="margin-top:4px;min-height:42px;" />
-        </div>
+    const todayIso = formatIsoDateLocal();
+    const selfBday = normalizeIsoDate(user.birthday);
+    const partBday = normalizeIsoDate(user.partnerBirthday || partner?.birthday);
+
+    const bdayHead = document.createElement('div');
+    bdayHead.style.cssText = 'display:flex;align-items:center;gap:10px;';
+    bdayHead.innerHTML = `
+      <span style="width:36px;height:36px;border-radius:12px;background:var(--gold-bg);color:var(--gold-ink);display:grid;place-items:center;flex-shrink:0;">
+        ${iconMarkup('anniversary', { size: 20, variant: 'filled' })}
+      </span>
+      <div>
+        <strong style="display:block;font-size:14px;">Ngày sinh nhật hai đứa</strong>
       </div>
     `;
+
+    const bdayGrid = document.createElement('div');
+    bdayGrid.className = 'p-bday-grid';
+
+    const selfBdayField = createDateField({
+      id: 'birthday-self',
+      label: 'Sinh nhật của bạn',
+      sheetTitle: 'Sinh nhật của bạn',
+      placeholder: 'Chọn ngày',
+      value: selfBday,
+      min: '1940-01-01',
+      max: todayIso,
+    });
+
+    const partnerBdayField = createDateField({
+      id: 'birthday-partner',
+      label: 'Sinh nhật người ấy',
+      sheetTitle: 'Sinh nhật người ấy',
+      placeholder: 'Chọn ngày',
+      value: partBday,
+      min: '1940-01-01',
+      max: todayIso,
+    });
+
+    bdayGrid.append(selfBdayField.element, partnerBdayField.element);
+
     const saveBdayCtrl = createButton({
       label: 'Lưu ngày sinh nhật',
       variant: 'secondary',
@@ -658,8 +516,8 @@ export function renderProfilePage(): HTMLElement {
       pill: true,
       leadingIcon: 'check',
       onClick: async () => {
-        const sVal = bdayCard.querySelector<HTMLInputElement>('#birthday-self')?.value || null;
-        const pVal = bdayCard.querySelector<HTMLInputElement>('#birthday-partner')?.value || null;
+        const sVal = selfBdayField.getValue() || null;
+        const pVal = partnerBdayField.getValue() || null;
         saveBdayCtrl.setLoading(true, 'Đang lưu...');
         try {
           await updateProfile({ birthday: sVal, partnerBirthday: pVal });
@@ -672,13 +530,13 @@ export function renderProfilePage(): HTMLElement {
         }
       },
     });
-    bdayCard.appendChild(saveBdayCtrl.element);
+    bdayCard.append(bdayHead, bdayGrid, saveBdayCtrl.element);
 
     settingsContainer.appendChild(
       buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, cardsRow]), bdayCard),
     );
 
-    // ── Section 2: Giao diện & Màu nhấn (Theme + 6 Accent Presets + Reduced Motion) ──
+    // ── Section 2: Giao diện (Theme + Free Accent Picker + Reduced Motion) ──
     const appearanceCard = document.createElement('div');
     appearanceCard.className = 'p-profile-card theme-settings-card';
 
@@ -686,7 +544,7 @@ export function renderProfilePage(): HTMLElement {
     const themeHeader = document.createElement('div');
     themeHeader.innerHTML = `
       <strong style="display:block;font-size:14px;">Chế độ sáng tối</strong>
-      <span class="u-text-secondary" style="font-size:12px;">Đồng bộ tức thì trên toàn bộ ứng dụng</span>
+      <span class="u-text-secondary" style="font-size:12px;">Chọn sáng, tối hoặc theo điện thoại</span>
     `;
     const themeSeg = createSegmentedControl<UiThemePreference>({
       ariaLabel: 'Chọn chế độ giao diện',
@@ -710,48 +568,29 @@ export function renderProfilePage(): HTMLElement {
     accentHeader.style.paddingTop = '6px';
     accentHeader.innerHTML = `
       <strong style="display:block;font-size:14px;">Màu nhấn chủ đạo</strong>
-      <span class="u-text-secondary" style="font-size:12px;">6 sắc thái đạt chuẩn tương phản WCAG AA</span>
+      <span class="u-text-secondary" style="font-size:12px;">Tự chọn màu nhấn yêu thích riêng</span>
     `;
-    const accentGrid = document.createElement('div');
-    accentGrid.className = 'p-accent-grid';
-    accentGrid.setAttribute('role', 'radiogroup');
-    accentGrid.setAttribute('aria-label', 'Chọn màu nhấn');
 
-    const renderSwatches = () => {
-      const currentAccent = getUiAccent();
-      accentGrid.replaceChildren();
-      ACCENT_PRESETS.forEach((preset) => {
-        const active = preset.id === currentAccent;
-        const sw = document.createElement('button');
-        sw.type = 'button';
-        sw.className = `p-accent-swatch${active ? ' is-active' : ''}`;
-        sw.style.background = preset.swatchHex;
-        sw.setAttribute('role', 'radio');
-        sw.setAttribute('aria-checked', String(active));
-        sw.setAttribute('aria-label', `Màu ${preset.label}`);
-        sw.title = preset.label;
-        if (active) sw.innerHTML = iconMarkup('check', { size: 20 });
-        sw.addEventListener('click', () => {
-          triggerHaptic('select');
-          setUiAccent(preset.id as UiAccentId);
-          renderSwatches();
-          showToast(`Đã chọn sắc màu "${preset.label}"`, 'success');
-        });
-        accentGrid.appendChild(sw);
-      });
-    };
-    renderSwatches();
+    const accentPicker = createAccentPicker({
+      onChange: ({ label, hex, source }) => {
+        triggerHaptic('select');
+        showToast(
+          source === 'preset' ? `Đã chọn màu "${label}"` : `Đã chọn màu nhấn ${hex.toUpperCase()}`,
+          'success',
+        );
+      },
+    });
 
     const motionRow = document.createElement('div');
     motionRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px;border-top:1px solid var(--border-subtle);';
     motionRow.innerHTML = `
       <div>
-        <strong style="display:block;font-size:13px;">Giảm hiệu ứng chuyển động</strong>
-        <span class="u-text-secondary" style="font-size:11px;">Tắt hiệu ứng nảy và pháo tim cho máy tiết kiệm pin</span>
+        <strong style="display:block;font-size:13px;">Bớt hiệu ứng động</strong>
+        <span class="u-text-secondary" style="font-size:11px;">Đỡ giật, đỡ tốn pin</span>
       </div>
     `;
     const motionSwitch = createSwitch({
-      ariaLabel: 'Giảm hiệu ứng chuyển động',
+      ariaLabel: 'Bớt hiệu ứng động',
       checked: getUiReducedMotion() === 'on',
       onChange: (on) => {
         setUiReducedMotion(on ? 'on' : 'off');
@@ -760,50 +599,24 @@ export function renderProfilePage(): HTMLElement {
     });
     motionRow.appendChild(motionSwitch.element);
 
-    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentGrid, motionRow);
-    settingsContainer.appendChild(buildSection('Giao diện & Cá nhân hoá', appearanceCard));
+    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow);
+    settingsContainer.appendChild(buildSection('Giao diện', appearanceCard));
 
-    // ── Section 3: Thông báo & Nhắc hẹn ──
-    settingsContainer.appendChild(buildSection('Thông báo & Nhắc hẹn', buildReminderCard()));
-
-    // ── Section 4: Ứng dụng, Bảo mật & Tài khoản ──
-    const apkCard = document.createElement('div');
-    apkCard.className = 'p-profile-card';
-    apkCard.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
-        <div style="display:flex;align-items:center;gap:10px;min-width:0;">
-          <span style="width:36px;height:36px;border-radius:12px;background:var(--neutral-100);color:var(--text-primary);display:grid;place-items:center;flex-shrink:0;">
-            ${iconMarkup('download', { size: 20 })}
-          </span>
-          <div style="min-width:0;">
-            <strong style="display:block;font-size:14px;">Phiên bản ứng dụng Android</strong>
-            <span id="apk-update-status" class="u-text-secondary" style="font-size:12px;display:block;">Kiểm tra bản cài đặt APK mới nhất trên GitHub.</span>
-          </div>
-        </div>
-        <button type="button" id="check-apk-update-btn" class="c-btn c-btn--secondary c-btn--sm c-btn--pill">Kiểm tra</button>
-      </div>
-      <button type="button" id="download-apk-update-btn" class="c-btn c-btn--primary c-btn--sm c-btn--pill c-btn--block" style="display:none;">Tải APK mới</button>
-    `;
-    const statusEl = apkCard.querySelector<HTMLElement>('#apk-update-status');
-    const checkBtn = apkCard.querySelector<HTMLButtonElement>('#check-apk-update-btn');
-    const downloadBtn = apkCard.querySelector<HTMLButtonElement>('#download-apk-update-btn');
-    if (statusEl && checkBtn && downloadBtn) {
-      checkBtn.addEventListener('click', () => void checkApkUpdate(statusEl, checkBtn, downloadBtn));
-      downloadBtn.addEventListener('click', () => {
-        window.location.href = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
-      });
-    }
-
-    const authMethod = user.googleId ? 'Google Identity' : user.email ? `Email (${user.email})` : 'Thiết bị tin cậy';
+    // ── Section 3: Tài khoản ──
+    const loginSubtitle = user.googleId
+      ? 'Bạn đang đăng nhập bằng Google'
+      : user.email
+        ? `Bạn đang đăng nhập bằng email (${user.email})`
+        : 'Bạn đang đăng nhập bằng mã cặp đôi';
     const securityRow = createListRow({
-      title: 'Bảo mật & Thiết bị tin cậy',
-      subtitle: `Đang xác thực qua: ${authMethod}`,
+      title: 'Cách đăng nhập',
+      subtitle: loginSubtitle,
       leadingIcon: 'shield',
     });
 
     const installGuideRow = createListRow({
-      title: 'Hướng dẫn thêm vào Màn hình chính',
-      subtitle: 'Cài đặt biểu tượng PWA nhanh trên iPhone & Android',
+      title: 'Thêm app ra màn hình chính',
+      subtitle: 'Cách cài về iPhone hoặc Android',
       leadingIcon: 'install',
       chevron: true,
       onClick: () => navigate('/install'),
@@ -811,7 +624,7 @@ export function renderProfilePage(): HTMLElement {
 
     const logoutRow = createListRow({
       title: 'Đăng xuất khỏi thiết bị này',
-      subtitle: 'Xoá phiên đăng nhập cục bộ, giữ nguyên dữ liệu trên máy chủ',
+      subtitle: 'Chỉ thoát trên máy này, dữ liệu vẫn được giữ',
       leadingIcon: 'logout',
       onClick: () => {
         showModal({
@@ -829,17 +642,21 @@ export function renderProfilePage(): HTMLElement {
       },
     });
 
-    settingsContainer.appendChild(
-      buildSection('Ứng dụng & Bảo mật', apkCard, createListGroup([securityRow, installGuideRow, logoutRow])),
-    );
+    const accountNodes: HTMLElement[] = [];
+    if (isAndroidApp()) {
+      accountNodes.push(buildApkCard());
+    }
+    accountNodes.push(createListGroup([securityRow, installGuideRow, logoutRow]));
+
+    settingsContainer.appendChild(buildSection('Tài khoản', ...accountNodes));
   }
 
   function showEditProfileModal(user: User, couple: Couple): void {
     const form = document.createElement('div');
     form.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%;text-align:left;';
 
-    const originalDate = couple.loveStartDate ? new Date(couple.loveStartDate) : new Date();
-    const dateString = originalDate.toISOString().substring(0, 10);
+    const todayIso = formatIsoDateLocal();
+    const dateString = normalizeIsoDate(couple.loveStartDate) || todayIso;
 
     form.innerHTML = `
       <div>
@@ -850,11 +667,18 @@ export function renderProfilePage(): HTMLElement {
         <label class="c-field__label" for="edit-partner-name">Tên người thương</label>
         <input type="text" id="edit-partner-name" class="c-input" value="${user.partnerName || ''}" style="margin-top:4px;" required />
       </div>
-      <div>
-        <label class="c-field__label" for="edit-love-date">Ngày bắt đầu yêu</label>
-        <input type="date" id="edit-love-date" class="c-input" value="${dateString}" style="margin-top:4px;" required />
-      </div>
     `;
+
+    const loveDateField = createDateField({
+      id: 'edit-love-date',
+      label: 'Ngày bắt đầu yêu',
+      sheetTitle: 'Ngày bắt đầu yêu',
+      placeholder: 'Chọn ngày bắt đầu yêu',
+      value: dateString,
+      min: '1940-01-01',
+      max: todayIso,
+    });
+    form.appendChild(loveDateField.element);
 
     showModal({
       title: 'Chỉnh sửa thông tin',
@@ -865,7 +689,7 @@ export function renderProfilePage(): HTMLElement {
       onConfirm: async () => {
         const displayName = (form.querySelector('#edit-my-name') as HTMLInputElement).value.trim();
         const partnerName = (form.querySelector('#edit-partner-name') as HTMLInputElement).value.trim();
-        const loveStartDate = (form.querySelector('#edit-love-date') as HTMLInputElement).value;
+        const loveStartDate = loveDateField.getValue();
         if (!displayName || !partnerName || !loveStartDate) {
           showToast('Vui lòng điền đầy đủ thông tin!', 'error');
           throw new Error('Fields missing');

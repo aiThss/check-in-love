@@ -171,6 +171,29 @@
     color: var(--accent-700);
   }
 
+  .dev-push-box {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .dev-push-status {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+
+  .dev-push-status.is-ok {
+    color: var(--text-primary);
+  }
+
   .dev-panel-footer {
     display: flex;
     gap: 8px;

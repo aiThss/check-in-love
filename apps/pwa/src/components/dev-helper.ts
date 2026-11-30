@@ -2,7 +2,9 @@ import '../styles/10-components/dev-helper.css';
 import { navigate, getCurrentPath } from '../router';
 import { showToast } from './toast';
 import { store, type AppState } from '../store';
+import { isAndroidApp, syncAndroidFcmNow, testPushNotification } from '../api/push';
 import { iconMarkup } from '../ui/icons/icons';
+import { createButton } from '../ui/primitives';
 import {
   clearMockPreviewData,
   clearMockNewUserData,
@@ -10,6 +12,14 @@ import {
   MOCK_GOOGLE_NEW_USER_TOKEN,
   seedMockPreviewData,
 } from '../dev/mock-data';
+
+function getPushPermissionStatus(): { label: string; ok: boolean } {
+  if (isAndroidApp()) return { label: 'Thông báo Native Android FCM + SSE đang sẵn sàng', ok: true };
+  if (!('Notification' in window)) return { label: 'Trình duyệt không hỗ trợ Notification API', ok: false };
+  if (Notification.permission === 'granted') return { label: 'Đã cấp quyền thông báo trình duyệt (Web Push + SSE)', ok: true };
+  if (Notification.permission === 'denied') return { label: 'Quyền thông báo đang bị tắt trong trình duyệt', ok: false };
+  return { label: 'Chưa bật quyền nhận thông báo đẩy', ok: false };
+}
 
 export function initDevHelper(): void {
   // Only mount once
@@ -31,7 +41,7 @@ export function initDevHelper(): void {
 
   root.innerHTML = `
     <div class="dev-helper-actions">
-      <button class="dev-theme-toggle-btn" id="dev-theme-toggle-btn" type="button" aria-pressed="false">
+      <button class="dev-theme-toggle-btn" id="dev-theme-toggle-btn" type="button" aria-pressed="false" aria-label="Chuyển chế độ giao diện">
         <span class="dev-theme-icon" aria-hidden="true"></span>
       </button>
       <button class="dev-helper-toggle-btn" id="dev-toggle-btn" type="button" aria-label="Mở bảng công cụ Dev" title="Kéo thả di chuyển / Click mở Dev Panel">
@@ -56,7 +66,12 @@ export function initDevHelper(): void {
         <button class="dev-jump-btn" type="button" data-target="login-google">${iconMarkup('google', { size: 16 })}<span>Login Google</span></button>
       </div>
 
-      <div class="dev-section-title">${iconMarkup('bell', { size: 16 })}<span>Test Thông báo Toast</span></div>
+      <div class="dev-section-title">${iconMarkup('bell', { size: 16 })}<span>Push thật & Quyền thông báo</span></div>
+      <div class="dev-push-box" id="dev-push-box">
+        <div class="dev-push-status" id="dev-push-status"></div>
+      </div>
+
+      <div class="dev-section-title">${iconMarkup('sparkle', { size: 16 })}<span>Test Thông báo Toast</span></div>
       <div class="dev-noti-links">
         <button class="dev-noti-btn" type="button" data-noti="checkin-success">${iconMarkup('camera', { size: 16 })}<span>Check-in OK</span></button>
         <button class="dev-noti-btn" type="button" data-noti="checkin-error">${iconMarkup('alert', { size: 16 })}<span>Check-in Lỗi</span></button>
@@ -82,9 +97,57 @@ export function initDevHelper(): void {
   const themeIcon = root.querySelector<HTMLElement>('.dev-theme-icon')!;
   const panel = root.querySelector<HTMLElement>('#dev-panel')!;
   const closeBtn = root.querySelector<HTMLButtonElement>('#dev-close-btn')!;
+  const pushBox = root.querySelector<HTMLElement>('#dev-push-box')!;
+  const pushStatusEl = root.querySelector<HTMLElement>('#dev-push-status')!;
   const loadPreviewBtn = root.querySelector<HTMLButtonElement>('#dev-load-preview-btn')!;
   const fillMockBtn = root.querySelector<HTMLButtonElement>('#dev-fill-mock-btn')!;
   const clearBtn = root.querySelector<HTMLButtonElement>('#dev-clear-btn')!;
+
+  function renderPushStatus(): void {
+    const perm = getPushPermissionStatus();
+    pushStatusEl.className = `dev-push-status${perm.ok ? ' is-ok' : ''}`;
+    pushStatusEl.innerHTML = `${iconMarkup(perm.ok ? 'check' : 'info', { size: 16 })}<span>${perm.label}</span>`;
+  }
+
+  renderPushStatus();
+
+  const testPushBtn = createButton({
+    label: 'Thử gửi thông báo',
+    variant: 'secondary',
+    size: 'sm',
+    pill: true,
+    block: true,
+    leadingIcon: 'bell',
+    onClick: async () => {
+      testPushBtn.setLoading(true, 'Đang gửi thử...');
+      try {
+        if (isAndroidApp()) {
+          const synced = await syncAndroidFcmNow().catch(() => false);
+          if (!synced) {
+            try {
+              const rawDebug = window.LoveCheckAndroid?.getFcmDebugInfo?.();
+              if (rawDebug) {
+                const debug = JSON.parse(rawDebug) as { error?: string };
+                if (debug.error) {
+                  showToast(`Lỗi Firebase Native: ${debug.error}`, 'error');
+                  return;
+                }
+              }
+            } catch {}
+          }
+        }
+        const res = await testPushNotification();
+        showToast(res.message || 'Đã gửi thông báo thử nghiệm thành công!', 'success');
+      } catch (err) {
+        showToast((err as Error)?.message || 'Không gửi được thông báo thử', 'error');
+      } finally {
+        testPushBtn.setLoading(false);
+        renderPushStatus();
+      }
+    },
+  });
+  testPushBtn.element.id = 'btn-test-push';
+  pushBox.appendChild(testPushBtn.element);
 
   const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -200,7 +263,8 @@ export function initDevHelper(): void {
       e.stopPropagation();
       return;
     }
-    panel.classList.toggle('hidden-dev-panel');
+    const nowOpen = !panel.classList.toggle('hidden-dev-panel');
+    if (nowOpen) renderPushStatus();
   });
 
   closeBtn.addEventListener('click', () => {
@@ -240,7 +304,7 @@ export function initDevHelper(): void {
     });
   });
 
-  // Handle Real PWA Notification Tests
+  // Handle Toast Previews
   root.querySelectorAll<HTMLButtonElement>('.dev-noti-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const notiType = btn.getAttribute('data-noti');

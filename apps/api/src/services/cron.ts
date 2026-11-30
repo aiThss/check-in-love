@@ -10,57 +10,257 @@ import {
   type OccasionCardRow,
 } from './occasion-schedule';
 import { sendPushToUser } from './push';
-import { emitRealtimeEvent } from './realtime';
 import { deleteStoredFile } from './storage';
 import { getVNDateKey } from './streak';
 
-const DAILY_SCHEDULES: Array<{
+export type DailyScheduleTag =
+  | 'daily-checkin-07'
+  | 'daily-checkin-12'
+  | 'daily-checkin-18'
+  | 'daily-checkin-23';
+
+export interface DailyReminderTemplate {
+  title: string;
+  body: (partnerName: string) => string;
+}
+
+export interface PickedDailyReminder {
+  index: number;
+  title: string;
+  body: string;
+  url: string;
+}
+
+export const DAILY_REMINDER_POOLS: Record<DailyScheduleTag, ReadonlyArray<DailyReminderTemplate>> = {
+  'daily-checkin-07': [
+    {
+      title: 'Sáng rồi ☀️',
+      body: (name) => `Gửi ${name} một tấm ảnh đầu ngày nhé.`,
+    },
+    {
+      title: 'Dậy chưa đó? 🌤️',
+      body: (name) => `${name} đang chờ xem khoảnh khắc sáng nay của bạn nè.`,
+    },
+    {
+      title: 'Chào ngày mới ☀️',
+      body: (name) => `Cho ${name} xem sáng nay bạn đang ở đâu nào.`,
+    },
+    {
+      title: 'Bình minh gọi tên 🥐',
+      body: (name) => `Chụp nhanh một tấm gửi ${name} lấy vía ngày vui nha.`,
+    },
+    {
+      title: 'Sáng nay thế nào? ☕',
+      body: (name) => `Cà phê hay còn ngái ngủ, khoe với ${name} một chút đi.`,
+    },
+    {
+      title: 'Mở mắt nhớ nhau 💛',
+      body: (name) => `Thả nhẹ một tấm ảnh chào buổi sáng cho ${name} nhé.`,
+    },
+    {
+      title: 'Ngày mới bắt đầu rồi 🌱',
+      body: (name) => `Gửi ${name} chút năng lượng đầu ngày nào.`,
+    },
+  ],
+  'daily-checkin-12': [
+    {
+      title: 'Giờ nghỉ trưa tới rồi 🍜',
+      body: (name) => `Trưa nay ăn gì đó? Chụp khoe ${name} một tấm đi!`,
+    },
+    {
+      title: 'Nghỉ tay ăn trưa thôi 🍱',
+      body: (name) => `Cho ${name} xem bữa trưa hôm nay của bạn có gì ngon nè.`,
+    },
+    {
+      title: 'Trưa rồi, đói chưa? 🥢',
+      body: (name) => `Đừng quên ăn đúng bữa rồi gửi ${name} một tấm ảnh nha.`,
+    },
+    {
+      title: 'Nạp lại năng lượng nào 🧋',
+      body: (name) => `Tranh thủ giờ nghỉ cập nhật tình hình cho ${name} yên tâm nhé.`,
+    },
+    {
+      title: 'Giữa ngày nhớ nhau 🌤️',
+      body: (name) => `Bận mấy cũng nhớ ăn trưa nha, ${name} đang ngóng tin bạn đó.`,
+    },
+    {
+      title: 'Trưa nay đi đâu thế? 🥗',
+      body: (name) => `Chụp nhẹ góc bàn ăn hay ly nước gửi ${name} xem chung với.`,
+    },
+    {
+      title: 'Tạm gác việc chút nha 🍵',
+      body: (name) => `Nghỉ ngơi xíu rồi thả một tấm ảnh trưa cho ${name} vui nè.`,
+    },
+  ],
+  'daily-checkin-18': [
+    {
+      title: 'Chiều muộn rồi 🌅',
+      body: (name) => `Hôm nay của bạn thế nào, kể cho ${name} nghe với.`,
+    },
+    {
+      title: 'Tan làm chưa đó? 🌇',
+      body: (name) => `Trên đường về nhớ chụp một tấm gửi ${name} nha.`,
+    },
+    {
+      title: 'Hoàng hôn xuống rồi 🧡',
+      body: (name) => `Khép lại giờ làm, chia sẻ một khoảnh khắc chiều nay với ${name} nhé.`,
+    },
+    {
+      title: 'Chiều êm đềm 🌿',
+      body: (name) => `Cho ${name} biết tối nay bạn định ăn gì hay đi đâu nào.`,
+    },
+    {
+      title: 'Hết giờ bận rộn chưa? 🛵',
+      body: (name) => `Gửi ${name} một tấm ảnh báo bình an cuối chiều nha.`,
+    },
+    {
+      title: 'Chiều nay ổn không? 💬',
+      body: (name) => `Dù vui hay mệt, thả một tấm ảnh để ${name} ở cạnh bạn nhé.`,
+    },
+    {
+      title: 'Gió chiều mát chưa 🌤️',
+      body: (name) => `Cập nhật nhẹ một tấm hình chiều muộn cho ${name} đỡ nhớ nào.`,
+    },
+  ],
+  'daily-checkin-23': [
+    {
+      title: 'Khuya rồi đó 🌙',
+      body: (name) => `Gửi ${name} một tấm ảnh cuối ngày rồi mình đi ngủ nhé.`,
+    },
+    {
+      title: 'Chúc ngủ ngon nha ✨',
+      body: (name) => `Đừng để đứt chuỗi ngày bên ${name}, thả nhẹ một tấm trước khi ngủ nào.`,
+    },
+    {
+      title: 'Sắp hết ngày rồi 🌙',
+      body: (name) => `Còn kịp lưu lại một khoảnh khắc hôm nay cùng ${name} đó.`,
+    },
+    {
+      title: 'Lên giường chưa? 🛌',
+      body: (name) => `Nhắn nhẹ bằng một tấm ảnh chúc ${name} ngủ ngon nhé 💕`,
+    },
+    {
+      title: 'Đêm yên tĩnh rồi ⭐',
+      body: (name) => `Hôm nay chưa kịp gửi ảnh cho ${name} kìa, chụp nhanh một tấm nha.`,
+    },
+    {
+      title: 'Trước khi nhắm mắt 🌙',
+      body: (name) => `Giữ lửa chuỗi ngày với ${name} bằng một tấm hình khuya nhé.`,
+    },
+    {
+      title: 'Một ngày dài khép lại 💤',
+      body: (name) => `Gửi ${name} chút hơi ấm cuối ngày rồi ngủ thật ngon nha.`,
+    },
+  ],
+};
+
+const DAILY_SCHEDULES: ReadonlyArray<{
   hour: number;
   minute: number;
-  tag: string;
-  getMessage: (partnerName: string) => { title: string; body: string; url: string };
+  tag: DailyScheduleTag;
 }> = [
-  {
-    hour: 7,
-    minute: 0,
-    tag: 'daily-checkin-07',
-    getMessage: (partnerName) => ({
-      title: 'Chào buổi sáng hai bạn! ☀️',
-      body: `Gửi một check-in đầu ngày cho ${partnerName || 'người ấy'} nhé!`,
-      url: '/app/checkin',
-    }),
-  },
-  {
-    hour: 12,
-    minute: 0,
-    tag: 'daily-checkin-12',
-    getMessage: (partnerName) => ({
-      title: 'Giờ nghỉ trưa tới rồi 🍜',
-      body: `Hôm nay ăn gì nè? Chụp một bức ảnh khoe ${partnerName || 'người ấy'} đi!`,
-      url: '/app/checkin',
-    }),
-  },
-  {
-    hour: 18,
-    minute: 0,
-    tag: 'daily-checkin-18',
-    getMessage: (partnerName) => ({
-      title: 'Chiều êm đềm 🌅',
-      body: `Cuối ngày rồi, kể cho ${partnerName || 'người ấy'} nghe hôm nay của bạn thế nào?`,
-      url: '/app/checkin',
-    }),
-  },
-  {
-    hour: 23,
-    minute: 0,
-    tag: 'daily-checkin-23',
-    getMessage: (partnerName) => ({
-      title: 'Chúc ngủ ngon 🌙',
-      body: `Đừng quên giữ streak cùng ${partnerName || 'người ấy'} trước khi đi ngủ nhé 💕`,
-      url: '/app/checkin',
-    }),
-  },
+  { hour: 7, minute: 0, tag: 'daily-checkin-07' },
+  { hour: 12, minute: 0, tag: 'daily-checkin-12' },
+  { hour: 18, minute: 0, tag: 'daily-checkin-18' },
+  { hour: 23, minute: 0, tag: 'daily-checkin-23' },
 ];
+
+function fnv1a32(input: string): number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return hash >>> 0;
+}
+
+function nextPrng(state: number): number {
+  let x = (state + 0x6d2b79f5) | 0;
+  x = Math.imul(x ^ (x >>> 15), x | 1);
+  x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+  return (x ^ (x >>> 14)) >>> 0;
+}
+
+function parseDateKeyToEpochDay(dateKey: string): number | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey.trim());
+  if (!match) return null;
+  const year = Number.parseInt(match[1], 10);
+  const month = Number.parseInt(match[2], 10);
+  const day = Number.parseInt(match[3], 10);
+  const utcMs = Date.UTC(year, month - 1, day);
+  if (Number.isNaN(utcMs)) return null;
+  return Math.floor(utcMs / 86_400_000);
+}
+
+function buildBlockPermutation(size: number, seedPrefix: string, block: number): number[] {
+  const arr = Array.from({ length: size }, (_, i) => i);
+  let state = fnv1a32(`${seedPrefix}#block:${block}`);
+  for (let i = size - 1; i > 0; i -= 1) {
+    state = nextPrng(state);
+    const j = state % (i + 1);
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+/**
+ * Deterministically picks an index in `0..poolSize-1` from `(userId, dateKey, slotTag)`
+ * using shuffled `poolSize`-day blocks with boundary de-duplication so the same user
+ * never gets the same variant on two consecutive calendar days.
+ */
+export function pickReminderVariantIndex(
+  poolSize: number,
+  userId: string,
+  dateKey: string,
+  slotTag = 'default',
+): number {
+  if (poolSize <= 1) return 0;
+
+  const seedPrefix = `${slotTag}:${userId}`;
+  const epochDay = parseDateKeyToEpochDay(dateKey);
+  if (epochDay === null) {
+    return fnv1a32(`${seedPrefix}:${dateKey}`) % poolSize;
+  }
+
+  if (poolSize === 2) {
+    const offset = fnv1a32(seedPrefix) & 1;
+    return (((epochDay + offset) % 2) + 2) % 2;
+  }
+
+  const block = Math.floor(epochDay / poolSize);
+  const pos = ((epochDay % poolSize) + poolSize) % poolSize;
+  const currentPerm = buildBlockPermutation(poolSize, seedPrefix, block);
+
+  // `prevPerm[poolSize - 1]` is untouched by any boundary swap in `block - 1` because `poolSize >= 3`.
+  const prevPerm = buildBlockPermutation(poolSize, seedPrefix, block - 1);
+  if (currentPerm[0] === prevPerm[poolSize - 1]) {
+    const tmp = currentPerm[0];
+    currentPerm[0] = currentPerm[1];
+    currentPerm[1] = tmp;
+  }
+
+  return currentPerm[pos];
+}
+
+export function pickDailyReminderMessage(
+  tag: DailyScheduleTag,
+  userId: string,
+  dateKey: string,
+  partnerName?: string | null,
+): PickedDailyReminder {
+  const pool = DAILY_REMINDER_POOLS[tag];
+  const index = pickReminderVariantIndex(pool.length, userId, dateKey, tag);
+  const template = pool[index];
+  const displayPartner = partnerName?.trim() || 'người ấy';
+  return {
+    index,
+    title: template.title,
+    body: template.body(displayPartner),
+    url: '/app/checkin',
+  };
+}
 
 function getZoneClock(date: Date, timeZone: string): { dateKey: string; timeHHMM: string; hour: number; minute: number } {
   try {
@@ -114,91 +314,9 @@ export async function runScheduledTasks(env: WorkerEnv, now: Date = new Date()):
   const config = resolveConfig(env);
   const vnClock = getZoneClock(now, 'Asia/Ho_Chi_Minh');
 
-  // 1) Per-user custom reminder check
-  const reminderCandidates = await queryAll<UserRow>(
-    env.DB,
-    `SELECT * FROM users
-     WHERE reminder_enabled = 1
-       AND status = 'active'
-       AND couple_id IS NOT NULL`,
-  );
-
-  for (const user of reminderCandidates) {
-    const tz = user.reminder_timezone || 'Asia/Ho_Chi_Minh';
-    const localClock = getZoneClock(now, tz);
-    if (user.reminder_time !== localClock.timeHHMM) continue;
-    if (user.reminder_last_sent_date === localClock.dateKey) continue;
-
-    // Atomic lease to avoid double delivery across retries
-    const leaseRes = await execute(
-      env.DB,
-      `UPDATE users
-       SET reminder_lease_date = ?, updated_at = ?
-       WHERE id = ?
-         AND (reminder_lease_date IS NULL OR reminder_lease_date != ?)
-         AND (reminder_last_sent_date IS NULL OR reminder_last_sent_date != ?)`,
-      [localClock.dateKey, now.toISOString(), user.id, localClock.dateKey, localClock.dateKey],
-    );
-    if ((leaseRes.meta?.changes ?? 0) === 0) continue;
-
-    // Skip if user already checked in today (VN date / local recent 24h check)
-    const todayCheckins = await queryAll<{ created_at: string }>(
-      env.DB,
-      `SELECT created_at FROM checkins
-       WHERE owner_id = ? AND deleted_at IS NULL
-       ORDER BY created_at DESC LIMIT 5`,
-      [user.id],
-    );
-    const hasCheckedInToday = todayCheckins.some(
-      (c) => getZoneClock(new Date(c.created_at), tz).dateKey === localClock.dateKey,
-    );
-    if (hasCheckedInToday) {
-      await execute(
-        env.DB,
-        'UPDATE users SET reminder_last_sent_date = ?, reminder_lease_date = NULL, updated_at = ? WHERE id = ?',
-        [localClock.dateKey, now.toISOString(), user.id],
-      );
-      continue;
-    }
-
-    const partner = await findPartnerUser(env.DB, user.couple_id, user.id);
-    const partnerName = partner?.display_name || user.partner_name || 'người ấy';
-
-    try {
-      await sendPushToUser(env, config, user.id, {
-        title: 'Đã đến giờ Check IN rồi 💕',
-        body: `Gửi một khoảnh khắc nhỏ trong ngày cho ${partnerName} nhé!`,
-        url: '/app/checkin',
-        targetUrl: '/app/checkin',
-        tag: `checkin-reminder-${localClock.dateKey}`,
-        kind: 'reminder',
-        actionType: 'reminder',
-        type: 'reminder',
-        senderName: 'Check IN Love',
-      });
-
-      await emitRealtimeEvent(env, user.id, {
-        type: 'reminder',
-        title: 'Đã đến giờ Check IN rồi 💕',
-        body: `Gửi một khoảnh khắc nhỏ trong ngày cho ${partnerName} nhé!`,
-        targetUrl: '/app/checkin',
-        url: '/app/checkin',
-      });
-
-      await execute(
-        env.DB,
-        'UPDATE users SET reminder_last_sent_date = ?, reminder_lease_date = NULL, updated_at = ? WHERE id = ?',
-        [localClock.dateKey, now.toISOString(), user.id],
-      );
-    } catch (err) {
-      await execute(
-        env.DB,
-        'UPDATE users SET reminder_lease_date = NULL, updated_at = ? WHERE id = ? AND reminder_lease_date = ?',
-        [now.toISOString(), user.id, localClock.dateKey],
-      );
-      logger.error('Failed scheduled check-in reminder', err, { userId: user.id });
-    }
-  }
+  // 1) Per-user custom reminder check is intentionally disabled.
+  //    `reminder_*` columns in `users` and `/api/me/reminder` remain intact for backward compatibility,
+  //    while notifications now only fire on the fixed Vietnam daily slots below.
 
   // 2) Fixed VN daily broadcasts (07:00, 12:00, 18:00, 23:00)
   for (const schedule of DAILY_SCHEDULES) {
@@ -226,7 +344,13 @@ export async function runScheduledTasks(env: WorkerEnv, now: Date = new Date()):
       );
       if (latest && getVNDateKey(new Date(latest.created_at)) === vnToday) continue;
 
-      const msg = schedule.getMessage(user.partner_name);
+      let partnerName = user.partner_name?.trim() || '';
+      if (!partnerName) {
+        const partner = await findPartnerUser(env.DB, user.couple_id, user.id);
+        partnerName = partner?.display_name?.trim() || 'người ấy';
+      }
+
+      const msg = pickDailyReminderMessage(schedule.tag, user.id, vnClock.dateKey, partnerName);
       await sendPushToUser(env, config, user.id, {
         title: msg.title,
         body: msg.body,

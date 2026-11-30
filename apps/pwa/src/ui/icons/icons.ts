@@ -1,11 +1,14 @@
 /**
  * Bespoke Hybrid SVG Icon System — Check IN Love Design System v2
- * - Streak / React-Fire: preserved original "Nét Yêu" flame
+ * - Streak: Flame C (orange-red -> red gradient with cream heart core; muted grey when 0)
+ * - React-Fire: preserved original "Nét Yêu" flame
  * - Memories / Gallery / Image / Send: Demo 1 Liquid Glass multi-layer depth
  * - Chat: Photo 3 twin-bubble silhouette with Demo 3 Enamel Rose & Honey-Gold + ink border
  * - Settings: symmetric 8-tooth cogwheel in Demo 3 Enamel Pin Sticker style
  * - Remaining icons: Demo 3 Enamel Pin Sticker (MIX ink border + rose/gold enamel + white gloss)
  */
+
+import { store } from '../../store/index';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SPRITE_ID = 'cil-icon-sprite';
@@ -25,8 +28,14 @@ const CHAT_BACK =
 const GEAR_8_TEETH =
   'M10.6 2.7h2.8l.3 2.4 2 .8 1.9-1.5 2 2-1.5 1.9.8 2 2.4.3v2.8l-2.4.3-.8 2 1.5 1.9-2 2-1.9-1.5-2 .8-.3 2.4h-2.8l-.3-2.4-2-.8-1.9 1.5-2-2 1.5-1.9-.8-2-2.4-.3v-2.8l2.4-.3.8-2-1.5-1.9 2-2 1.9 1.5 2-.8.3-2.4Z';
 
+let streakGradSeq = 0;
+
 function lgDefs(id: string): string {
   return `<defs><linearGradient id="cil-lg-${id}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" style="stop-color:var(--cil-lg-stop-1)"/><stop offset="100%" style="stop-color:var(--cil-lg-stop-2)"/></linearGradient></defs>`;
+}
+
+function buildStreakMarkup(gradId: string): string {
+  return `<defs><linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1"><stop class="cil-streak-stop-1" offset="0" stop-color="#ff6a1f"/><stop class="cil-streak-stop-2" offset="1" stop-color="#e3140f"/></linearGradient></defs><path class="cil-streak-outer" fill="url(#${gradId})" stroke="none" d="M12 1.8C12.3 5.2 14 7 16.2 9.2 18.5 11.4 20 13.6 20 16.4A8 8 0 0 1 4 16.4C4 13.4 5.6 11.4 7.4 9.4 7.9 10.9 8.7 11.8 9.8 12.3 9.4 8.6 10.4 4.8 12 1.8Z"/><path class="cil-streak-core" fill="#ffe9a8" stroke="none" d="M12 20.3C9.2 18.5 8.1 17.2 8.1 15.8a2.1 2.1 0 0 1 3.9-1.1 2.1 2.1 0 0 1 3.9 1.1c0 1.4-1.1 2.7-3.9 4.5Z"/>`;
 }
 
 export const ICON_PATHS = {
@@ -72,7 +81,7 @@ export const ICON_PATHS = {
   alert: `<circle class="cil-enamel-rose" cx="12" cy="12" r="8.6"/><path class="cil-ink" d="M12 7.8v4.8"/><circle class="cil-enamel-gold" cx="12" cy="16.2" r="1.2"/>`,
   'wifi-off': `<path class="cil-ink" d="M3.5 3.5 20.5 20.5M8.5 15.5a5 5 0 0 1 6.2-.6M5.4 12.4a9.5 9.5 0 0 1 4.2-2.2M14.6 10.3a9.5 9.5 0 0 1 4 2.1M2.5 9a14 14 0 0 1 6-3.2M13 5.3a14 14 0 0 1 8.5 3.7"/><circle class="cil-enamel-gold" cx="12" cy="18.6" r="1.6"/>`,
 
-  // 5. Love & Bespoke Reactions (12 — `react-fire` & `streak` preserved 100% untouched!)
+  // 5. Love & Bespoke Reactions (12 — `react-fire` preserved untouched; `streak` uses Flame C heart-core)
   heart: `<path class="cil-enamel-rose" d="${HEART_FULL}"/><path class="cil-gloss" d="M7.2 8.4a2.4 2.4 0 0 1 2.4-1.3"/>`,
   'heart-broken': `<path class="cil-enamel-rose" d="${HEART_FULL}"/><path class="cil-ink" d="m12 7.2-1.8 4.2 3.2 1.8-2 4.6"/>`,
   'heart-burst': `<path class="cil-enamel-rose" d="M12 18.4s-5.8-3.5-5.8-7.8a3.3 3.3 0 0 1 5.8-2.1 3.3 3.3 0 0 1 5.8 2.1c0 4.3-5.8 7.8-5.8 7.8Z"/><circle class="cil-enamel-gold" cx="12" cy="3.5" r="1.2"/><circle class="cil-enamel-gold" cx="4.6" cy="6.2" r="1.1"/><circle class="cil-enamel-gold" cx="19.4" cy="6.2" r="1.1"/>`,
@@ -82,7 +91,7 @@ export const ICON_PATHS = {
   'react-ouch': `<circle class="cil-enamel-gold" cx="12" cy="12" r="8.6"/><circle class="cil-ink-dot" cx="8.8" cy="10.2" r="1"/><circle class="cil-ink-dot" cx="15.2" cy="10.2" r="1"/><path class="cil-ink" d="M9 16c.9-1.1 1.9-1.6 3-1.6s2.1.5 3 1.6"/><path class="cil-enamel-rose" d="M17.2 11.8c.8 1.2 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.4-1.4 1.2-2.6Z"/>`,
   'react-hug': `<path class="cil-enamel-rose" d="M12 19.4s-6.8-4-6.8-9a3.9 3.9 0 0 1 6.8-2.5 3.9 3.9 0 0 1 6.8 2.5c0 5-6.8 9-6.8 9Z"/><path class="cil-enamel-gold" d="M6.2 13.2c2 .9 3.9 1.4 5.8 1.4s3.8-.5 5.8-1.4"/>`,
   'react-fire': `<path class="cil-tone cil-fill-active" d="M12.4 3.2c.4 3.2-1.8 4.8-1.8 7.2a2.4 2.4 0 0 0 4.2 1.6c.4-1 .5-2 .3-3 2.5 1.7 3.9 4.2 3.9 6.8a7 7 0 1 1-14 0c0-3.4 2.2-6.2 7.4-12.6Z"/><path d="M12.4 3.2c.4 3.2-1.8 4.8-1.8 7.2a2.4 2.4 0 0 0 4.2 1.6c.4-1 .5-2 .3-3 2.5 1.7 3.9 4.2 3.9 6.8a7 7 0 1 1-14 0c0-3.4 2.2-6.2 7.4-12.6Z"/>`,
-  streak: `<path class="cil-tone cil-fill-active" d="M12.5 3.2c.3 3-1.7 4.6-1.7 6.9a2.3 2.3 0 0 0 4 1.5c.3-.9.4-1.8.2-2.7 2.4 1.6 3.8 4 3.8 6.6a6.8 6.8 0 1 1-13.6 0c0-3.2 2-5.9 7.3-12.3Z"/><path d="M12.5 3.2c.3 3-1.7 4.6-1.7 6.9a2.3 2.3 0 0 0 4 1.5c.3-.9.4-1.8.2-2.7 2.4 1.6 3.8 4 3.8 6.6a6.8 6.8 0 1 1-13.6 0c0-3.2 2-5.9 7.3-12.3Z"/><path d="M12 18.2s-2.1-1.3-2.1-2.8a1.2 1.2 0 0 1 2.1-.8 1.2 1.2 0 0 1 2.1.8c0 1.5-2.1 2.8-2.1 2.8Z"/>`,
+  streak: buildStreakMarkup('cil-streak-grad-sprite'),
   sparkle: `<path class="cil-enamel-gold" d="m10.8 4.4 1.9 4.6 4.6 1.9-4.6 1.9-1.9 4.6-1.9-4.6-4.6-1.9 4.6-1.9 1.9-4.6Z"/><circle class="cil-enamel-rose" cx="18.2" cy="6.2" r="2.1"/><path class="cil-gloss" d="m9.8 8.2 1-2.2"/>`,
   star: `<path class="cil-enamel-gold" d="m12 3.6 2.5 5.1 5.6.8-4.1 4 1 5.6L12 16.4l-5 2.7 1-5.6-4.1-4 5.6-.8Z"/><path class="cil-gloss" d="m10.4 7.6 1.4-2.6"/>`,
 
@@ -155,6 +164,26 @@ export interface IconOptions {
   motion?: IconMotion;
   className?: string;
   label?: string;
+  muted?: boolean;
+}
+
+function resolveStreakMuted(name: IconName, options: IconOptions): boolean {
+  if (typeof options.muted === 'boolean') return options.muted;
+  if (name !== 'streak') return false;
+  try {
+    const couple = store?.get?.()?.couple;
+    return Boolean(couple && (couple.streak ?? 0) <= 0);
+  } catch {
+    return false;
+  }
+}
+
+function resolveIconInnerMarkup(name: IconName): string {
+  if (name === 'streak') {
+    streakGradSeq += 1;
+    return buildStreakMarkup(`cil-streak-g-${streakGradSeq}`);
+  }
+  return ICON_PATHS[name];
 }
 
 export function ensureIconSprite(doc: Document = document): SVGSVGElement | null {
@@ -178,11 +207,12 @@ export function ensureIconSprite(doc: Document = document): SVGSVGElement | null
   return svg;
 }
 
-function buildClassList(options: IconOptions): string {
+function buildClassList(name: IconName, options: IconOptions): string {
   const classes = ['c-icon'];
   const size = options.size ?? 24;
   classes.push(`c-icon--${size}`);
   if (options.variant === 'filled') classes.push('c-icon--filled');
+  if (resolveStreakMuted(name, options)) classes.push('c-icon--muted');
   if (options.motion) classes.push(`c-icon--${options.motion}`);
   if (options.className) classes.push(options.className);
   return classes.join(' ');
@@ -199,18 +229,18 @@ function escapeAttr(value: string): string {
 }
 
 export function iconMarkup(name: IconName, options: IconOptions = {}): string {
-  const cls = buildClassList(options);
+  const cls = buildClassList(name, options);
   const size = options.size ?? 24;
   const a11y = options.label
     ? `role="img" aria-label="${escapeAttr(options.label)}"`
     : 'aria-hidden="true" focusable="false"';
-  return `<svg class="${escapeAttr(cls)}" data-cil-icon="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" ${a11y}>${ICON_PATHS[name]}</svg>`;
+  return `<svg class="${escapeAttr(cls)}" data-cil-icon="${name}" width="${size}" height="${size}" viewBox="0 0 24 24" ${a11y}>${resolveIconInnerMarkup(name)}</svg>`;
 }
 
 export function icon(name: IconName, options: IconOptions = {}): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   const size = options.size ?? 24;
-  svg.setAttribute('class', buildClassList(options));
+  svg.setAttribute('class', buildClassList(name, options));
   svg.setAttribute('data-cil-icon', name);
   svg.setAttribute('width', String(size));
   svg.setAttribute('height', String(size));
@@ -222,6 +252,6 @@ export function icon(name: IconName, options: IconOptions = {}): SVGSVGElement {
     svg.setAttribute('aria-hidden', 'true');
     svg.setAttribute('focusable', 'false');
   }
-  svg.innerHTML = ICON_PATHS[name];
+  svg.innerHTML = resolveIconInnerMarkup(name);
   return svg;
 }

@@ -1,0 +1,396 @@
+/* ============================================================
+   20-pages/memories-albums.css — Shared Photo Albums ("Album ảnh")
+   Editorial + Sticker MIX styling (<= 400 lines)
+   ============================================================ */
+
+@layer components {
+  .p-albums-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .p-albums-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .p-albums-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+  }
+  .p-albums-select-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-paper);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+  }
+  .p-albums-select-toggle[aria-pressed='true'] {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+    box-shadow: 1.5px 1.5px 0 var(--ink-stroke-color);
+  }
+  .p-albums-chip-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .p-albums-chip-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .p-album-chip {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-subtle);
+    background: var(--surface-paper);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-standard), background var(--dur-fast) var(--ease-standard);
+  }
+  .p-album-chip:active {
+    transform: scale(0.97);
+  }
+  .p-album-chip.is-active {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+    box-shadow: 2px 2px 0 var(--ink-stroke-color);
+    font-weight: 700;
+  }
+  .p-album-chip__thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--ink-stroke-color);
+    flex-shrink: 0;
+  }
+  .p-album-chip__count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  .p-album-chip--create {
+    border-style: dashed;
+    border-color: var(--ink-stroke-color);
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    font-weight: 700;
+  }
+  .p-album-active-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-paper);
+    border: 1.5px solid var(--border-subtle);
+    box-shadow: var(--elev-1);
+  }
+  .p-album-active-bar__info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .p-album-active-bar__title {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .p-album-active-bar__meta {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .p-album-active-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .p-album-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .p-album-action-btn--danger {
+    color: #dc2626;
+    border-color: rgba(220, 38, 38, 0.28);
+  }
+
+  [data-theme='dark'] .p-album-action-btn--danger {
+    color: #fca5a5;
+    border-color: rgba(252, 165, 165, 0.28);
+  }
+
+  /* ── Multi-Select Tile Overlay & Sticky Action Bar ── */
+  .p-memory-select-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 4;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #ffffff;
+    background: rgba(20, 10, 16, 0.45);
+    color: transparent;
+    display: none;
+    place-items: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+  }
+
+  .p-memories.is-selecting .p-memory-select-badge {
+    display: grid;
+  }
+
+  .p-memories.is-selecting .p-memory-tile.is-selected {
+    outline: 2.5px solid var(--accent-500);
+    outline-offset: 1px;
+  }
+
+  .p-memories.is-selecting .p-memory-tile.is-selected .p-memory-select-badge {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+  }
+
+  .p-albums-sticky-bar[hidden] {
+    display: none;
+  }
+
+  .p-albums-sticky-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: calc(84px + var(--safe-bottom, 0px));
+    width: min(468px, calc(100vw - 24px));
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-paper);
+    border: 2px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow), var(--elev-4);
+  }
+
+  .p-albums-sticky-bar__count {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .p-albums-sticky-bar__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ── Single-Photo Viewer / Detail "Thêm vào album" Button ── */
+  .p-detail-album-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink-stroke-color);
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .polaroid-love-foil-footer .p-detail-album-btn {
+    min-height: 30px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+
+  /* ── Album Bottom Sheet / Dialogs (Stacks above Polaroid 99999) ── */
+  .p-album-sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 100010;
+    background: rgba(18, 10, 16, 0.56);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 16px 12px calc(16px + var(--safe-bottom, 0px));
+  }
+
+  .p-album-sheet {
+    width: min(440px, 100%);
+    max-height: min(calc(var(--app-viewport-height, 100vh) - 40px), 580px);
+    overflow-y: auto;
+    border-radius: var(--radius-xl);
+    background: var(--surface-paper);
+    border: 2px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow), var(--elev-4);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .p-album-sheet__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .p-album-sheet__title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0;
+  }
+
+  .p-album-sheet__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .p-album-sheet-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .p-album-sheet-row.is-checked {
+    border-color: var(--ink-stroke-color);
+    background: color-mix(in srgb, var(--accent-500) 12%, var(--surface-paper));
+  }
+
+  .p-album-sheet-row__left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .p-album-sheet-row__cover {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-paper);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .p-album-sheet-row__check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: transparent;
+  }
+
+  .p-album-sheet-row.is-checked .p-album-sheet-row__check {
+    background: var(--accent-500);
+    border-color: var(--ink-stroke-color);
+    color: var(--text-on-accent);
+  }
+
+  .p-album-inline-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .p-album-inline-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: 13px;
+    outline: none;
+  }
+
+  .p-album-sheet__error {
+    font-size: 12px;
+    color: #dc2626;
+    margin: 0;
+  }
+}

@@ -1,0 +1,267 @@
+/* ============================================================
+   10-components/date-wheel.css — 3-Column Date Wheel, Sheet & Field
+   ============================================================ */
+
+@layer components {
+  /* ── 3-Column Animated Drum Wheel ──────────────────────────── */
+  .c-date-wheel-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .c-date-wheel-headers {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0 8px;
+  }
+
+  .c-date-wheel {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1.25fr 1fr;
+    height: 156px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-subtle);
+    border: 2px solid var(--ink-stroke-color);
+    overflow: hidden;
+    touch-action: pan-y;
+  }
+
+  .c-date-wheel__highlight {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    right: 8px;
+    height: 40px;
+    transform: translateY(-50%);
+    border-radius: var(--radius-sm);
+    background: var(--accent-100);
+    border: 2px solid var(--accent-500);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .c-date-wheel__mask-top,
+  .c-date-wheel__mask-bottom {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 46px;
+    pointer-events: none;
+    z-index: 3;
+  }
+
+  .c-date-wheel__mask-top {
+    top: 0;
+    background: linear-gradient(180deg, var(--surface-subtle) 12%, transparent 100%);
+  }
+
+  .c-date-wheel__mask-bottom {
+    bottom: 0;
+    background: linear-gradient(0deg, var(--surface-subtle) 12%, transparent 100%);
+  }
+
+  .c-date-wheel__col {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+    padding: 58px 0;
+    box-sizing: border-box;
+    cursor: grab;
+    touch-action: pan-y;
+    overscroll-behavior: contain;
+  }
+
+  .c-date-wheel__col::-webkit-scrollbar {
+    display: none;
+  }
+
+  .c-date-wheel__col.is-animating,
+  .c-date-wheel__col.is-dragging {
+    scroll-snap-type: none;
+  }
+
+  .c-date-wheel__col.is-dragging {
+    cursor: grabbing;
+  }
+
+  .c-date-wheel__item {
+    width: 100%;
+    height: 40px;
+    border: none;
+    background: transparent;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    scroll-snap-align: center;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-tertiary);
+    opacity: 0.55;
+    transform: scale(0.9);
+    transition:
+      transform 180ms var(--ease-spring),
+      color 150ms ease,
+      opacity 150ms ease,
+      font-size 150ms ease;
+    user-select: none;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .c-date-wheel__item.is-near {
+    opacity: 0.85;
+    color: var(--text-secondary);
+    transform: scale(0.96);
+  }
+
+  .c-date-wheel__item.selected {
+    opacity: 1;
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--accent-700);
+    transform: scale(1.06);
+  }
+
+  .c-date-wheel__item.is-invalid-day {
+    opacity: 0.25;
+  }
+
+  /* ── Bottom Sheet Date Picker (Stacks Safely Above Modals) ─── */
+  .c-date-sheet-scrim {
+    z-index: 2200;
+  }
+
+  .c-date-sheet {
+    z-index: 2210;
+  }
+
+  .c-date-sheet__body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-top: 2px;
+  }
+
+  .c-date-sheet__preview {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-subtle);
+    border: 1.5px solid var(--border-strong);
+    color: var(--accent-700);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    align-self: center;
+  }
+
+  .c-date-sheet__actions {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 10px;
+    padding-top: 2px;
+  }
+
+  /* ── Tappable Form Date Field Button ───────────────────────── */
+  .c-date-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .c-date-field__btn {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 13px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-elevated);
+    color: var(--ink-1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    text-align: left;
+    touch-action: manipulation;
+    transition:
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      transform var(--duration-instant) var(--ease-spring);
+  }
+
+  .c-date-field__btn:hover:not(:disabled) {
+    border-color: var(--accent-500);
+    background-color: var(--surface-paper);
+  }
+
+  .c-date-field__btn:focus-visible {
+    border-color: var(--accent-600);
+    outline: 2px solid var(--accent-400);
+    outline-offset: 1px;
+  }
+
+  .c-date-field__btn:active:not(:disabled) {
+    transform: scale(0.99);
+  }
+
+  .c-date-field__btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background-color: var(--surface-sunken);
+  }
+
+  .c-date-field__lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+
+  .c-date-field__icon {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--accent-600);
+  }
+
+  .c-date-field__value {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .c-date-field__value.is-placeholder {
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+
+  .c-date-field__chevron {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--ink-3);
+  }
+}

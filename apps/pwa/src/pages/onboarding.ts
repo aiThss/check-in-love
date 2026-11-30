@@ -11,8 +11,8 @@ import { iconMarkup, type IconName } from '../ui/icons/icons';
 import { createBadge, createButton, createIconButton } from '../ui/primitives';
 import { triggerHaptic } from '../ui/haptics';
 import { isLocalDevHostname, mountGoogleSignInButton } from '../ui/google-signin';
+import { createDateWheel, formatDateVietnamese, formatIsoDateLocal } from '../ui/date-wheel';
 
-const WHEEL_ITEM_HEIGHT = 40;
 const DEMO_OTP_PIN = '123456';
 
 function generateDeviceId(): string {
@@ -35,13 +35,6 @@ function getOrCreateDeviceId(): string {
   return id;
 }
 
-function formatLocalIsoDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function calcDaysTogether(dateStr: string): number {
   if (!dateStr) return 0;
   const parts = dateStr.split('-').map((n) => parseInt(n, 10));
@@ -51,20 +44,6 @@ function calcDaysTogether(dateStr: string): number {
   const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   const diff = todayMidnight.getTime() - start.getTime();
   return Math.max(0, Math.round(diff / (1000 * 60 * 60 * 24)));
-}
-
-function formatDateVietnamese(dateStr: string): string {
-  if (!dateStr) return '';
-  const parts = dateStr.split('-').map((n) => parseInt(n, 10));
-  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return '';
-  const date = new Date(parts[0], parts[1] - 1, parts[2]);
-  if (Number.isNaN(date.getTime())) return '';
-  const daysOfWeek = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-  const dayName = daysOfWeek[date.getDay()];
-  const day = String(date.getDate()).padStart(2, '0');
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const year = date.getFullYear();
-  return `${dayName}, ${day}/${month}/${year}`;
 }
 
 export type OnboardingMode = 'email' | 'google';
@@ -810,11 +789,11 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
     body.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
 
     const today = new Date();
-    const todayStr = formatLocalIsoDate(today);
+    const todayStr = formatIsoDateLocal(today);
 
     if (!formData.loveStartDate) {
       const oneYearAgo = new Date(today.getFullYear() - 1, today.getMonth(), today.getDate());
-      formData.loveStartDate = formatLocalIsoDate(oneYearAgo);
+      formData.loveStartDate = formatIsoDateLocal(oneYearAgo);
     }
 
     // Animated Mini Calendar Sticker Emblem in Hero
@@ -875,90 +854,10 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
     ];
     body.appendChild(presetsList);
 
-    // 2. Interactive Animated 3-Column Drum Wheel (Ngày / Tháng / Năm)
-    const wheelWrap = document.createElement('div');
-    wheelWrap.className = 'p-date-wheel-wrap';
-    wheelWrap.innerHTML = `
-      <div class="p-date-wheel-headers">
-        <span>Ngày</span>
-        <span>Tháng</span>
-        <span>Năm</span>
-      </div>
-    `;
+    // 2. Shared Interactive Animated 3-Column Drum Wheel (Ngày / Tháng / Năm)
+    let displayedDaysCount: number | null = null;
+    let countRafId: number | null = null;
 
-    const wheelStage = document.createElement('div');
-    wheelStage.className = 'p-date-wheel';
-    wheelStage.innerHTML = `
-      <div class="p-date-wheel__highlight"></div>
-      <div class="p-date-wheel__mask-top"></div>
-      <div class="p-date-wheel__mask-bottom"></div>
-      <div class="p-date-wheel__col" id="wheel-day" role="listbox" aria-label="Chọn ngày"></div>
-      <div class="p-date-wheel__col" id="wheel-month" role="listbox" aria-label="Chọn tháng"></div>
-      <div class="p-date-wheel__col" id="wheel-year" role="listbox" aria-label="Chọn năm"></div>
-    `;
-    wheelWrap.appendChild(wheelStage);
-    body.appendChild(wheelWrap);
-
-    const wheelDay = wheelStage.querySelector<HTMLElement>('#wheel-day')!;
-    const wheelMonth = wheelStage.querySelector<HTMLElement>('#wheel-month')!;
-    const wheelYear = wheelStage.querySelector<HTMLElement>('#wheel-year')!;
-
-    const daysList: string[] = [];
-    const dayButtons: HTMLButtonElement[] = [];
-    for (let d = 1; d <= 31; d++) {
-      const val = String(d).padStart(2, '0');
-      daysList.push(val);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'p-date-wheel__item love-date-wheel-item';
-      btn.dataset.value = val;
-      btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-label', `Ngày ${val}`);
-      btn.textContent = val;
-      const idx = d - 1;
-      btn.addEventListener('click', () => selectFromColumnClick('day', idx));
-      dayButtons.push(btn);
-      wheelDay.appendChild(btn);
-    }
-
-    const monthsList: string[] = [];
-    const monthButtons: HTMLButtonElement[] = [];
-    for (let m = 1; m <= 12; m++) {
-      const val = String(m).padStart(2, '0');
-      monthsList.push(val);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'p-date-wheel__item love-date-wheel-item';
-      btn.dataset.value = val;
-      btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-label', `Tháng ${m}`);
-      btn.textContent = `Tháng ${m}`;
-      const idx = m - 1;
-      btn.addEventListener('click', () => selectFromColumnClick('month', idx));
-      monthButtons.push(btn);
-      wheelMonth.appendChild(btn);
-    }
-
-    const currentYear = today.getFullYear();
-    const yearsList: string[] = [];
-    const yearButtons: HTMLButtonElement[] = [];
-    for (let y = currentYear; y >= 1990; y--) {
-      const val = String(y);
-      yearsList.push(val);
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'p-date-wheel__item love-date-wheel-item';
-      btn.dataset.value = val;
-      btn.setAttribute('role', 'option');
-      btn.setAttribute('aria-label', `Năm ${val}`);
-      btn.textContent = val;
-      const idx = yearsList.length - 1;
-      btn.addEventListener('click', () => selectFromColumnClick('year', idx));
-      yearButtons.push(btn);
-      wheelYear.appendChild(btn);
-    }
-
-    // 3. Dark-Mode-Safe Live Preview Card
     const previewBox = document.createElement('div');
     previewBox.className = 'p-date-preview';
     const previewLabel = document.createElement('span');
@@ -971,52 +870,6 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
     const previewMilestone = document.createElement('span');
     previewMilestone.className = 'p-date-preview__milestone';
     previewBox.append(previewLabel, previewCount, previewSub, previewMilestone);
-    body.appendChild(previewBox);
-
-    // State & Animation Helpers
-    let selectedIndices = { day: 0, month: 0, year: 0 };
-    let isProgrammaticScroll = false;
-    let programmaticTimer: ReturnType<typeof setTimeout> | null = null;
-    let scrollSettleTimer: ReturnType<typeof setTimeout> | null = null;
-    let displayedDaysCount: number | null = null;
-    let countRafId: number | null = null;
-
-    function applyColumnHighlight(buttons: HTMLButtonElement[], activeIdx: number): void {
-      buttons.forEach((btn, idx) => {
-        const dist = Math.abs(idx - activeIdx);
-        btn.classList.toggle('selected', dist === 0);
-        btn.classList.toggle('is-near', dist === 1);
-        btn.setAttribute('aria-selected', String(dist === 0));
-      });
-    }
-
-    function scrollColumnToIndex(col: HTMLElement, idx: number, animate: boolean): void {
-      const targetTop = idx * WHEEL_ITEM_HEIGHT;
-      if (animate && typeof col.scrollTo === 'function') {
-        col.classList.add('is-animating');
-        try {
-          col.scrollTo({ top: targetTop, behavior: 'smooth' });
-        } catch {
-          col.scrollTop = targetTop;
-        }
-      } else {
-        col.scrollTop = targetTop;
-      }
-    }
-
-    function lockProgrammaticScroll(durationMs: number): void {
-      isProgrammaticScroll = true;
-      if (programmaticTimer) clearTimeout(programmaticTimer);
-      programmaticTimer = setTimeout(() => {
-        wheelDay.classList.remove('is-animating');
-        wheelMonth.classList.remove('is-animating');
-        wheelYear.classList.remove('is-animating');
-        wheelDay.scrollTop = selectedIndices.day * WHEEL_ITEM_HEIGHT;
-        wheelMonth.scrollTop = selectedIndices.month * WHEEL_ITEM_HEIGHT;
-        wheelYear.scrollTop = selectedIndices.year * WHEEL_ITEM_HEIGHT;
-        isProgrammaticScroll = false;
-      }, durationMs);
-    }
 
     function animateDaysCounter(nextDays: number, animate: boolean): void {
       if (countRafId !== null) {
@@ -1083,131 +936,30 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       });
     }
 
-    function setDateFromIndices(dayIdx: number, monthIdx: number, yearIdx: number, animate: boolean): void {
-      const clampedYearIdx = Math.max(0, Math.min(yearsList.length - 1, yearIdx));
-      const clampedMonthIdx = Math.max(0, Math.min(monthsList.length - 1, monthIdx));
-      const y = yearsList[clampedYearIdx];
-      const m = monthsList[clampedMonthIdx];
-
-      const maxDays = new Date(parseInt(y, 10), parseInt(m, 10), 0).getDate();
-      const clampedDayIdx = Math.max(0, Math.min(maxDays - 1, dayIdx));
-      const d = daysList[clampedDayIdx];
-
-      const candidateDate = `${y}-${m}-${d}`;
-      if (candidateDate > todayStr) {
-        showToast('Ngày bắt đầu yêu không thể ở tương lai nhé', 'info');
-        syncFromDateString(todayStr, true);
-        return;
-      }
-
-      selectedIndices = { day: clampedDayIdx, month: clampedMonthIdx, year: clampedYearIdx };
-      applyColumnHighlight(dayButtons, clampedDayIdx);
-      applyColumnHighlight(monthButtons, clampedMonthIdx);
-      applyColumnHighlight(yearButtons, clampedYearIdx);
-
-      lockProgrammaticScroll(animate ? 300 : 60);
-      scrollColumnToIndex(wheelDay, clampedDayIdx, animate);
-      scrollColumnToIndex(wheelMonth, clampedMonthIdx, animate);
-      scrollColumnToIndex(wheelYear, clampedYearIdx, animate);
-
-      formData.loveStartDate = candidateDate;
-      nativeDateInput.value = candidateDate;
-      sessionStorage.setItem('dev_onboarding_loveStartDate', candidateDate);
-      updatePreviewAndBadge(animate);
-    }
-
-    function syncFromDateString(dateStr: string, animate: boolean): void {
-      if (!dateStr) return;
-      const safeStr = dateStr > todayStr ? todayStr : dateStr;
-      const parts = safeStr.split('-');
-      if (parts.length !== 3) return;
-      const yIdx = Math.max(0, yearsList.indexOf(parts[0]));
-      const mIdx = Math.max(0, monthsList.indexOf(parts[1]));
-      const dIdx = Math.max(0, daysList.indexOf(parts[2]));
-      setDateFromIndices(dIdx, mIdx, yIdx, animate);
-    }
-
-    function selectFromColumnClick(colKey: 'day' | 'month' | 'year', idx: number): void {
-      triggerHaptic('select');
-      const next = { ...selectedIndices, [colKey]: idx };
-      setDateFromIndices(next.day, next.month, next.year, true);
-    }
-
-    function readScrollIndex(col: HTMLElement, maxLen: number): number {
-      const idx = Math.round(col.scrollTop / WHEEL_ITEM_HEIGHT);
-      return Math.max(0, Math.min(maxLen - 1, idx));
-    }
-
-    function handleNativeWheelScroll(): void {
-      if (isProgrammaticScroll) return;
-      const dIdx = readScrollIndex(wheelDay, daysList.length);
-      const mIdx = readScrollIndex(wheelMonth, monthsList.length);
-      const yIdx = readScrollIndex(wheelYear, yearsList.length);
-      applyColumnHighlight(dayButtons, dIdx);
-      applyColumnHighlight(monthButtons, mIdx);
-      applyColumnHighlight(yearButtons, yIdx);
-
-      if (scrollSettleTimer) clearTimeout(scrollSettleTimer);
-      scrollSettleTimer = setTimeout(() => {
-        if (isProgrammaticScroll) return;
-        const settledDay = readScrollIndex(wheelDay, daysList.length);
-        const settledMonth = readScrollIndex(wheelMonth, monthsList.length);
-        const settledYear = readScrollIndex(wheelYear, yearsList.length);
-        if (
-          settledDay !== selectedIndices.day
-          || settledMonth !== selectedIndices.month
-          || settledYear !== selectedIndices.year
-        ) {
-          triggerHaptic('select');
-          setDateFromIndices(settledDay, settledMonth, settledYear, false);
+    const wheel = createDateWheel({
+      value: formData.loveStartDate,
+      max: todayStr,
+      minYear: 1990,
+      maxYear: today.getFullYear(),
+      columnIds: {
+        day: 'wheel-day',
+        month: 'wheel-month',
+        year: 'wheel-year',
+      },
+      onClamp: (bound) => {
+        if (bound === 'max') {
+          showToast('Ngày bắt đầu yêu không thể ở tương lai nhé', 'info');
         }
-      }, 90);
-    }
+      },
+      onChange: (isoDate, { animate }) => {
+        formData.loveStartDate = isoDate;
+        nativeDateInput.value = isoDate;
+        sessionStorage.setItem('dev_onboarding_loveStartDate', isoDate);
+        updatePreviewAndBadge(animate);
+      },
+    });
 
-    wheelDay.addEventListener('scroll', handleNativeWheelScroll, { passive: true });
-    wheelMonth.addEventListener('scroll', handleNativeWheelScroll, { passive: true });
-    wheelYear.addEventListener('scroll', handleNativeWheelScroll, { passive: true });
-
-    // Enable smooth mouse drag on desktop columns without interfering with single clicks
-    function attachDesktopMouseDrag(col: HTMLElement): void {
-      let dragging = false;
-      let moved = false;
-      let startY = 0;
-      let startScrollTop = 0;
-
-      col.addEventListener('mousedown', (e) => {
-        if (e.button !== 0) return;
-        dragging = true;
-        moved = false;
-        startY = e.clientY;
-        startScrollTop = col.scrollTop;
-      });
-
-      window.addEventListener('mousemove', (e) => {
-        if (!dragging) return;
-        const delta = e.clientY - startY;
-        if (!moved && Math.abs(delta) > 5) {
-          moved = true;
-          col.classList.add('is-dragging');
-        }
-        if (moved) {
-          col.scrollTop = startScrollTop - delta;
-        }
-      });
-
-      window.addEventListener('mouseup', () => {
-        if (!dragging) return;
-        dragging = false;
-        if (moved) {
-          col.classList.remove('is-dragging');
-          handleNativeWheelScroll();
-        }
-      });
-    }
-
-    attachDesktopMouseDrag(wheelDay);
-    attachDesktopMouseDrag(wheelMonth);
-    attachDesktopMouseDrag(wheelYear);
+    body.append(wheel.element, previewBox);
 
     // Build preset chips
     presets.forEach((p) => {
@@ -1219,7 +971,7 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       chip.addEventListener('click', () => {
         const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - p.days);
         triggerHaptic('select');
-        syncFromDateString(formatLocalIsoDate(d), true);
+        wheel.setValue(formatIsoDateLocal(d), { animate: true });
       });
       presetsList.appendChild(chip);
     });
@@ -1228,11 +980,11 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       if (!nativeDateInput.value) return;
       if (nativeDateInput.value > todayStr) {
         showToast('Ngày kỷ niệm không thể ở tương lai nhé', 'info');
-        syncFromDateString(todayStr, true);
+        wheel.setValue(todayStr, { animate: true });
         return;
       }
       triggerHaptic('select');
-      syncFromDateString(nativeDateInput.value, true);
+      wheel.setValue(nativeDateInput.value, { animate: true });
     });
 
     const finishCtrl = createButton({
@@ -1256,6 +1008,12 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
 
     body.append(finishCtrl.element, skipBtn.element);
 
+    // Sync initial state + re-align scrollTop after layout paint
+    formData.loveStartDate = wheel.getValue();
+    nativeDateInput.value = formData.loveStartDate;
+    sessionStorage.setItem('dev_onboarding_loveStartDate', formData.loveStartDate);
+    updatePreviewAndBadge(false);
+
     renderStepShell(
       calEmblem,
       'Ngày bắt đầu yêu nhau',
@@ -1263,13 +1021,9 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       body,
     );
 
-    // Sync immediately for instant render + re-align scrollTop after layout paint
-    syncFromDateString(formData.loveStartDate, false);
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        wheelDay.scrollTop = selectedIndices.day * WHEEL_ITEM_HEIGHT;
-        wheelMonth.scrollTop = selectedIndices.month * WHEEL_ITEM_HEIGHT;
-        wheelYear.scrollTop = selectedIndices.year * WHEEL_ITEM_HEIGHT;
+        wheel.refreshScroll();
       });
     });
   }

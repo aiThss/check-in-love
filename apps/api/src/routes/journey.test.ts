@@ -102,4 +102,80 @@ describe('Couple Journey SQL routes', () => {
     expect(syncJson.places).toHaveLength(2);
     expect(syncJson.bucketItems).toHaveLength(1);
   });
+
+  it('preserves optional albumId and iconId fields on journey places across PUT, sync, and GET', async () => {
+    const app = createApp();
+
+    const putRes = await app.request(
+      'http://localhost/api/journey',
+      {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          places: [
+            {
+              id: 'p_ninh_binh',
+              name: 'Ninh Bình',
+              region: 'north',
+              latitude: 20.2506,
+              longitude: 105.9745,
+              status: 'visited',
+              albumId: 'album_nb_01',
+              iconId: 'ninh-binh-trang-an',
+            },
+          ],
+          bucketItems: [],
+        }),
+      },
+      env,
+    );
+    expect(putRes.status).toBe(200);
+
+    const syncRes = await app.request(
+      'http://localhost/api/journey/sync',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          localPlaces: [
+            {
+              id: 'p_ha_long',
+              name: 'Hạ Long',
+              region: 'north',
+              latitude: 20.9505,
+              longitude: 107.0734,
+              status: 'wishlist',
+              iconId: 'quang-ninh-ha-long',
+            },
+          ],
+          localBucketItems: [],
+        }),
+      },
+      env,
+    );
+    expect(syncRes.status).toBe(200);
+
+    const getRes = await app.request(
+      'http://localhost/api/journey',
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      },
+      env,
+    );
+    expect(getRes.status).toBe(200);
+    const getJson = (await getRes.json()) as {
+      places: Array<{ id: string; albumId?: string; iconId?: string }>;
+    };
+    const nb = getJson.places.find((p) => p.id === 'p_ninh_binh');
+    const hl = getJson.places.find((p) => p.id === 'p_ha_long');
+    expect(nb?.albumId).toBe('album_nb_01');
+    expect(nb?.iconId).toBe('ninh-binh-trang-an');
+    expect(hl?.iconId).toBe('quang-ninh-ha-long');
+  });
 });

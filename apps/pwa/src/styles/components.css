@@ -4369,15 +4369,16 @@ textarea:focus-visible,
 
 .rm-inline-composer {
   flex: 1 1 220px;
+  width: 100%;
   min-width: 0;
   min-height: 42px;
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 6px 4px 12px;
-  border: 0;
+  border: 1.5px solid var(--border-strong, var(--border));
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--surface-paper, rgba(255, 255, 255, 0.92));
 }
 
 .rm-inline-composer input {
@@ -4576,8 +4577,8 @@ textarea:focus-visible,
 }
 
 [data-theme='dark'] .rm-inline-composer {
-  background: rgba(40, 31, 36, 0.82);
-  border-color: transparent;
+  background: var(--bg-canvas, rgba(40, 31, 36, 0.92));
+  border-color: var(--border-strong, rgba(255, 174, 206, 0.32));
 }
 
 [data-theme='dark'] .rm-heart-btn.reacted {

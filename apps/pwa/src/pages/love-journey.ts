@@ -7,7 +7,17 @@ import { navigate } from '../router';
 import { showToast } from '../components/toast';
 import { store } from '../store/index';
 import { iconMarkup, type IconName } from '../ui/icons/icons';
+import {
+  createDateField,
+  formatDateDdMmYyyy,
+  formatIsoDateLocal,
+} from '../ui/date-wheel';
 import { triggerHaptic } from '../ui/haptics';
+import {
+  createAlbum,
+  listAlbums,
+  type AlbumDto,
+} from '../api/albums';
 import {
   saveCoupleJourney,
   syncCoupleJourneyWithServer,
@@ -25,6 +35,8 @@ export interface LovePlace {
   visitedDate?: string;
   note?: string;
   photoUrl?: string;
+  albumId?: string;
+  iconId?: string;
   // Preserved for backward-compatibility with v1 stored items
   x?: number;
   y?: number;
@@ -205,6 +217,7 @@ function isExactUnmodifiedSeedPlaces(items: unknown[]): boolean {
     if (p.status !== original.status) return false;
     if ((p.note || '') !== (original.note || '')) return false;
     if ((p.visitedDate || '') !== (original.visitedDate || '')) return false;
+    if (p.albumId) return false;
   }
   return true;
 }
@@ -315,6 +328,8 @@ export function migrateLegacyPlaces(rawList: unknown[]): LovePlace[] {
       visitedDate: typeof p.visitedDate === 'string' ? p.visitedDate : undefined,
       note: typeof p.note === 'string' ? p.note : undefined,
       photoUrl: typeof p.photoUrl === 'string' ? p.photoUrl : undefined,
+      albumId: typeof p.albumId === 'string' && p.albumId.trim() ? p.albumId.trim() : undefined,
+      iconId: typeof p.iconId === 'string' && p.iconId.trim() ? p.iconId.trim() : undefined,
       x: p.x,
       y: p.y,
     };
@@ -341,6 +356,7 @@ export function isValidLovePlace(item: unknown): item is LovePlace {
   if (p.status !== 'visited' && p.status !== 'wishlist') return false;
   if (p.visitedDate !== undefined && typeof p.visitedDate !== 'string') return false;
   if (p.note !== undefined && typeof p.note !== 'string') return false;
+  if (p.albumId !== undefined && typeof p.albumId !== 'string') return false;
   return true;
 }
 
@@ -458,6 +474,36 @@ export function renderLoveJourneyPage(): HTMLElement {
   let map: MapLibreMap | null = null;
   let activeMarkers: Marker[] = [];
   let seaLabelMarkers: Marker[] = [];
+  let journeyAlbums: AlbumDto[] = [];
+  const albumMap = new Map<string, AlbumDto>();
+
+  function setJourneyAlbums(next: AlbumDto[]): void {
+    journeyAlbums = [...next];
+    albumMap.clear();
+    journeyAlbums.forEach((album) => {
+      albumMap.set(album.id, album);
+    });
+  }
+
+  function resolvePlaceCoverUrl(place: LovePlace): string | undefined {
+    if (place.status === 'visited' && place.albumId) {
+      const linked = albumMap.get(place.albumId);
+      if (linked?.coverImageUrl) return linked.coverImageUrl;
+    }
+    return place.photoUrl;
+  }
+
+  async function refreshJourneyAlbums(): Promise<AlbumDto[]> {
+    try {
+      const fresh = await listAlbums();
+      setJourneyAlbums(fresh);
+      syncMarkers();
+      renderSelectedPlaceCard();
+      return fresh;
+    } catch {
+      return journeyAlbums;
+    }
+  }
 
   // 1. Hero Header
   const hero = document.createElement('header');
@@ -862,10 +908,11 @@ export function renderLoveJourneyPage(): HTMLElement {
       pinBtn.className = `journey-map-pin journey-pin-${place.status}${isSelected ? ' is-selected' : ''}`;
       pinBtn.setAttribute('aria-label', `${place.name} - ${isVisited ? 'Đã đi' : 'Ấp ủ'}`);
 
-      if (isVisited && place.photoUrl) {
+      const coverUrl = isVisited ? resolvePlaceCoverUrl(place) : undefined;
+      if (isVisited && coverUrl) {
         pinBtn.innerHTML = `
           <div class="journey-pin-avatar">
-            <img src="${escapeHtml(place.photoUrl)}" alt="${escapeHtml(place.name)}" />
+            <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(place.name)}" />
             <span class="journey-pin-mini-badge">${iconMarkup('heart', { size: 16, variant: 'filled' })}</span>
             ${isSelected ? '<div class="journey-pin-pulse"></div>' : ''}
           </div>
@@ -1039,13 +1086,38 @@ export function renderLoveJourneyPage(): HTMLElement {
     headerDiv.appendChild(rightHeader);
     card.appendChild(headerDiv);
 
-    if (selectedPlace.photoUrl) {
+    const linkedAlbum = selectedPlace.albumId ? albumMap.get(selectedPlace.albumId) : undefined;
+    const coverUrl = isVisited ? resolvePlaceCoverUrl(selectedPlace) : selectedPlace.photoUrl;
+    if (coverUrl) {
       const cover = document.createElement('img');
       cover.className = 'journey-place-cover-img';
-      cover.src = selectedPlace.photoUrl;
+      cover.src = coverUrl;
       cover.alt = selectedPlace.name;
       cover.loading = 'lazy';
+      if (selectedPlace.albumId) {
+        const targetAlbumId = selectedPlace.albumId;
+        cover.style.cursor = 'pointer';
+        cover.addEventListener('click', () => {
+          navigate(`/app/memories?album=${encodeURIComponent(targetAlbumId)}`);
+        });
+      }
       card.appendChild(cover);
+    }
+
+    if (selectedPlace.albumId) {
+      const targetAlbumId = selectedPlace.albumId;
+      const openAlbumBtn = document.createElement('button');
+      openAlbumBtn.type = 'button';
+      openAlbumBtn.className = 'journey-open-album-chip';
+      openAlbumBtn.id = 'btn-open-place-album';
+      openAlbumBtn.innerHTML = `${iconMarkup('gallery', { size: 16 })}<span>${
+        linkedAlbum ? `Album ảnh: ${escapeHtml(linkedAlbum.name)}` : 'Mở Album ảnh trong Kỷ niệm'
+      }</span>${iconMarkup('chevron-right', { size: 16 })}`;
+      openAlbumBtn.addEventListener('click', () => {
+        triggerHaptic('tap');
+        navigate(`/app/memories?album=${encodeURIComponent(targetAlbumId)}`);
+      });
+      card.appendChild(openAlbumBtn);
     }
 
     const noteP = document.createElement('p');
@@ -1058,7 +1130,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       dateRow.style.cssText = 'font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:4px;';
       dateRow.innerHTML = `${iconMarkup('calendar', { size: 16 })}<span>Ngày ghé thăm:</span>`;
       const valStrong = document.createElement('strong');
-      valStrong.textContent = selectedPlace.visitedDate;
+      valStrong.textContent = formatDateDdMmYyyy(selectedPlace.visitedDate) || selectedPlace.visitedDate;
       dateRow.appendChild(valStrong);
       card.appendChild(dateRow);
     }
@@ -1077,8 +1149,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       selectedPlace.status = nextStatus;
       if (nextStatus === 'wishlist') selectedPlace.visitedDate = undefined;
       if (nextStatus === 'visited' && !selectedPlace.visitedDate) {
-        const now = new Date();
-        selectedPlace.visitedDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        selectedPlace.visitedDate = formatIsoDateLocal();
       }
       saveStoredPlaces(places);
       void saveCoupleJourney({
@@ -1401,6 +1472,7 @@ export function renderLoveJourneyPage(): HTMLElement {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('.c-date-sheet-backdrop, .p-album-sheet-backdrop')) return;
         e.preventDefault();
         closeModal();
       }
@@ -1418,6 +1490,243 @@ export function renderLoveJourneyPage(): HTMLElement {
     document.body.appendChild(modal);
     activeModalClose = closeModal;
     return closeModal;
+  }
+
+  const REGION_CHOICES: Array<{ value: NonNullable<LovePlace['region']>; label: string }> = [
+    { value: 'north', label: 'Miền Bắc' },
+    { value: 'central', label: 'Miền Trung' },
+    { value: 'south', label: 'Miền Nam' },
+    { value: 'islands', label: 'Biển Đảo' },
+  ];
+
+  const STATUS_CHOICES: Array<{ value: LovePlace['status']; label: string; icon: IconName }> = [
+    { value: 'wishlist', label: 'Điểm đến ấp ủ muốn đi', icon: 'star' },
+    { value: 'visited', label: 'Đã cùng nhau ghé thăm', icon: 'heart' },
+  ];
+
+  interface PlaceModalControls {
+    getRegion: () => NonNullable<LovePlace['region']>;
+    setRegion: (region: NonNullable<LovePlace['region']>) => void;
+    getStatus: () => LovePlace['status'];
+    setStatus: (status: LovePlace['status']) => void;
+    getVisitedDate: () => string;
+    getAlbumId: () => string;
+  }
+
+  function mountPlaceModalControls(opts: {
+    modal: HTMLElement;
+    prefix: 'add' | 'edit';
+    initialRegion: NonNullable<LovePlace['region']>;
+    initialStatus: LovePlace['status'];
+    initialVisitedDate: string;
+    initialAlbumId: string;
+  }): PlaceModalControls {
+    const { modal, prefix } = opts;
+    let currentRegion: NonNullable<LovePlace['region']> = opts.initialRegion;
+    let currentStatus: LovePlace['status'] = opts.initialStatus;
+    let currentAlbumId = opts.initialAlbumId.trim();
+
+    const regionInput = modal.querySelector<HTMLInputElement>(`#${prefix}-place-region`)!;
+    const regionGrid = modal.querySelector<HTMLElement>('[data-region-choices]')!;
+    const statusInput = modal.querySelector<HTMLInputElement>(`#${prefix}-place-status`)!;
+    const statusGroup = modal.querySelector<HTMLElement>('[data-status-choices]')!;
+    const dateGroup = modal.querySelector<HTMLElement>('#group-visited-date')!;
+    const dateSlot = modal.querySelector<HTMLElement>('[data-visited-date-slot]')!;
+    const albumInput = modal.querySelector<HTMLInputElement>(`#${prefix}-place-album`)!;
+    const albumOptionsEl = modal.querySelector<HTMLElement>('[data-album-options]')!;
+    const inlineCreateRow = modal.querySelector<HTMLElement>('[data-inline-album-row]')!;
+    const inlineAlbumInput = modal.querySelector<HTMLInputElement>('[data-inline-album-input]')!;
+    const inlineAlbumSubmit = modal.querySelector<HTMLButtonElement>('[data-inline-album-submit]')!;
+    const inlineAlbumError = modal.querySelector<HTMLElement>('[data-inline-album-error]')!;
+
+    const todayIso = formatIsoDateLocal();
+    const dateField = createDateField({
+      id: `${prefix}-place-date`,
+      name: 'visitedDate',
+      sheetTitle: 'Ngày ghé thăm',
+      placeholder: 'Chọn ngày ghé thăm',
+      value: opts.initialVisitedDate,
+      min: '1990-01-01',
+      max: todayIso,
+    });
+    dateSlot.appendChild(dateField.element);
+
+    REGION_CHOICES.forEach((choice) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'journey-choice-btn';
+      btn.dataset.region = choice.value;
+      btn.innerHTML = `<span>${choice.label}</span>`;
+      btn.addEventListener('click', () => {
+        currentRegion = choice.value;
+        triggerHaptic('select');
+        renderRegions();
+      });
+      regionGrid.appendChild(btn);
+    });
+
+    const renderRegions = () => {
+      regionInput.value = currentRegion;
+      regionGrid.querySelectorAll<HTMLButtonElement>('[data-region]').forEach((btn) => {
+        const active = btn.dataset.region === currentRegion;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    };
+
+    STATUS_CHOICES.forEach((choice) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'journey-status-btn';
+      btn.dataset.status = choice.value;
+      btn.addEventListener('click', () => {
+        currentStatus = choice.value;
+        triggerHaptic('select');
+        renderStatuses();
+      });
+      statusGroup.appendChild(btn);
+    });
+
+    const renderStatuses = () => {
+      statusInput.value = currentStatus;
+      const isVisited = currentStatus === 'visited';
+      dateGroup.style.display = isVisited ? 'flex' : 'none';
+      if (isVisited && !dateField.getValue()) {
+        dateField.setValue(todayIso);
+      }
+      STATUS_CHOICES.forEach((choice) => {
+        const btn = statusGroup.querySelector<HTMLButtonElement>(`[data-status="${choice.value}"]`);
+        if (!btn) return;
+        const active = choice.value === currentStatus;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        btn.innerHTML = `${iconMarkup(choice.icon, {
+          size: 16,
+          variant: active ? 'filled' : 'outline',
+        })}<span>${choice.label}</span>`;
+      });
+    };
+
+    const syncAlbumSelectionState = () => {
+      albumInput.value = currentAlbumId;
+      albumOptionsEl.querySelectorAll<HTMLButtonElement>('[data-album-id]').forEach((btn) => {
+        const active = (btn.dataset.albumId ?? '') === currentAlbumId;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    };
+
+    const renderAlbumSelector = () => {
+      albumInput.value = currentAlbumId;
+      albumOptionsEl.replaceChildren();
+
+      const noneBtn = document.createElement('button');
+      noneBtn.type = 'button';
+      const noneActive = !currentAlbumId;
+      noneBtn.className = `journey-album-opt${noneActive ? ' is-active' : ''}`;
+      noneBtn.dataset.albumId = '';
+      noneBtn.setAttribute('aria-pressed', noneActive ? 'true' : 'false');
+      noneBtn.innerHTML = '<span>Chưa gắn album</span>';
+      noneBtn.addEventListener('click', () => {
+        currentAlbumId = '';
+        triggerHaptic('select');
+        syncAlbumSelectionState();
+      });
+      albumOptionsEl.appendChild(noneBtn);
+
+      journeyAlbums.forEach((album) => {
+        const active = currentAlbumId === album.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `journey-album-opt${active ? ' is-active' : ''}`;
+        btn.dataset.albumId = album.id;
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const thumbHtml = album.coverImageUrl
+          ? `<img class="journey-album-opt__thumb" src="${escapeHtml(album.coverImageUrl)}" alt="" />`
+          : iconMarkup('gallery', { size: 16 });
+        btn.innerHTML = `${thumbHtml}<span>${escapeHtml(album.name)}</span>`;
+        btn.addEventListener('click', () => {
+          currentAlbumId = album.id;
+          triggerHaptic('select');
+          syncAlbumSelectionState();
+        });
+        albumOptionsEl.appendChild(btn);
+      });
+
+      const newBtn = document.createElement('button');
+      newBtn.type = 'button';
+      newBtn.className = 'journey-album-opt journey-album-opt--new';
+      newBtn.dataset.toggleInlineAlbum = 'true';
+      newBtn.setAttribute('aria-expanded', inlineCreateRow.hidden ? 'false' : 'true');
+      newBtn.textContent = '+ Tạo album mới';
+      newBtn.addEventListener('click', () => {
+        inlineCreateRow.hidden = !inlineCreateRow.hidden;
+        inlineAlbumError.hidden = true;
+        newBtn.setAttribute('aria-expanded', inlineCreateRow.hidden ? 'false' : 'true');
+        if (!inlineCreateRow.hidden) {
+          setTimeout(() => inlineAlbumInput.focus(), 30);
+        }
+      });
+      albumOptionsEl.appendChild(newBtn);
+    };
+
+    let creatingAlbum = false;
+    const submitInlineAlbum = async () => {
+      const name = inlineAlbumInput.value.trim();
+      if (!name || creatingAlbum) return;
+      creatingAlbum = true;
+      inlineAlbumSubmit.disabled = true;
+      inlineAlbumError.hidden = true;
+      try {
+        const created = await createAlbum({ name });
+        setJourneyAlbums([created, ...journeyAlbums.filter((a) => a.id !== created.id)]);
+        currentAlbumId = created.id;
+        inlineAlbumInput.value = '';
+        inlineCreateRow.hidden = true;
+        triggerHaptic('confirm');
+        showToast(`Đã tạo và gắn album "${created.name}"`, 'success');
+        renderAlbumSelector();
+      } catch (err) {
+        inlineAlbumError.textContent = (err as Error).message || 'Không tạo được album mới.';
+        inlineAlbumError.hidden = false;
+      } finally {
+        creatingAlbum = false;
+        inlineAlbumSubmit.disabled = false;
+      }
+    };
+
+    inlineAlbumSubmit.addEventListener('click', () => {
+      void submitInlineAlbum();
+    });
+    inlineAlbumInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        void submitInlineAlbum();
+      }
+    });
+
+    renderRegions();
+    renderStatuses();
+    renderAlbumSelector();
+
+    void refreshJourneyAlbums().then(() => {
+      renderAlbumSelector();
+    });
+
+    return {
+      getRegion: () => currentRegion,
+      setRegion: (next) => {
+        currentRegion = next;
+        renderRegions();
+      },
+      getStatus: () => currentStatus,
+      setStatus: (next) => {
+        currentStatus = next;
+        renderStatuses();
+      },
+      getVisitedDate: () => dateField.getValue(),
+      getAlbumId: () => currentAlbumId,
+    };
   }
 
   function openAddPlaceModal(): void {
@@ -1445,28 +1754,28 @@ export function renderLoveJourneyPage(): HTMLElement {
             </div>
           </div>
           <div class="journey-form-group">
-            <label class="journey-form-label" for="add-place-region">Khu vực</label>
-            <select id="add-place-region" class="journey-form-select" name="region">
-              <option value="north">Miền Bắc</option>
-              <option value="central">Miền Trung</option>
-              <option value="south">Miền Nam</option>
-              <option value="islands">Biển Đảo</option>
-            </select>
+            <span class="journey-form-label" id="add-place-region-label">Khu vực</span>
+            <input type="hidden" id="add-place-region" name="region" value="north" />
+            <div class="journey-choice-grid" data-region-choices role="group" aria-labelledby="add-place-region-label"></div>
           </div>
           <div class="journey-form-group">
-            <label class="journey-form-label" for="add-place-status">Trạng thái</label>
-            <select id="add-place-status" class="journey-form-select" name="status">
-              <option value="wishlist">Điểm đến ấp ủ muốn đi</option>
-              <option value="visited">Đã cùng nhau ghé thăm</option>
-            </select>
+            <span class="journey-form-label" id="add-place-status-label">Trạng thái</span>
+            <input type="hidden" id="add-place-status" name="status" value="wishlist" />
+            <div class="journey-status-choices" data-status-choices role="group" aria-labelledby="add-place-status-label"></div>
           </div>
           <div class="journey-form-group" id="group-visited-date" style="display:none;">
             <label class="journey-form-label" for="add-place-date">Ngày ghé thăm</label>
-            <input id="add-place-date" class="journey-form-input" type="date" name="visitedDate" />
+            <div data-visited-date-slot></div>
           </div>
           <div class="journey-form-group">
-            <label class="journey-form-label" for="add-place-photo">Link ảnh kỷ niệm (Tùy chọn)</label>
-            <input id="add-place-photo" class="journey-form-input" name="photoUrl" placeholder="https://..." />
+            <span class="journey-form-label" id="add-place-album-label">Album ảnh (Tùy chọn)</span>
+            <input type="hidden" id="add-place-album" name="albumId" value="" />
+            <div class="journey-album-options" data-album-options role="group" aria-labelledby="add-place-album-label"></div>
+            <div class="journey-album-inline-create" data-inline-album-row hidden>
+              <input type="text" class="journey-form-input" data-inline-album-input maxlength="40" aria-label="Tên album ảnh mới" placeholder="Nhập tên album mới..." autocomplete="off" />
+              <button type="button" class="c-btn c-btn--primary c-btn--sm c-btn--pill" data-inline-album-submit>Tạo</button>
+            </div>
+            <p style="font-size:12px;color:#dc2626;margin:0;" data-inline-album-error hidden></p>
           </div>
           <div class="journey-form-group">
             <label class="journey-form-label" for="add-place-note">Ghi chú kỷ niệm</label>
@@ -1485,25 +1794,21 @@ export function renderLoveJourneyPage(): HTMLElement {
     modal.querySelector('#btn-cancel-modal')?.addEventListener('click', closeModal);
 
     const nameInput = modal.querySelector<HTMLInputElement>('#add-place-name')!;
-    const regionSelect = modal.querySelector<HTMLSelectElement>('#add-place-region')!;
-    const statusSelect = modal.querySelector<HTMLSelectElement>('#add-place-status')!;
-    const dateGroup = modal.querySelector<HTMLElement>('#group-visited-date')!;
-    const dateInput = modal.querySelector<HTMLInputElement>('#add-place-date')!;
     const autoMenu = modal.querySelector<HTMLElement>('#add-place-autocomplete')!;
-
-    statusSelect.addEventListener('change', () => {
-      const isV = statusSelect.value === 'visited';
-      dateGroup.style.display = isV ? 'flex' : 'none';
-      if (isV && !dateInput.value) {
-        dateInput.value = new Date().toISOString().split('T')[0];
-      }
+    const controls = mountPlaceModalControls({
+      modal,
+      prefix: 'add',
+      initialRegion: 'north',
+      initialStatus: 'wishlist',
+      initialVisitedDate: '',
+      initialAlbumId: '',
     });
 
     const selectPreset = (cityName: string) => {
       const found = KNOWN_VIETNAM_PLACES.find((k) => k.name === cityName);
       if (found) {
         nameInput.value = found.name;
-        regionSelect.value = found.region;
+        controls.setRegion(found.region);
         nameInput.dataset.lat = String(found.latitude);
         nameInput.dataset.lng = String(found.longitude);
       } else {
@@ -1552,7 +1857,9 @@ export function renderLoveJourneyPage(): HTMLElement {
       autoMenu.querySelectorAll<HTMLElement>('.journey-autocomplete-item').forEach((item) => {
         item.addEventListener('click', () => {
           nameInput.value = item.dataset.name || '';
-          if (item.dataset.region) regionSelect.value = item.dataset.region;
+          if (item.dataset.region) {
+            controls.setRegion(item.dataset.region as NonNullable<LovePlace['region']>);
+          }
           if (item.dataset.lat) nameInput.dataset.lat = item.dataset.lat;
           if (item.dataset.lng) nameInput.dataset.lng = item.dataset.lng;
           autoMenu.style.display = 'none';
@@ -1565,11 +1872,11 @@ export function renderLoveJourneyPage(): HTMLElement {
       const form = e.currentTarget as HTMLFormElement;
       const formData = new FormData(form);
       const name = (formData.get('name') as string).trim();
-      const region = formData.get('region') as LovePlace['region'];
-      const status = formData.get('status') as LovePlace['status'];
+      const region = controls.getRegion();
+      const status = controls.getStatus();
       const note = (formData.get('note') as string).trim();
-      const photoUrl = (formData.get('photoUrl') as string).trim();
-      const visitedDate = (formData.get('visitedDate') as string) || undefined;
+      const visitedDate = controls.getVisitedDate() || undefined;
+      const albumId = controls.getAlbumId() || undefined;
 
       if (!name) return;
 
@@ -1596,8 +1903,8 @@ export function renderLoveJourneyPage(): HTMLElement {
         longitude: Number(lng.toFixed(6)),
         status,
         note: note || undefined,
-        photoUrl: photoUrl || undefined,
-        visitedDate: status === 'visited' ? (visitedDate || new Date().toISOString().split('T')[0]) : undefined,
+        albumId,
+        visitedDate: status === 'visited' ? (visitedDate || formatIsoDateLocal()) : undefined,
       };
 
       places.push(newPlace);
@@ -1634,16 +1941,32 @@ export function renderLoveJourneyPage(): HTMLElement {
             <input id="edit-place-name" class="journey-form-input" name="name" required />
           </div>
           <div class="journey-form-group">
+            <span class="journey-form-label" id="edit-place-region-label">Khu vực</span>
+            <input type="hidden" id="edit-place-region" name="region" value="central" />
+            <div class="journey-choice-grid" data-region-choices role="group" aria-labelledby="edit-place-region-label"></div>
+          </div>
+          <div class="journey-form-group">
+            <span class="journey-form-label" id="edit-place-status-label">Trạng thái</span>
+            <input type="hidden" id="edit-place-status" name="status" value="wishlist" />
+            <div class="journey-status-choices" data-status-choices role="group" aria-labelledby="edit-place-status-label"></div>
+          </div>
+          <div class="journey-form-group" id="group-visited-date" style="display:none;">
+            <label class="journey-form-label" for="edit-place-date">Ngày ghé thăm</label>
+            <div data-visited-date-slot></div>
+          </div>
+          <div class="journey-form-group">
+            <span class="journey-form-label" id="edit-place-album-label">Album ảnh (Tùy chọn)</span>
+            <input type="hidden" id="edit-place-album" name="albumId" value="" />
+            <div class="journey-album-options" data-album-options role="group" aria-labelledby="edit-place-album-label"></div>
+            <div class="journey-album-inline-create" data-inline-album-row hidden>
+              <input type="text" class="journey-form-input" data-inline-album-input maxlength="40" aria-label="Tên album ảnh mới" placeholder="Nhập tên album mới..." autocomplete="off" />
+              <button type="button" class="c-btn c-btn--primary c-btn--sm c-btn--pill" data-inline-album-submit>Tạo</button>
+            </div>
+            <p style="font-size:12px;color:#dc2626;margin:0;" data-inline-album-error hidden></p>
+          </div>
+          <div class="journey-form-group">
             <label class="journey-form-label" for="edit-place-note">Ghi chú kỷ niệm</label>
             <textarea id="edit-place-note" class="journey-form-textarea" name="note" rows="3"></textarea>
-          </div>
-          <div class="journey-form-group">
-            <label class="journey-form-label" for="edit-place-date">Ngày ghé thăm</label>
-            <input id="edit-place-date" class="journey-form-input" type="date" name="visitedDate" />
-          </div>
-          <div class="journey-form-group">
-            <label class="journey-form-label" for="edit-place-photo">Link ảnh kỷ niệm (Tùy chọn)</label>
-            <input id="edit-place-photo" class="journey-form-input" name="photoUrl" placeholder="https://..." />
           </div>
           <div class="journey-form-actions">
             <button type="button" class="btn-ghost" id="btn-delete-place" style="margin-right:auto;color:#ef4444;">Xóa</button>
@@ -1658,14 +1981,19 @@ export function renderLoveJourneyPage(): HTMLElement {
     if (nameInput) nameInput.value = place.name;
     const noteTextarea = modal.querySelector<HTMLTextAreaElement>('#edit-place-note');
     if (noteTextarea) noteTextarea.value = place.note || '';
-    const dateInput = modal.querySelector<HTMLInputElement>('#edit-place-date');
-    if (dateInput) dateInput.value = place.visitedDate || '';
-    const photoInput = modal.querySelector<HTMLInputElement>('#edit-place-photo');
-    if (photoInput) photoInput.value = place.photoUrl || '';
 
     const closeModal = mountLockedJourneyModal(modal);
     modal.querySelector('.journey-modal-close-btn')?.addEventListener('click', closeModal);
     modal.querySelector('#btn-cancel-modal')?.addEventListener('click', closeModal);
+
+    const controls = mountPlaceModalControls({
+      modal,
+      prefix: 'edit',
+      initialRegion: place.region || 'central',
+      initialStatus: place.status,
+      initialVisitedDate: place.visitedDate || '',
+      initialAlbumId: place.albumId || '',
+    });
 
     modal.querySelector('#btn-delete-place')?.addEventListener('click', () => {
       const deletedName = place.name;
@@ -1691,10 +2019,14 @@ export function renderLoveJourneyPage(): HTMLElement {
       e.preventDefault();
       const form = e.currentTarget as HTMLFormElement;
       const formData = new FormData(form);
+      const nextStatus = controls.getStatus();
       place.name = (formData.get('name') as string).trim();
+      place.region = controls.getRegion();
+      place.status = nextStatus;
       place.note = (formData.get('note') as string).trim() || undefined;
-      place.visitedDate = (formData.get('visitedDate') as string) || undefined;
-      place.photoUrl = (formData.get('photoUrl') as string).trim() || undefined;
+      place.albumId = controls.getAlbumId() || undefined;
+      place.visitedDate =
+        nextStatus === 'visited' ? (controls.getVisitedDate() || formatIsoDateLocal()) : undefined;
 
       saveStoredPlaces(places);
       void saveCoupleJourney({
@@ -1941,6 +2273,8 @@ export function renderLoveJourneyPage(): HTMLElement {
       renderMapEmptyState();
       renderBucketPanel();
       updateStats();
+    } else if (detail?.type === 'albums.updated') {
+      void refreshJourneyAlbums();
     }
   };
   window.addEventListener('lovecheck:realtime-event', handleRealtimeEvent);
@@ -1985,6 +2319,7 @@ export function renderLoveJourneyPage(): HTMLElement {
   renderBucketPanel();
   updateStats();
   updateTabVisibility();
+  void refreshJourneyAlbums();
 
   // Background sync with cloud to ensure all local items (e.g. from APK) are merged with cloud DB
   void syncCoupleJourneyWithServer(places, bucketItems)

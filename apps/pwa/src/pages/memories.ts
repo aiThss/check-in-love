@@ -2,6 +2,7 @@ import '../styles/20-pages/memories.css';
 import { navigate } from '../router';
 import { store } from '../store/index';
 import { getCheckins, addReaction } from '../api/checkins';
+import { getAlbum } from '../api/albums';
 import { createMessage } from '../api/messages';
 import { showToast } from '../components/toast';
 import { showModal } from '../components/modal';
@@ -16,6 +17,10 @@ import { createButton } from '../ui/primitives';
 import { createSegmentedControl } from '../ui/forms';
 import { createEmptyState } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
+import {
+  createMemoriesAlbumsController,
+  readAlbumIdFromSearch,
+} from './memories-albums';
 import type { CheckIn, CheckInReply, Reaction, ReactionType } from '../api/types';
 
 let cachedMemories: CheckIn[] = [];
@@ -113,6 +118,7 @@ function openMemoryPhotoCover(
   title: string,
   dateText: string,
   hasCustomCaption: boolean,
+  onOpenAlbumSheet: (checkinId: string) => void,
 ): void {
   openPolaroidCoverModal({
     imageUrl: photoUrl,
@@ -126,6 +132,24 @@ function openMemoryPhotoCover(
 
   const stageImage = document.querySelector<HTMLImageElement>('.polaroid-modal-backdrop .polaroid-stage-photo');
   if (stageImage) installAndroidLongPressDownload(stageImage, item);
+
+  const modalContainer = document.querySelector<HTMLElement>('.polaroid-modal-backdrop .polaroid-modal-container');
+  if (modalContainer && !modalContainer.querySelector('[data-action="open-photo-album-sheet"]')) {
+    const actionsRow = document.createElement('div');
+    actionsRow.style.cssText = 'display:flex;justify-content:flex-end;padding:0 6px 4px;';
+    const albumBtn = document.createElement('button');
+    albumBtn.type = 'button';
+    albumBtn.className = 'p-detail-album-btn';
+    albumBtn.dataset.action = 'open-photo-album-sheet';
+    albumBtn.innerHTML = `${iconMarkup('gallery', { size: 16 })}<span>Thêm vào album</span>`;
+    albumBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      triggerHaptic('tap');
+      onOpenAlbumSheet(item.id);
+    });
+    actionsRow.appendChild(albumBtn);
+    modalContainer.appendChild(actionsRow);
+  }
 }
 
 function formatMemoryCardStamp(isoString: string): string {
@@ -337,7 +361,10 @@ interface CachedMemoryTile {
 }
 
 export function renderMemoriesPage(): HTMLElement {
-  const root = document.createElement('div') as HTMLElement & { destroy?: () => void };
+  const root = document.createElement('div') as HTMLElement & {
+    activate?: () => void;
+    destroy?: () => void;
+  };
   root.className = 'page memories-page p-memories animate-fade-in';
 
   const header = document.createElement('header');
@@ -380,10 +407,7 @@ export function renderMemoriesPage(): HTMLElement {
   `;
   root.appendChild(searchBar);
 
-  // Sticky Filter + Month Stamp Toolbar
-  const toolbar = document.createElement('div');
-  toolbar.className = 'p-memories-toolbar';
-
+  // Shared Photo Albums ("Album ảnh") Chip Bar + Multi-select
   let currentPage = 1;
   let displayedLimit = PAGE_BATCH;
   let totalPages = cachedTotalPages;
@@ -392,6 +416,68 @@ export function renderMemoriesPage(): HTMLElement {
   let allItems: CheckIn[] = [...cachedMemories];
   let currentFiltered: CheckIn[] = [];
   const tileCache = new Map<string, CachedMemoryTile>();
+  const hydratedAlbumIds = new Set<string>();
+
+  async function ensureSelectedAlbumHydrated(albumId: string): Promise<void> {
+    const cleanId = albumId.trim();
+    if (!cleanId || hydratedAlbumIds.has(cleanId)) return;
+    const selected = albumsCtrl.getSelectedAlbum();
+    const knownIds = new Set(allItems.map((it) => it.id));
+    const missingAny =
+      !selected || (selected.checkinIds ?? []).some((cid) => !knownIds.has(cid));
+    if (!missingAny) {
+      hydratedAlbumIds.add(cleanId);
+      return;
+    }
+    try {
+      const detail = await getAlbum(cleanId);
+      hydratedAlbumIds.add(cleanId);
+      let added = false;
+      for (const item of detail.checkins) {
+        if (!knownIds.has(item.id)) {
+          knownIds.add(item.id);
+          allItems.push(item);
+          added = true;
+        }
+      }
+      if (added) {
+        allItems.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      }
+      const existingList = albumsCtrl.getAlbums();
+      const idx = existingList.findIndex((a) => a.id === detail.album.id);
+      if (idx >= 0) {
+        existingList[idx] = detail.album;
+        albumsCtrl.setAlbums(existingList);
+      } else {
+        albumsCtrl.setAlbums([detail.album, ...existingList]);
+      }
+      if (albumsCtrl.getSelectedAlbumId() === cleanId) {
+        applySearch();
+      }
+    } catch {
+      // Ignore if album was removed or offline
+    }
+  }
+
+  const albumsCtrl = createMemoriesAlbumsController({
+    rootEl: root,
+    initialAlbumId: readAlbumIdFromSearch(),
+    onAlbumFilterChange: (albumId) => {
+      displayedLimit = PAGE_BATCH;
+      applySearch();
+      if (albumId) {
+        void ensureSelectedAlbumHydrated(albumId);
+      }
+    },
+    onMultiSelectChange: () => {
+      tileCache.forEach((entry) => entry.sync());
+    },
+  });
+  root.appendChild(albumsCtrl.sectionEl);
+
+  // Sticky Filter + Month Stamp Toolbar
+  const toolbar = document.createElement('div');
+  toolbar.className = 'p-memories-toolbar';
 
   const filterControl = createSegmentedControl<OwnerFilter>({
     ariaLabel: 'Lọc kỷ niệm theo người gửi',
@@ -443,6 +529,15 @@ export function renderMemoriesPage(): HTMLElement {
   const sentinel = document.createElement('div');
   sentinel.style.cssText = 'height:1px;width:100%;pointer-events:none;';
   content.appendChild(sentinel);
+  root.appendChild(albumsCtrl.stickyBarEl);
+
+  root.activate = () => {
+    const urlAlbumId = readAlbumIdFromSearch();
+    if (urlAlbumId !== albumsCtrl.getSelectedAlbumId()) {
+      albumsCtrl.selectAlbum(urlAlbumId, { syncUrl: false });
+    }
+    void albumsCtrl.reloadAlbums();
+  };
 
   function appendMoreItems(): void {
     const prevCount = grid.childElementCount;
@@ -479,6 +574,7 @@ export function renderMemoriesPage(): HTMLElement {
   root.destroy = () => {
     backgroundSyncEpoch++;
     scrollObserver?.disconnect();
+    albumsCtrl.destroy();
   };
 
   async function reactToItem(item: CheckIn, type: ReactionType, refreshDetail?: () => void) {
@@ -568,19 +664,34 @@ export function renderMemoriesPage(): HTMLElement {
 
   function computeFiltered(): CheckIn[] {
     const myId = store.get().user?.id;
-    const byOwner = ownerFilter === 'all' ? allItems : allItems.filter((item) => matchesOwner(item, myId));
+    let base = allItems;
+    const activeAlbumId = albumsCtrl.getSelectedAlbumId();
+    if (activeAlbumId) {
+      const activeAlbum = albumsCtrl.getSelectedAlbum();
+      if (!activeAlbum) return [];
+      const idSet = new Set(activeAlbum.checkinIds ?? []);
+      base = base.filter((item) => idSet.has(item.id));
+    }
+    const byOwner = ownerFilter === 'all' ? base : base.filter((item) => matchesOwner(item, myId));
     return searchQuery ? byOwner.filter((item) => matchesSearch(item, searchQuery)) : byOwner;
   }
 
   function syncHeaderAndLoadMore(): void {
     const countEl = header.querySelector('#memories-count');
+    const activeAlbum = albumsCtrl.getSelectedAlbum();
+    const activeAlbumId = albumsCtrl.getSelectedAlbumId();
     if (countEl) {
-      countEl.textContent = searchQuery || ownerFilter !== 'all'
-        ? `Tìm thấy ${currentFiltered.length} kỷ niệm`
-        : `${Math.max(cachedTotal, allItems.length)} khoảnh khắc đã ghi dấu`;
+      if (activeAlbum) {
+        countEl.textContent = `Album "${activeAlbum.name}" · ${currentFiltered.length} ảnh`;
+      } else if (searchQuery || ownerFilter !== 'all' || activeAlbumId) {
+        countEl.textContent = `Tìm thấy ${currentFiltered.length} kỷ niệm`;
+      } else {
+        countEl.textContent = `${Math.max(cachedTotal, allItems.length)} khoảnh khắc đã ghi dấu`;
+      }
     }
     const hasMoreFiltered = currentFiltered.length > grid.childElementCount;
-    const hasMoreUnfetched = ownerFilter === 'all' && !searchQuery && cachedTotal > allItems.length;
+    const hasMoreUnfetched =
+      !activeAlbumId && ownerFilter === 'all' && !searchQuery && cachedTotal > allItems.length;
     loadMoreBtn.style.display = hasMoreFiltered || hasMoreUnfetched ? 'flex' : 'none';
   }
 
@@ -593,7 +704,7 @@ export function renderMemoriesPage(): HTMLElement {
       monthPill.textContent = formatMonthStamp(toRender[0].createdAt);
     }
 
-    renderGrid(toRender, Boolean(searchQuery || ownerFilter !== 'all'));
+    renderGrid(toRender, Boolean(searchQuery || ownerFilter !== 'all' || albumsCtrl.getSelectedAlbumId()));
     syncHeaderAndLoadMore();
   }
 
@@ -803,6 +914,12 @@ export function renderMemoriesPage(): HTMLElement {
       `;
     }
 
+    const selectBadge = document.createElement('span');
+    selectBadge.className = 'p-memory-select-badge';
+    selectBadge.setAttribute('aria-hidden', 'true');
+    selectBadge.innerHTML = iconMarkup('check', { size: 16 });
+    card.appendChild(selectBadge);
+
     const reactionTray = createReactionTray(
       () => item.reactions,
       (type) => void reactToItem(item, type),
@@ -816,6 +933,10 @@ export function renderMemoriesPage(): HTMLElement {
 
     card.addEventListener('click', () => {
       if (consumeLongPress()) return;
+      if (albumsCtrl.isMultiSelectActive()) {
+        albumsCtrl.toggleCheckinSelection(item.id);
+        return;
+      }
       if (photoUrl) {
         openMemoryPhotoCover(
           item,
@@ -823,6 +944,7 @@ export function renderMemoriesPage(): HTMLElement {
           trimmedCaption || item.ownerName,
           trimmedCaption ? `${item.ownerName} · ${stampText}` : stampText,
           Boolean(trimmedCaption),
+          (checkinId) => albumsCtrl.openPhotoAlbumSheet(checkinId),
         );
       } else {
         showCheckinDetail(item);
@@ -900,10 +1022,18 @@ export function renderMemoriesPage(): HTMLElement {
     socialRow.append(form, reactionTray.element);
     tile.append(card, socialRow);
 
+    const syncTileState = () => {
+      reactionTray.sync();
+      const selected = albumsCtrl.isCheckinSelected(item.id);
+      tile.classList.toggle('is-selected', selected);
+      tile.dataset.selected = selected ? 'true' : 'false';
+    };
+    syncTileState();
+
     const entry: CachedMemoryTile = {
       tile,
       item,
-      sync: () => reactionTray.sync(),
+      sync: syncTileState,
     };
     tileCache.set(item.id, entry);
     return entry;
@@ -985,6 +1115,11 @@ export function renderMemoriesPage(): HTMLElement {
           <span>Gửi bởi <strong>${escapeHtml(item.ownerName)}</strong></span>
           <time>${formatFullDateTime(item.createdAt)}</time>
         </div>
+        <div style="display:flex;justify-content:flex-start;margin:4px 0;">
+          <button type="button" class="p-detail-album-btn" data-action="open-photo-album-sheet">
+            ${iconMarkup('gallery', { size: 16 })}<span>Thêm vào album</span>
+          </button>
+        </div>
         ${
           activeReactions.length
             ? `
@@ -1017,6 +1152,11 @@ export function renderMemoriesPage(): HTMLElement {
       const detailImage = detail.querySelector<HTMLImageElement>('.checkin-detail-image');
       if (detailImage && hasPhoto) installAndroidLongPressDownload(detailImage, item);
 
+      detail.querySelector<HTMLButtonElement>('[data-action="open-photo-album-sheet"]')?.addEventListener('click', () => {
+        triggerHaptic('tap');
+        albumsCtrl.openPhotoAlbumSheet(item.id);
+      });
+
       detail.querySelector<HTMLButtonElement>('.detail-reply-toggle')?.addEventListener('click', () => {
         navigate(getReplyPagePath(item.id));
       });
@@ -1043,12 +1183,20 @@ export function renderMemoriesPage(): HTMLElement {
   if (allItems.length > 0) {
     applySearch();
   }
+  void albumsCtrl.reloadAlbums().then(() => {
+    const initialId = albumsCtrl.getSelectedAlbumId();
+    if (initialId) {
+      void ensureSelectedAlbumHydrated(initialId);
+    }
+  });
   void fetchMemories(1);
 
   header.querySelector('#refresh-btn')?.addEventListener('click', () => {
     displayedLimit = PAGE_BATCH;
     currentPage = 1;
+    hydratedAlbumIds.clear();
     triggerHaptic('tap');
+    void albumsCtrl.reloadAlbums();
     void fetchMemories(1, false, true);
     showToast('Đang làm mới kỷ niệm...', 'loading-spark');
   });

@@ -6,7 +6,14 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+const D1_MAX_BOUND_PARAMETERS = 100;
+
 function toSqlParams(params: unknown[]): SQLInputValue[] {
+  if (params.length > D1_MAX_BOUND_PARAMETERS) {
+    throw new Error(
+      `D1_ERROR: too many SQL variables (${params.length} > ${D1_MAX_BOUND_PARAMETERS})`,
+    );
+  }
   return params.map((value) => {
     if (value === undefined || value === null) return null;
     if (typeof value === 'boolean') return value ? 1 : 0;

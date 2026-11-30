@@ -5,6 +5,13 @@ import type { CheckIn } from '../api/types';
 const mocks = vi.hoisted(() => ({
   getCheckins: vi.fn(),
   addReaction: vi.fn(),
+  listAlbums: vi.fn().mockResolvedValue([]),
+  getAlbum: vi.fn(),
+  createAlbum: vi.fn(),
+  updateAlbum: vi.fn(),
+  deleteAlbum: vi.fn(),
+  addAlbumItems: vi.fn(),
+  removeAlbumItem: vi.fn(),
 }));
 
 vi.mock('../router', () => ({ navigate: vi.fn() }));
@@ -19,6 +26,15 @@ vi.mock('../store/index', () => ({
 vi.mock('../api/checkins', () => ({
   getCheckins: mocks.getCheckins,
   addReaction: mocks.addReaction,
+}));
+vi.mock('../api/albums', () => ({
+  listAlbums: mocks.listAlbums,
+  getAlbum: mocks.getAlbum,
+  createAlbum: mocks.createAlbum,
+  updateAlbum: mocks.updateAlbum,
+  deleteAlbum: mocks.deleteAlbum,
+  addAlbumItems: mocks.addAlbumItems,
+  removeAlbumItem: mocks.removeAlbumItem,
 }));
 vi.mock('../api/messages', () => ({
   createMessage: vi.fn(),
@@ -49,6 +65,7 @@ describe('Memories 3-mode instant filter, metadata format & hidden reaction tray
     document.body.innerHTML = '';
     mocks.getCheckins.mockReset();
     mocks.addReaction.mockReset();
+    mocks.listAlbums.mockReset().mockResolvedValue([]);
   });
 
   it('formats metadata as username + HH:mm dd/mm, omits Khoảnh khắc chung, caps DOM tiles, and hides reaction tray until reacted', async () => {

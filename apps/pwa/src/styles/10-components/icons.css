@@ -69,7 +69,7 @@
   .c-icon--28 { width: 28px; height: 28px; stroke-width: 1.75; }
   .c-icon--32 { width: 32px; height: 32px; stroke-width: 1.7; }
 
-  /* Preserved legacy tone rules for untouched streak / react-fire icons */
+  /* Preserved legacy tone rules for untouched react-fire icon */
   .c-icon .cil-tone {
     fill: currentColor;
     stroke: none;
@@ -88,6 +88,47 @@
 
   .c-icon--filled .cil-fill-active {
     fill: currentColor;
+  }
+
+  /* Streak Flame C (heart core) — fixed flame colours independent of accent */
+  .c-icon[data-cil-icon='streak'] {
+    --cil-streak-stop-1: #ff6a1f;
+    --cil-streak-stop-2: #e3140f;
+    --cil-streak-core: #ffe9a8;
+    stroke: none;
+  }
+
+  .c-icon .cil-streak-stop-1 {
+    stop-color: var(--cil-streak-stop-1, #ff6a1f);
+  }
+
+  .c-icon .cil-streak-stop-2 {
+    stop-color: var(--cil-streak-stop-2, #e3140f);
+  }
+
+  .c-icon .cil-streak-outer {
+    stroke: none;
+  }
+
+  .c-icon .cil-streak-core {
+    fill: var(--cil-streak-core, #ffe9a8);
+    stroke: none;
+  }
+
+  .c-icon--muted[data-cil-icon='streak'],
+  [data-streak='0'] .c-icon[data-cil-icon='streak'],
+  .is-zero .c-icon[data-cil-icon='streak'] {
+    --cil-streak-stop-1: #b5aab0;
+    --cil-streak-stop-2: #857980;
+    --cil-streak-core: #f3eef1;
+  }
+
+  [data-theme='dark'] .c-icon--muted[data-cil-icon='streak'],
+  [data-theme='dark'] [data-streak='0'] .c-icon[data-cil-icon='streak'],
+  [data-theme='dark'] .is-zero .c-icon[data-cil-icon='streak'] {
+    --cil-streak-stop-1: #9f9099;
+    --cil-streak-stop-2: #6d5f67;
+    --cil-streak-core: #dbd1d7;
   }
 
   /* Demo 3 — Enamel Pin Sticker layers */
