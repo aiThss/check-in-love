@@ -1,0 +1,110 @@
+/* ============================================================
+   20-pages/journey-vn.css — Love Journey Vietnam Landmark Icons & Empty State
+   MIX Editorial + Sticker design (<= 400 lines)
+   ============================================================ */
+
+@layer legacy, tokens, base, components, utilities;
+
+@layer components {
+  /* ── Landmark Illustration Trio on Empty Map State ── */
+  .p-journey .journey-empty-landmarks {
+    display: inline-flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: var(--radius-xl);
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    border: 1.5px solid var(--ink-stroke-color);
+    box-shadow: 2px 2px 0 var(--ink-stroke-color);
+    margin-bottom: 4px;
+  }
+
+  .p-journey .journey-empty-landmarks__side {
+    opacity: 0.78;
+    color: var(--accent-600);
+  }
+
+  .p-journey .journey-empty-landmarks__center {
+    color: var(--gold-ink);
+  }
+
+  /* ── Place Detail Landmark Badge ── */
+  .p-journey .journey-place-landmark-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1.5px solid var(--ink-stroke-color);
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .p-journey .journey-place-landmark-badge.is-visited {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+  }
+
+  /* ── Map List Items Strip below Map ── */
+  .p-journey .journey-places-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .p-journey .journey-places-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .p-journey .journey-places-strip[hidden] {
+    display: none;
+  }
+
+  .p-journey .journey-place-list-item {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 36px;
+    padding: 4px 12px 4px 8px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .p-journey .journey-place-list-item.is-selected {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+    box-shadow: 2px 2px 0 var(--ink-stroke-color);
+    font-weight: 700;
+  }
+
+  .p-journey .journey-place-list-item__icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--surface-paper);
+    color: var(--accent-600);
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+  }
+
+  .p-journey .journey-place-list-item.is-selected .journey-place-list-item__icon {
+    background: rgba(255, 255, 255, 0.22);
+    color: currentColor;
+  }
+}

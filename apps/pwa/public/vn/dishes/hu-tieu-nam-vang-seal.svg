@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Hủ tiếu Nam Vang · Sài Gòn">
+<title>Hủ tiếu Nam Vang · Sài Gòn</title>
+<defs>
+<symbol id="hu-tieu-nam-vang-d-hutieu" viewBox="0 0 200 200">
+<use href="#hu-tieu-nam-vang-sSteam" xlink:href="#hu-tieu-nam-vang-sSteam" x="70" y="0" width="58" height="58"/>
+<use href="#hu-tieu-nam-vang-sBowl" xlink:href="#hu-tieu-nam-vang-sBowl" width="200" height="200"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="url(#hu-tieu-nam-vang-gClear)"/>
+<g clip-path="url(#hu-tieu-nam-vang-cIn)" fill="none" stroke-linecap="round"><path d="M34 100 C58 92 80 104 104 97 C124 91 142 100 166 94" stroke="#F7F3E8" stroke-width="3.5" opacity=".9"/><path d="M44 108 C68 101 92 111 118 104 C136 99 152 105 168 101" stroke="#F2ECDC" stroke-width="3" opacity=".9"/><path d="M40 94 C60 88 80 96 100 92" stroke="#FBF8F0" stroke-width="2.6" opacity=".8"/></g>
+<g fill="#FCF0CF" opacity=".8"><ellipse cx="150" cy="104" rx="3" ry="1"/><ellipse cx="54" cy="100" rx="2.4" ry=".9"/></g>
+<g stroke="#3E140E" stroke-width=".7"><path d="M50 90 C54 84 68 84 72 90 C68 95 54 96 50 90Z" fill="#6E2A1E"/><path d="M128 100 C132 94 146 94 150 100 C146 105 132 106 128 100Z" fill="#7A3022"/></g>
+<g fill="none" stroke="#A8584A" stroke-width=".8"><path d="M54 89 c4 -2 10 -2 14 0"/><path d="M132 99 c4 -2 10 -2 14 0"/></g>
+<path d="M118 84 C124 78 140 79 144 85 C138 91 124 91 118 84Z" fill="#EBD3C2" stroke="#C49A86" stroke-width=".6"/>
+<g fill="#B48A6A"><circle cx="94" cy="92" r="2.2"/><circle cx="99" cy="89" r="2"/><circle cx="104" cy="93" r="2.3"/><circle cx="90" cy="96" r="1.8"/><circle cx="108" cy="89" r="1.7"/><circle cx="100" cy="96" r="2"/></g>
+<g fill="#8E6448"><circle cx="96" cy="94" r="1"/><circle cx="103" cy="91" r="1"/></g>
+<use href="#hu-tieu-nam-vang-sShrimp" xlink:href="#hu-tieu-nam-vang-sShrimp" x="62" y="72" width="34" height="25"/><use href="#hu-tieu-nam-vang-sShrimp" xlink:href="#hu-tieu-nam-vang-sShrimp" x="104" y="96" width="30" height="22"/>
+<use href="#hu-tieu-nam-vang-sQuail" xlink:href="#hu-tieu-nam-vang-sQuail" x="74" y="96" width="22" height="16"/><use href="#hu-tieu-nam-vang-sQuail" xlink:href="#hu-tieu-nam-vang-sQuail" x="142" y="80" width="22" height="16"/>
+<g fill="#E0A43A"><circle cx="86" cy="86" r="1.3"/><circle cx="112" cy="86" r="1.2"/><circle cx="120" cy="96" r="1.2"/><circle cx="70" cy="100" r="1.1"/><circle cx="96" cy="102" r="1.2"/><circle cx="130" cy="92" r="1.1"/></g>
+<use href="#hu-tieu-nam-vang-sHerb" xlink:href="#hu-tieu-nam-vang-sHerb" x="38" y="68" width="28" height="28"/><use href="#hu-tieu-nam-vang-sHerb" xlink:href="#hu-tieu-nam-vang-sHerb" x="138" y="62" width="26" height="26"/>
+<g stroke="#3F8A2A" stroke-width="1.8" stroke-linecap="round"><path d="M80 106 l26 -4"/><path d="M84 109 l22 -5"/></g>
+<use href="#hu-tieu-nam-vang-sScallion" xlink:href="#hu-tieu-nam-vang-sScallion" x="56" y="98" width="10" height="7"/><use href="#hu-tieu-nam-vang-sScallion" xlink:href="#hu-tieu-nam-vang-sScallion" x="124" y="104" width="10" height="7"/><use href="#hu-tieu-nam-vang-sScallion" xlink:href="#hu-tieu-nam-vang-sScallion" x="110" y="80" width="10" height="7"/>
+<use href="#hu-tieu-nam-vang-sChop" xlink:href="#hu-tieu-nam-vang-sChop" width="200" height="200"/>
+<use href="#hu-tieu-nam-vang-sLime" xlink:href="#hu-tieu-nam-vang-sLime" x="140" y="152" width="48" height="32"/>
+<use href="#hu-tieu-nam-vang-sChili" xlink:href="#hu-tieu-nam-vang-sChili" x="28" y="164" width="14" height="10"/><use href="#hu-tieu-nam-vang-sChili" xlink:href="#hu-tieu-nam-vang-sChili" x="40" y="168" width="12" height="9"/>
+</symbol>
+<symbol id="hu-tieu-nam-vang-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<symbol id="hu-tieu-nam-vang-sBowl" viewBox="0 0 200 200">
+<ellipse cx="100" cy="174" rx="82" ry="12" fill="url(#hu-tieu-nam-vang-gShadow)"/>
+<path d="M72 160 L76 175 H124 L128 160 Z" fill="#C9D0DB"/>
+<path d="M20 92 C22 138 52 166 100 168 C148 166 178 138 180 92 Z" fill="url(#hu-tieu-nam-vang-gBowl)" stroke="#C3CAD6"/>
+<path d="M27 112 C48 140 152 140 173 112" fill="none" stroke="#2A4C9C" stroke-width="3"/>
+<path d="M40 134 C64 152 136 152 160 134" fill="none" stroke="#2A4C9C" stroke-width="1.2"/>
+<path d="M72 137 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0" fill="none" stroke="#2A4C9C" stroke-width="1.1"/>
+<path d="M30 100 C36 128 60 150 90 157" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="100" cy="92" rx="80" ry="26" fill="#FFFFFF" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="92" rx="76.5" ry="24" fill="none" stroke="#2A4C9C" stroke-width=".9"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="#E6EAF0"/>
+</symbol>
+<radialGradient id="hu-tieu-nam-vang-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="hu-tieu-nam-vang-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<radialGradient id="hu-tieu-nam-vang-gClear" cx=".42" cy=".35" r=".72"><stop offset="0" stop-color="#FBF3DE"/><stop offset="1" stop-color="#DCC28A"/></radialGradient>
+<clipPath id="hu-tieu-nam-vang-cIn"><ellipse cx="100" cy="93" rx="72" ry="21"/></clipPath>
+<symbol id="hu-tieu-nam-vang-sShrimp" viewBox="0 0 40 30">
+<path d="M34 6 C22 0 6 4 4 16 C3 24 10 29 17 27 C13 24 12 19 16 16 C20 13 28 14 34 6Z" fill="#F07A4A" stroke="#C24A22" stroke-width="1"/>
+<path d="M30 9 C24 6 14 7 10 14 C8 18 9 22 12 25" fill="none" stroke="#FFC9A6" stroke-width="2" opacity=".8"/>
+<path d="M27 6 l-3 7 M21 5 l-1 8 M14 7 l2 8 M9 12 l5 5 M6 18 l7 2" stroke="#C24A22" stroke-width=".8"/>
+<path d="M17 27 l-5 2 l1 -4z" fill="#E0582E"/>
+</symbol>
+<symbol id="hu-tieu-nam-vang-sQuail" viewBox="0 0 30 22"><ellipse cx="15" cy="11" rx="13.5" ry="9.5" fill="#FFFDF6" stroke="#D9D2C2" stroke-width=".8"/><circle cx="15" cy="11" r="5.6" fill="#F2B53A"/><circle cx="13.4" cy="9.6" r="1.8" fill="#FBD77A"/></symbol>
+<symbol id="hu-tieu-nam-vang-sHerb" viewBox="0 0 40 40">
+<path d="M20 38 C20 30 19 24 16 18 M20 30 C24 26 27 22 30 20" stroke="#5E8F35" stroke-width="1.4" fill="none"/>
+<path d="M16 18 c-6 -1 -9 -6 -7 -10 c3 1 4 -3 7 -2 c2 -3 6 -2 6 1 c3 0 5 3 3 6 c-1 4 -5 6 -9 5z" fill="#5FA83A"/>
+<path d="M30 20 c4 -3 8 -1 8 3 c-1 3 -4 3 -5 5 c-3 1 -6 -1 -6 -3 c-2 -2 0 -5 3 -5z" fill="#4E9A30"/>
+<path d="M16 18 l-2 -7 M16 18 l4 -8 M16 18 l6 -3" stroke="#3F7D24" stroke-width=".7" fill="none"/>
+</symbol>
+<symbol id="hu-tieu-nam-vang-sScallion" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#7DBB3F" stroke="#3E7A22" stroke-width="1.2"/><circle cx="10" cy="10" r="3.6" fill="#DDF0C2"/></symbol>
+<symbol id="hu-tieu-nam-vang-sChop" viewBox="0 0 200 200"><path d="M118 96 L192 22" stroke="#7A4A22" stroke-width="5" stroke-linecap="round"/><path d="M126 100 L196 34" stroke="#94602F" stroke-width="5" stroke-linecap="round"/><path d="M174 40 L192 22 M180 50 L196 34" stroke="#C8372D" stroke-width="5.4" stroke-linecap="round"/></symbol>
+<symbol id="hu-tieu-nam-vang-sLime" viewBox="0 0 60 40">
+<path d="M4 14 C10 34 50 34 56 14 Z" fill="#5E9E2E"/>
+<path d="M8 14 C14 29 46 29 52 14 Z" fill="#E4F0A8"/>
+<path d="M10 14 C16 26 44 26 50 14 Z" fill="#C5E06A"/>
+<path d="M30 14 V25 M30 14 L18 23 M30 14 L42 23 M30 14 L13 18 M30 14 L47 18" stroke="#EEF6C6" stroke-width="1"/>
+<path d="M4 14 H56" stroke="#4A8424" stroke-width="2"/>
+</symbol>
+<symbol id="hu-tieu-nam-vang-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<path id="hu-tieu-nam-vang-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="hu-tieu-nam-vang-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#2F5A2A"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#DCEAD3" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#DCEAD3"/>
+<use href="#hu-tieu-nam-vang-d-hutieu" xlink:href="#hu-tieu-nam-vang-d-hutieu" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="12.5" letter-spacing="1.3" fill="#FFFFFF"><textPath href="#hu-tieu-nam-vang-arcT" xlink:href="#hu-tieu-nam-vang-arcT" startOffset="50%" text-anchor="middle">HỦ TIẾU NAM VANG</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#hu-tieu-nam-vang-arcB" xlink:href="#hu-tieu-nam-vang-arcB" startOffset="50%" text-anchor="middle">SÀI GÒN</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#F2C14E"/>
+<circle cx="182" cy="100" r="3" fill="#F2C14E"/>
+</svg>

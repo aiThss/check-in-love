@@ -1,9 +1,9 @@
 /* ============================================================
    LoveCheck Service Worker
-   Cache name: lovecheck-v10
+   Cache name: lovecheck-v11
    ============================================================ */
 
-const CACHE_NAME = 'lovecheck-v10';
+const CACHE_NAME = 'lovecheck-v11';
 const OFFLINE_URL = '/offline.html';
 const SHARE_DB = 'lovecheck-share-v1';
 const SHARE_STORE = 'pending';
@@ -82,6 +82,13 @@ self.addEventListener('fetch', (event) => {
   // Navigation requests: network first, fallback to /index.html
   if (request.mode === 'navigate') {
     event.respondWith(navigationHandler(request));
+    return;
+  }
+
+  // On-demand vnlogos static assets (/vn/dishes, /vn/lines, /vn/brands):
+  // runtime cache-first so viewed icons/dishes/brands work offline without bloating install precache.
+  if (url.pathname.startsWith('/vn/')) {
+    event.respondWith(cacheFirst(request));
     return;
   }
 

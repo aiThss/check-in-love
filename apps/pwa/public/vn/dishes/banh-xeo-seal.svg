@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bánh xèo · Miền Tây">
+<title>Bánh xèo · Miền Tây</title>
+<defs>
+<symbol id="banh-xeo-d-banhxeo" viewBox="0 0 200 200">
+<use href="#banh-xeo-sPlate" xlink:href="#banh-xeo-sPlate" width="200" height="200"/>
+<path d="M120 70 C140 52 176 56 186 76 C196 92 182 110 160 110 C144 112 122 96 120 70Z" fill="#5E9E3A" stroke="#3F7A26" stroke-width="1"/>
+<path d="M124 74 C140 82 160 92 180 96" stroke="#B9DC8E" stroke-width="2" fill="none"/>
+<path d="M140 82 l2 -14 M156 90 l4 -18 M170 94 l6 -12 M146 86 l-2 12 M162 92 l-2 12" stroke="#87BF5E" stroke-width=".9" fill="none"/>
+<use href="#banh-xeo-sHerb" xlink:href="#banh-xeo-sHerb" x="22" y="78" width="28" height="28"/>
+<use href="#banh-xeo-sSprout" xlink:href="#banh-xeo-sSprout" x="40" y="116" width="32" height="13"/><use href="#banh-xeo-sSprout" xlink:href="#banh-xeo-sSprout" x="60" y="122" width="32" height="13"/><use href="#banh-xeo-sSprout" xlink:href="#banh-xeo-sSprout" x="88" y="124" width="32" height="13"/><use href="#banh-xeo-sSprout" xlink:href="#banh-xeo-sSprout" x="120" y="120" width="30" height="12"/><use href="#banh-xeo-sSprout" xlink:href="#banh-xeo-sSprout" x="142" y="114" width="30" height="12"/>
+<use href="#banh-xeo-sShrimp" xlink:href="#banh-xeo-sShrimp" x="66" y="110" width="30" height="22"/><use href="#banh-xeo-sShrimp" xlink:href="#banh-xeo-sShrimp" x="118" y="106" width="30" height="22"/>
+<path d="M96 122 c6 -4 16 -4 20 0 c-4 4 -16 4 -20 0z" fill="#D9967E"/>
+<path d="M24 120 C26 84 74 64 120 68 C156 72 180 96 178 120 C160 116 140 112 120 114 C90 116 60 118 24 120Z" fill="url(#banh-xeo-gXeo)" stroke="#B87515" stroke-width="1"/>
+<path d="M28 114 C32 84 76 68 120 72 C152 76 174 96 174 116" stroke="#9E5A10" stroke-width="2.4" fill="none" stroke-dasharray="2 3.5" opacity=".75"/>
+<g fill="#FBE7A0" opacity=".85"><circle cx="60" cy="96" r="2.2"/><circle cx="84" cy="84" r="1.8"/><circle cx="110" cy="80" r="2.4"/><circle cx="136" cy="88" r="2"/><circle cx="152" cy="102" r="1.8"/><circle cx="72" cy="106" r="1.6"/><circle cx="100" cy="96" r="2"/><circle cx="128" cy="104" r="1.6"/></g>
+<g fill="#B8741A" opacity=".6"><circle cx="50" cy="104" r="1.6"/><circle cx="92" cy="88" r="1.4"/><circle cx="120" cy="92" r="1.6"/><circle cx="146" cy="94" r="1.3"/><circle cx="80" cy="96" r="1.2"/><circle cx="108" cy="108" r="1.3"/></g>
+<g fill="#5FA83A"><rect x="66" y="88" width="5" height="2" rx="1"/><rect x="96" y="104" width="5" height="2" rx="1"/><rect x="124" y="84" width="5" height="2" rx="1"/><rect x="142" y="106" width="5" height="2" rx="1"/><rect x="58" y="110" width="4" height="2" rx="1"/></g>
+<path d="M52 92 C70 78 96 72 118 74" stroke="#FFF2B8" stroke-width="2.4" fill="none" opacity=".6" stroke-linecap="round"/>
+<use href="#banh-xeo-sDip" xlink:href="#banh-xeo-sDip" x="8" y="140" width="54" height="45" style="color:#E7AA5A"/>
+<use href="#banh-xeo-sChili" xlink:href="#banh-xeo-sChili" x="28" y="156" width="8" height="5.5"/>
+</symbol>
+<symbol id="banh-xeo-sPlate" viewBox="0 0 200 200">
+<ellipse cx="100" cy="142" rx="94" ry="16" fill="url(#banh-xeo-gShadow)"/>
+<ellipse cx="100" cy="127" rx="92" ry="35" fill="#C9D0DB"/>
+<ellipse cx="100" cy="122" rx="92" ry="35" fill="url(#banh-xeo-gPlate)" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="122" rx="86" ry="31.5" fill="none" stroke="#2A4C9C" stroke-width="1.6"/>
+<ellipse cx="100" cy="124" rx="68" ry="23" fill="#EEF1F5" stroke="#DCE1E9"/>
+</symbol>
+<radialGradient id="banh-xeo-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="banh-xeo-gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E6EE"/></linearGradient>
+<symbol id="banh-xeo-sHerb" viewBox="0 0 40 40">
+<path d="M20 38 C20 30 19 24 16 18 M20 30 C24 26 27 22 30 20" stroke="#5E8F35" stroke-width="1.4" fill="none"/>
+<path d="M16 18 c-6 -1 -9 -6 -7 -10 c3 1 4 -3 7 -2 c2 -3 6 -2 6 1 c3 0 5 3 3 6 c-1 4 -5 6 -9 5z" fill="#5FA83A"/>
+<path d="M30 20 c4 -3 8 -1 8 3 c-1 3 -4 3 -5 5 c-3 1 -6 -1 -6 -3 c-2 -2 0 -5 3 -5z" fill="#4E9A30"/>
+<path d="M16 18 l-2 -7 M16 18 l4 -8 M16 18 l6 -3" stroke="#3F7D24" stroke-width=".7" fill="none"/>
+</symbol>
+<symbol id="banh-xeo-sSprout" viewBox="0 0 34 14"><path d="M3 10 C10 4 22 3 30 7" fill="none" stroke="#F5F1E0" stroke-width="2.8" stroke-linecap="round"/><path d="M3 10 C10 4 22 3 30 7" fill="none" stroke="#D9D2B4" stroke-width=".6"/><ellipse cx="30.5" cy="7" rx="3" ry="2.2" fill="#E2D477"/></symbol>
+<symbol id="banh-xeo-sShrimp" viewBox="0 0 40 30">
+<path d="M34 6 C22 0 6 4 4 16 C3 24 10 29 17 27 C13 24 12 19 16 16 C20 13 28 14 34 6Z" fill="#F07A4A" stroke="#C24A22" stroke-width="1"/>
+<path d="M30 9 C24 6 14 7 10 14 C8 18 9 22 12 25" fill="none" stroke="#FFC9A6" stroke-width="2" opacity=".8"/>
+<path d="M27 6 l-3 7 M21 5 l-1 8 M14 7 l2 8 M9 12 l5 5 M6 18 l7 2" stroke="#C24A22" stroke-width=".8"/>
+<path d="M17 27 l-5 2 l1 -4z" fill="#E0582E"/>
+</symbol>
+<radialGradient id="banh-xeo-gXeo" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#F9DA62"/><stop offset=".65" stop-color="#E9A92C"/><stop offset="1" stop-color="#BD7614"/></radialGradient>
+<symbol id="banh-xeo-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#banh-xeo-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#banh-xeo-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="banh-xeo-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<symbol id="banh-xeo-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<path id="banh-xeo-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="banh-xeo-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#2F5A2A"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#DCEAD3" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#DCEAD3"/>
+<use href="#banh-xeo-d-banhxeo" xlink:href="#banh-xeo-d-banhxeo" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#banh-xeo-arcT" xlink:href="#banh-xeo-arcT" startOffset="50%" text-anchor="middle">BÁNH XÈO</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#banh-xeo-arcB" xlink:href="#banh-xeo-arcB" startOffset="50%" text-anchor="middle">MIỀN TÂY</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#F2C14E"/>
+<circle cx="182" cy="100" r="3" fill="#F2C14E"/>
+</svg>

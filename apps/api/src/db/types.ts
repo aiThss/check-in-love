@@ -1,3 +1,5 @@
+import { resolveFoodPromptDishMeta } from '../constants';
+
 export type UserRole = 'user' | 'admin';
 export type UserStatus = 'active' | 'blocked';
 export type CheckInType = 'photo' | 'text' | 'mood';
@@ -280,7 +282,19 @@ export function toCoupleDto(row: CoupleRow, memberIds: string[]) {
   };
 }
 
-export function toCheckinDto(row: CheckinRow) {
+export interface CheckinVenueDto {
+  id: string;
+  name: string;
+}
+
+export interface CheckinVenueRow {
+  checkin_id: string;
+  venue_id: string;
+  venue_name: string;
+  created_at: string;
+}
+
+export function toCheckinDto(row: CheckinRow, venue: CheckinVenueDto | null = null) {
   return {
     id: row.id,
     _id: row.id,
@@ -299,6 +313,7 @@ export function toCheckinDto(row: CheckinRow) {
     replyTo: parseJsonSafe<MessageReplyReference | undefined>(row.reply_to_json, undefined),
     reactions: parseJsonSafe<CheckinReactionItem[]>(row.reactions_json, []),
     replies: parseJsonSafe<CheckinReplyItem[]>(row.replies_json, []),
+    venue: venue ?? null,
     deletedAt: row.deleted_at ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -333,6 +348,7 @@ export function toMessageDto(row: ChatMessageRow) {
 }
 
 export function toRandomEventDto(row: RandomEventRow) {
+  const dishMeta = resolveFoodPromptDishMeta(row.category, row.prompt);
   return {
     id: row.id,
     _id: row.id,
@@ -341,6 +357,8 @@ export function toRandomEventDto(row: RandomEventRow) {
     category: row.category,
     prompt: row.prompt,
     detail: row.detail ?? undefined,
+    ...(dishMeta?.dishId ? { dishId: dishMeta.dishId } : {}),
+    ...(dishMeta?.dishPlace ? { dishPlace: dishMeta.dishPlace } : {}),
     createdAt: row.created_at,
   };
 }

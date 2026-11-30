@@ -3,10 +3,14 @@ import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../styles/love-journey.css';
 import '../styles/20-pages/journey.css';
+import '../styles/20-pages/journey-vn.css';
 import { navigate } from '../router';
 import { showToast } from '../components/toast';
 import { store } from '../store/index';
+import { suggestLineIconForName } from '../data/vn-assets';
 import { iconMarkup, type IconName } from '../ui/icons/icons';
+import { createVnLineIcon } from '../ui/vn-icon';
+import { createVnLinePicker } from '../ui/vn-line-picker';
 import {
   createDateField,
   formatDateDdMmYyyy,
@@ -36,7 +40,7 @@ export interface LovePlace {
   note?: string;
   photoUrl?: string;
   albumId?: string;
-  iconId?: string;
+  iconId?: string | null;
   // Preserved for backward-compatibility with v1 stored items
   x?: number;
   y?: number;
@@ -218,6 +222,7 @@ function isExactUnmodifiedSeedPlaces(items: unknown[]): boolean {
     if ((p.note || '') !== (original.note || '')) return false;
     if ((p.visitedDate || '') !== (original.visitedDate || '')) return false;
     if (p.albumId) return false;
+    if (p.iconId) return false;
   }
   return true;
 }
@@ -357,6 +362,7 @@ export function isValidLovePlace(item: unknown): item is LovePlace {
   if (p.visitedDate !== undefined && typeof p.visitedDate !== 'string') return false;
   if (p.note !== undefined && typeof p.note !== 'string') return false;
   if (p.albumId !== undefined && typeof p.albumId !== 'string') return false;
+  if (p.iconId !== undefined && p.iconId !== null && typeof p.iconId !== 'string') return false;
   return true;
 }
 
@@ -663,7 +669,8 @@ export function renderLoveJourneyPage(): HTMLElement {
       <div id="journey-selected-place-slot" class="journey-selected-place-slot"></div>
     </div>
 
-    <!-- 2. Empty State Slot: OUTSIDE .journey-map-canvas-wrap so it NEVER blocks the map -->
+    <!-- 2. Map List Items Strip & Empty State Slot: OUTSIDE .journey-map-canvas-wrap so they NEVER block the map -->
+    <div id="journey-places-strip" class="journey-places-strip" aria-label="Danh sách toạ độ kỷ niệm" hidden></div>
     <div id="journey-map-empty-slot" class="journey-map-empty-slot"></div>
   `;
 
@@ -909,11 +916,18 @@ export function renderLoveJourneyPage(): HTMLElement {
       pinBtn.setAttribute('aria-label', `${place.name} - ${isVisited ? 'Đã đi' : 'Ấp ủ'}`);
 
       const coverUrl = isVisited ? resolvePlaceCoverUrl(place) : undefined;
+      const customPinIcon = place.iconId
+        ? createVnLineIcon(place.iconId, { size: 18, fallbackIcon: 'map' }).outerHTML
+        : null;
+      const miniPinIcon = place.iconId
+        ? createVnLineIcon(place.iconId, { size: 12, fallbackIcon: 'map' }).outerHTML
+        : iconMarkup('heart', { size: 16, variant: 'filled' });
+
       if (isVisited && coverUrl) {
         pinBtn.innerHTML = `
           <div class="journey-pin-avatar">
             <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(place.name)}" />
-            <span class="journey-pin-mini-badge">${iconMarkup('heart', { size: 16, variant: 'filled' })}</span>
+            <span class="journey-pin-mini-badge">${miniPinIcon}</span>
             ${isSelected ? '<div class="journey-pin-pulse"></div>' : ''}
           </div>
           <span class="journey-pin-label">${escapeHtml(place.name)}</span>
@@ -921,7 +935,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       } else if (isVisited) {
         pinBtn.innerHTML = `
           <div class="journey-pin-dot visited">
-            ${iconMarkup('heart', { size: 16, variant: 'filled' })}
+            ${customPinIcon ?? iconMarkup('heart', { size: 16, variant: 'filled' })}
             ${isSelected ? '<div class="journey-pin-pulse"></div>' : ''}
           </div>
           <span class="journey-pin-label">${escapeHtml(place.name)}</span>
@@ -929,7 +943,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       } else {
         pinBtn.innerHTML = `
           <div class="journey-pin-dot wishlist">
-            ${iconMarkup('star', { size: 16 })}
+            ${customPinIcon ?? iconMarkup('star', { size: 16 })}
             ${isSelected ? '<div class="journey-pin-pulse"></div>' : ''}
           </div>
           <span class="journey-pin-label">${escapeHtml(place.name)}</span>
@@ -967,6 +981,51 @@ export function renderLoveJourneyPage(): HTMLElement {
         mapContainer.appendChild(pinBtn);
       }
     });
+
+    const placesStrip = mapPanel.querySelector<HTMLElement>('#journey-places-strip');
+    if (placesStrip) {
+      placesStrip.replaceChildren();
+      if (visiblePlaces.length === 0) {
+        placesStrip.hidden = true;
+      } else {
+        placesStrip.hidden = false;
+        visiblePlaces.forEach((place) => {
+          const isSelected = place.id === selectedPlaceId;
+          const itemBtn = document.createElement('button');
+          itemBtn.type = 'button';
+          itemBtn.className = `journey-place-list-item${isSelected ? ' is-selected' : ''}`;
+          itemBtn.dataset.placeItemId = place.id;
+          itemBtn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+          const iconWrap = document.createElement('span');
+          iconWrap.className = 'journey-place-list-item__icon';
+          iconWrap.appendChild(createVnLineIcon(place.iconId, { size: 16, fallbackIcon: 'map' }));
+
+          const labelSpan = document.createElement('span');
+          labelSpan.textContent = place.name;
+
+          itemBtn.append(iconWrap, labelSpan);
+          itemBtn.addEventListener('click', () => {
+            selectedPlaceId = place.id;
+            triggerHaptic('select');
+            syncMarkers();
+            renderSelectedPlaceCard();
+            if (map) {
+              try {
+                map.easeTo({
+                  center: [place.longitude, place.latitude],
+                  zoom: Math.max(map.getZoom(), 8.5),
+                  duration: 600,
+                });
+              } catch {
+                // ignore
+              }
+            }
+          });
+          placesStrip.appendChild(itemBtn);
+        });
+      }
+    }
   }
 
   // ── Render Empty State OUTSIDE the Map (Bug 2 Fix) ───────────
@@ -975,9 +1034,15 @@ export function renderLoveJourneyPage(): HTMLElement {
     if (!emptySlot) return;
 
     if (places.length === 0) {
+      const landmarksHtml = [
+        createVnLineIcon('ho-guom', { size: 28, className: 'journey-empty-landmarks__side' }).outerHTML,
+        createVnLineIcon('trang-an', { size: 48, className: 'journey-empty-landmarks__center' }).outerHTML,
+        createVnLineIcon('nha-tho-da-sa-pa', { size: 28, className: 'journey-empty-landmarks__side' }).outerHTML,
+      ].join('');
+
       emptySlot.innerHTML = `
         <div class="journey-map-empty-state">
-          <span class="journey-empty-icon" aria-hidden="true">${iconMarkup('map', { size: 28, variant: 'filled' })}</span>
+          <span class="journey-empty-icon journey-empty-landmarks" aria-hidden="true">${landmarksHtml}</span>
           <h3 class="journey-empty-title">Chưa có điểm đến nào</h3>
           <p class="journey-empty-text">Lưu nơi đầu tiên hai bạn đã cùng nhau ghé qua.</p>
           <button type="button" class="c-btn c-btn--primary c-btn--sm c-btn--pill" id="btn-empty-add-place" style="margin-top:6px;">
@@ -1055,7 +1120,12 @@ export function renderLoveJourneyPage(): HTMLElement {
     const leftHeader = document.createElement('div');
     const titleEl = document.createElement('h3');
     titleEl.className = 'journey-place-detail-title';
-    titleEl.innerHTML = `${iconMarkup('location-pin', { size: 16, variant: 'filled' })}<span>${escapeHtml(selectedPlace.name)}</span>`;
+    const badgeSpan = document.createElement('span');
+    badgeSpan.className = `journey-place-landmark-badge${isVisited ? ' is-visited' : ''}`;
+    badgeSpan.appendChild(createVnLineIcon(selectedPlace.iconId, { size: 18, fallbackIcon: 'map' }));
+    const titleText = document.createElement('span');
+    titleText.textContent = selectedPlace.name;
+    titleEl.append(badgeSpan, titleText);
     const regionEl = document.createElement('small');
     regionEl.style.cssText = 'color:var(--text-secondary);font-size:11px;display:block;';
     regionEl.textContent = `Khu vực: ${formatRegion(selectedPlace.region)}`;
@@ -1110,7 +1180,10 @@ export function renderLoveJourneyPage(): HTMLElement {
       openAlbumBtn.type = 'button';
       openAlbumBtn.className = 'journey-open-album-chip';
       openAlbumBtn.id = 'btn-open-place-album';
-      openAlbumBtn.innerHTML = `${iconMarkup('gallery', { size: 16 })}<span>${
+      const leadIconHtml = linkedAlbum?.iconId
+        ? createVnLineIcon(linkedAlbum.iconId, { size: 16, fallbackIcon: 'gallery' }).outerHTML
+        : iconMarkup('gallery', { size: 16 });
+      openAlbumBtn.innerHTML = `${leadIconHtml}<span>${
         linkedAlbum ? `Album ảnh: ${escapeHtml(linkedAlbum.name)}` : 'Mở Album ảnh trong Kỷ niệm'
       }</span>${iconMarkup('chevron-right', { size: 16 })}`;
       openAlbumBtn.addEventListener('click', () => {
@@ -1511,21 +1584,26 @@ export function renderLoveJourneyPage(): HTMLElement {
     setStatus: (status: LovePlace['status']) => void;
     getVisitedDate: () => string;
     getAlbumId: () => string;
+    getIconId: () => string | null;
+    syncIconFromName: (name: string) => string | null;
   }
 
   function mountPlaceModalControls(opts: {
     modal: HTMLElement;
     prefix: 'add' | 'edit';
+    initialName: string;
     initialRegion: NonNullable<LovePlace['region']>;
     initialStatus: LovePlace['status'];
     initialVisitedDate: string;
     initialAlbumId: string;
+    initialIconId: string | null | undefined;
   }): PlaceModalControls {
     const { modal, prefix } = opts;
     let currentRegion: NonNullable<LovePlace['region']> = opts.initialRegion;
     let currentStatus: LovePlace['status'] = opts.initialStatus;
     let currentAlbumId = opts.initialAlbumId.trim();
 
+    const iconSlot = modal.querySelector<HTMLElement>('[data-place-icon-slot]')!;
     const regionInput = modal.querySelector<HTMLInputElement>(`#${prefix}-place-region`)!;
     const regionGrid = modal.querySelector<HTMLElement>('[data-region-choices]')!;
     const statusInput = modal.querySelector<HTMLInputElement>(`#${prefix}-place-status`)!;
@@ -1538,6 +1616,13 @@ export function renderLoveJourneyPage(): HTMLElement {
     const inlineAlbumInput = modal.querySelector<HTMLInputElement>('[data-inline-album-input]')!;
     const inlineAlbumSubmit = modal.querySelector<HTMLButtonElement>('[data-inline-album-submit]')!;
     const inlineAlbumError = modal.querySelector<HTMLElement>('[data-inline-album-error]')!;
+
+    const iconPicker = createVnLinePicker({
+      value: opts.initialIconId,
+      initialName: opts.initialName,
+      fallbackIcon: 'map',
+    });
+    iconSlot.appendChild(iconPicker.element);
 
     const todayIso = formatIsoDateLocal();
     const dateField = createDateField({
@@ -1643,7 +1728,7 @@ export function renderLoveJourneyPage(): HTMLElement {
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         const thumbHtml = album.coverImageUrl
           ? `<img class="journey-album-opt__thumb" src="${escapeHtml(album.coverImageUrl)}" alt="" />`
-          : iconMarkup('gallery', { size: 16 });
+          : createVnLineIcon(album.iconId, { size: 16, fallbackIcon: 'gallery' }).outerHTML;
         btn.innerHTML = `${thumbHtml}<span>${escapeHtml(album.name)}</span>`;
         btn.addEventListener('click', () => {
           currentAlbumId = album.id;
@@ -1678,7 +1763,8 @@ export function renderLoveJourneyPage(): HTMLElement {
       inlineAlbumSubmit.disabled = true;
       inlineAlbumError.hidden = true;
       try {
-        const created = await createAlbum({ name });
+        const suggestedIcon = suggestLineIconForName(name)?.iconId ?? null;
+        const created = await createAlbum({ name, iconId: suggestedIcon });
         setJourneyAlbums([created, ...journeyAlbums.filter((a) => a.id !== created.id)]);
         currentAlbumId = created.id;
         inlineAlbumInput.value = '';
@@ -1726,6 +1812,8 @@ export function renderLoveJourneyPage(): HTMLElement {
       },
       getVisitedDate: () => dateField.getValue(),
       getAlbumId: () => currentAlbumId,
+      getIconId: () => iconPicker.getValue(),
+      syncIconFromName: (name) => iconPicker.syncFromName(name),
     };
   }
 
@@ -1752,6 +1840,10 @@ export function renderLoveJourneyPage(): HTMLElement {
               <button type="button" class="journey-chip-btn" data-place="Hội An">Hội An</button>
               <button type="button" class="journey-chip-btn" data-place="Sa Pa">Sa Pa</button>
             </div>
+          </div>
+          <div class="journey-form-group">
+            <span class="journey-form-label">Biểu tượng địa danh</span>
+            <div data-place-icon-slot></div>
           </div>
           <div class="journey-form-group">
             <span class="journey-form-label" id="add-place-region-label">Khu vực</span>
@@ -1798,10 +1890,12 @@ export function renderLoveJourneyPage(): HTMLElement {
     const controls = mountPlaceModalControls({
       modal,
       prefix: 'add',
+      initialName: '',
       initialRegion: 'north',
       initialStatus: 'wishlist',
       initialVisitedDate: '',
       initialAlbumId: '',
+      initialIconId: null,
     });
 
     const selectPreset = (cityName: string) => {
@@ -1814,6 +1908,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       } else {
         nameInput.value = cityName;
       }
+      controls.syncIconFromName(nameInput.value);
       autoMenu.style.display = 'none';
     };
 
@@ -1827,6 +1922,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       const val = nameInput.value.trim();
       delete nameInput.dataset.lat;
       delete nameInput.dataset.lng;
+      controls.syncIconFromName(val);
 
       if (!val) {
         autoMenu.style.display = 'none';
@@ -1862,6 +1958,7 @@ export function renderLoveJourneyPage(): HTMLElement {
           }
           if (item.dataset.lat) nameInput.dataset.lat = item.dataset.lat;
           if (item.dataset.lng) nameInput.dataset.lng = item.dataset.lng;
+          controls.syncIconFromName(nameInput.value);
           autoMenu.style.display = 'none';
         });
       });
@@ -1904,6 +2001,7 @@ export function renderLoveJourneyPage(): HTMLElement {
         status,
         note: note || undefined,
         albumId,
+        iconId: controls.getIconId() || undefined,
         visitedDate: status === 'visited' ? (visitedDate || formatIsoDateLocal()) : undefined,
       };
 
@@ -1939,6 +2037,10 @@ export function renderLoveJourneyPage(): HTMLElement {
           <div class="journey-form-group">
             <label class="journey-form-label" for="edit-place-name">Tên địa điểm</label>
             <input id="edit-place-name" class="journey-form-input" name="name" required />
+          </div>
+          <div class="journey-form-group">
+            <span class="journey-form-label">Biểu tượng địa danh</span>
+            <div data-place-icon-slot></div>
           </div>
           <div class="journey-form-group">
             <span class="journey-form-label" id="edit-place-region-label">Khu vực</span>
@@ -1989,10 +2091,16 @@ export function renderLoveJourneyPage(): HTMLElement {
     const controls = mountPlaceModalControls({
       modal,
       prefix: 'edit',
+      initialName: place.name,
       initialRegion: place.region || 'central',
       initialStatus: place.status,
       initialVisitedDate: place.visitedDate || '',
       initialAlbumId: place.albumId || '',
+      initialIconId: place.iconId,
+    });
+
+    nameInput?.addEventListener('input', () => {
+      controls.syncIconFromName(nameInput.value.trim());
     });
 
     modal.querySelector('#btn-delete-place')?.addEventListener('click', () => {
@@ -2025,6 +2133,7 @@ export function renderLoveJourneyPage(): HTMLElement {
       place.status = nextStatus;
       place.note = (formData.get('note') as string).trim() || undefined;
       place.albumId = controls.getAlbumId() || undefined;
+      place.iconId = controls.getIconId() || undefined;
       place.visitedDate =
         nextStatus === 'visited' ? (controls.getVisitedDate() || formatIsoDateLocal()) : undefined;
 

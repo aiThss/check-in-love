@@ -15,10 +15,12 @@ import {
   loadMockPreviewData,
   saveMockPreviewData,
 } from '../dev/mock-data';
+import { getVenueById } from '../data/vn-assets';
 import type {
   CheckIn,
   CheckInReply,
   CheckInType,
+  CheckInVenue,
   MessageReplyReference,
   MoodType,
   PaginatedResponse,
@@ -58,6 +60,12 @@ export interface RawCheckIn {
   includeScratch?: boolean;
   surpriseText?: string;
   mood?: MoodType;
+  venue?: {
+    id?: string;
+    name?: string;
+  } | null;
+  venueId?: string;
+  venueName?: string;
   reactions?: RawReaction[];
   replies?: RawReply[];
   replyTo?: {
@@ -142,12 +150,39 @@ function mapReplyReference(raw?: RawCheckIn['replyTo']): MessageReplyReference |
   };
 }
 
+function resolveRawVenue(item: RawCheckIn): CheckInVenue | null | undefined {
+  if (item.venue && typeof item.venue.id === 'string' && item.venue.id.trim()) {
+    const id = item.venue.id.trim();
+    const name = item.venue.name?.trim() || getVenueById(id)?.name || id;
+    return { id, name };
+  }
+  if (typeof item.venueId === 'string' && item.venueId.trim()) {
+    const id = item.venueId.trim();
+    const name = item.venueName?.trim() || getVenueById(id)?.name || id;
+    return { id, name };
+  }
+  if (item.venue === null) return null;
+  return undefined;
+}
+
+const DEFAULT_MOCK_VENUES: Readonly<Record<string, CheckInVenue>> = {
+  mock_checkin_1: { id: 'phe-la', name: 'Phê La' },
+  mock_checkin_3: { id: 'highlands', name: 'Highlands Coffee' },
+};
+
+function hydrateMockCheckinVenue(item: CheckIn): CheckIn {
+  if (item.venue !== undefined) return item;
+  const fallback = DEFAULT_MOCK_VENUES[item.id];
+  return fallback ? { ...item, venue: fallback } : item;
+}
+
 // Map raw backend check-in format to aligned PWA types
 function mapCheckin(item: RawCheckIn): CheckIn {
   if (!item) return null as unknown as CheckIn;
 
   const currentUserId = store.get().user?.id;
   const userId = String(item.ownerId || item.userId || '');
+  const mappedVenue = resolveRawVenue(item);
 
   return {
     id: String(item._id || item.id),
@@ -159,6 +194,7 @@ function mapCheckin(item: RawCheckIn): CheckIn {
     includeScratch: item.includeScratch ?? true,
     surpriseText: item.surpriseText,
     mood: item.mood,
+    ...(mappedVenue !== undefined ? { venue: mappedVenue } : {}),
     reactions: mapReactionList(item.reactions || []),
     replies: mapReplies(item.replies || []),
     replyTo: mapReplyReference(item.replyTo),
@@ -176,7 +212,8 @@ export function getCachedLatestPartnerCheckin(): CheckIn | null {
 export async function getLatestPartnerCheckin(options: { force?: boolean } = {}): Promise<CheckIn | null> {
   if (isMockPreviewMode()) {
     const currentUserId = store.get().user?.id;
-    return loadMockPreviewData().checkins.find((item) => item.userId !== currentUserId) ?? null;
+    const found = loadMockPreviewData().checkins.find((item) => item.userId !== currentUserId) ?? null;
+    return found ? hydrateMockCheckinVenue(found) : null;
   }
 
   return fetchQuery(
@@ -211,6 +248,7 @@ export async function getCheckins(
   if (isMockPreviewMode()) {
     const allItems = loadMockPreviewData().checkins
       .filter((item) => !type || item.type === type)
+      .map(hydrateMockCheckinVenue)
       .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime());
     const start = (page - 1) * limit;
     const data = allItems.slice(start, start + limit);
@@ -257,6 +295,22 @@ export async function createCheckin(
       if (body instanceof FormData) return String(body.get(key) ?? '');
       return String(body[key] ?? '');
     };
+    const nestedVenue = !(body instanceof FormData) && typeof body.venue === 'object' && body.venue !== null
+      ? (body.venue as { id?: unknown; name?: unknown })
+      : null;
+    const rawVenueId = (
+      bodyValue('venueId').trim()
+      || (typeof nestedVenue?.id === 'string' ? nestedVenue.id.trim() : '')
+    );
+    const rawVenueName = (
+      bodyValue('venueName').trim()
+      || (typeof nestedVenue?.name === 'string' ? nestedVenue.name.trim() : '')
+    );
+    const mockVenue: CheckInVenue | null = rawVenueId
+      ? { id: rawVenueId, name: rawVenueName || getVenueById(rawVenueId)?.name || rawVenueId }
+      : null;
+    const hasUploadedPhoto = body instanceof FormData
+      && (body.get('photo') instanceof File || body.get('file') instanceof File);
     const currentUser = preview.user;
     const checkIn: CheckIn = {
       id: `mock_checkin_${Date.now()}`,
@@ -265,10 +319,11 @@ export async function createCheckin(
       type: (bodyValue('type') || 'text') as CheckInType,
       caption: bodyValue('caption') || bodyValue('text') || 'Một khoảnh khắc mới trong ngày 💕',
       mood: (bodyValue('mood') || 'happy') as MoodType,
-      photoUrl: body instanceof FormData && body.get('photo') instanceof File
+      photoUrl: hasUploadedPhoto
         ? preview.checkins.find((item) => item.photoUrl)?.photoUrl
         : undefined,
       includeScratch: bodyValue('includeScratch') !== 'false',
+      venue: mockVenue,
       reactions: [],
       replies: [],
       ownerName: currentUser.displayName,

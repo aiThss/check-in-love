@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Chả cá Lã Vọng">
+<title>Chả cá Lã Vọng</title>
+<defs>
+<symbol id="cha-ca-la-vong-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<radialGradient id="cha-ca-la-vong-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="cha-ca-la-vong-gClay" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A361A"/><stop offset=".38" stop-color="#C46E3C"/><stop offset="1" stop-color="#6E2F15"/></linearGradient>
+<symbol id="cha-ca-la-vong-sDill" viewBox="0 0 40 40"><g fill="none" stroke="#5FA634" stroke-width="1" stroke-linecap="round"><path d="M20 38 C20 28 19 18 20 6"/><path d="M20 30 l-8 -6 M20 30 l8 -7 M20 24 l-9 -7 M20 24 l9 -8 M20 18 l-7 -7 M20 18 l7 -7 M20 12 l-5 -5 M20 12 l5 -5"/><path d="M14 26 l-3 -4 M13 21 l-4 -2 M26 25 l3 -4 M27 19 l4 -2 M15 13 l-3 -3 M25 13 l3 -3 M16 21 l-1 -4 M24 20 l1 -4"/></g></symbol>
+<symbol id="cha-ca-la-vong-sPeanut" viewBox="0 0 12 9"><ellipse cx="6" cy="4.5" rx="5" ry="3.6" fill="#D9A15C" stroke="#9A6230" stroke-width=".6"/><path d="M3 4 Q6 2.5 9 4" stroke="#F1C890" stroke-width=".8" fill="none"/></symbol>
+<symbol id="cha-ca-la-vong-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#cha-ca-la-vong-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#cha-ca-la-vong-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="cha-ca-la-vong-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+</defs>
+<use href="#cha-ca-la-vong-sSteam" xlink:href="#cha-ca-la-vong-sSteam" x="40" y="4" width="56" height="56"/><use href="#cha-ca-la-vong-sSteam" xlink:href="#cha-ca-la-vong-sSteam" x="100" y="10" width="46" height="46"/>
+<ellipse cx="100" cy="182" rx="70" ry="9" fill="url(#cha-ca-la-vong-gShadow)"/>
+<path d="M56 132 L66 182 H134 L144 132Z" fill="url(#cha-ca-la-vong-gClay)" stroke="#5E2810"/>
+<path d="M80 156 H120 V174 H80Z" fill="#3A1A0C"/>
+<path d="M82 160 H118 V174 H82Z" fill="#F07A2A"/>
+<path d="M86 164 h8 l-4 6z M100 162 h9 l-4 8z" fill="#FFC85A"/>
+<path d="M60 140 H140" stroke="#E9A06A" stroke-width="1.4" opacity=".6"/>
+<path d="M8 100 L44 94 L46 102 L10 110Z" fill="#26262B" stroke="#111114" stroke-width=".8"/>
+<path d="M14 103 L40 98" stroke="#55555E" stroke-width="1.4"/>
+<path d="M30 100 C32 128 60 142 100 142 C140 142 168 128 170 100Z" fill="#2B2B31"/>
+<ellipse cx="100" cy="100" rx="70" ry="24" fill="#3B3B42" stroke="#18181C"/>
+<ellipse cx="100" cy="101" rx="63" ry="20" fill="#1E1E23"/>
+<ellipse cx="100" cy="102" rx="60" ry="18" fill="#D9A02C" opacity=".35"/>
+<path d="M36 112 C48 130 80 138 110 138" stroke="#5A5A64" stroke-width="2" fill="none" opacity=".7"/>
+<g stroke="#8E5210" stroke-width=".8"><path d="M50 100 l15 -7 l9 6 l-14 8z" fill="#E8A82E"/><path d="M72 106 l16 -5 l7 7 l-16 6z" fill="#EDB23A"/><path d="M96 96 l15 -4 l8 6 l-15 6z" fill="#E4A02A"/><path d="M112 108 l16 -4 l6 7 l-16 5z" fill="#EAAE34"/><path d="M128 96 l14 -3 l7 6 l-14 5z" fill="#E6A42C"/><path d="M82 92 l12 -4 l7 5 l-12 5z" fill="#F0BA48"/></g>
+<g stroke="#A8620F" stroke-width="1.6" fill="none" opacity=".8"><path d="M60 107 l14 -8"/><path d="M88 113 l7 -6"/><path d="M111 102 l8 -4"/><path d="M128 114 l6 -5"/></g>
+<use href="#cha-ca-la-vong-sDill" xlink:href="#cha-ca-la-vong-sDill" x="56" y="66" width="40" height="40"/><use href="#cha-ca-la-vong-sDill" xlink:href="#cha-ca-la-vong-sDill" x="96" y="62" width="44" height="44"/><use href="#cha-ca-la-vong-sDill" xlink:href="#cha-ca-la-vong-sDill" x="124" y="74" width="34" height="34"/><use href="#cha-ca-la-vong-sDill" xlink:href="#cha-ca-la-vong-sDill" x="74" y="80" width="30" height="30"/>
+<g stroke-linecap="round" stroke-width="3"><path d="M64 96 l22 -4" stroke="#7FC24A"/><path d="M106 104 l24 2" stroke="#6DB43C"/><path d="M118 90 l18 -6" stroke="#86C850"/><path d="M58 104 l6 -1" stroke="#EAF5D2"/></g>
+<g fill="none" stroke="#F6D683" stroke-width=".8" opacity=".9"><circle cx="46" cy="108" r="1.6"/><circle cx="150" cy="104" r="1.8"/><circle cx="140" cy="112" r="1.2"/><circle cx="60" cy="112" r="1.2"/></g>
+<use href="#cha-ca-la-vong-sPeanut" xlink:href="#cha-ca-la-vong-sPeanut" x="88" y="110" width="9" height="7"/><use href="#cha-ca-la-vong-sPeanut" xlink:href="#cha-ca-la-vong-sPeanut" x="140" y="100" width="9" height="7"/>
+<use href="#cha-ca-la-vong-sDip" xlink:href="#cha-ca-la-vong-sDip" x="150" y="140" width="46" height="38" style="color:#8E6C84"/>
+</svg>

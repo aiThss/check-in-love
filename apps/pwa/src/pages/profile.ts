@@ -195,6 +195,14 @@ export function renderProfilePage(): HTMLElement {
   settingsContainer.style.cssText = 'display:flex;flex-direction:column;gap:18px;';
   root.appendChild(settingsContainer);
 
+  const attributionFooter = document.createElement('footer');
+  attributionFooter.className = 'p-profile-attribution';
+  attributionFooter.style.cssText =
+    'margin-top:4px;padding:6px 10px 0;text-align:center;font-size:11px;line-height:1.5;color:var(--text-secondary);opacity:0.82;';
+  attributionFooter.textContent =
+    'Hình món ăn và biểu tượng địa danh từ vnlogos (giấy phép MIT). Logo quán là nhãn hiệu của chủ sở hữu, chỉ dùng để nhận diện.';
+  root.appendChild(attributionFooter);
+
   async function loadProfile(): Promise<void> {
     const cachedUser = store.get().user;
     const cachedCouple = store.get().couple;

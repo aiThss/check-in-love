@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-11-30 12:55 bởi Gemini (Antigravity)
+Updated: 2026-11-30 23:16 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -48,19 +48,23 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - **Hành trình yêu & Album ảnh chung (`0003_albums.sql`, `apps/api/src/routes/albums.ts`, `api/albums.ts`, `memories.ts`, `memories-albums.ts`, `memories-albums.css`, `love-journey.ts`, `journey.css`)**: thay `<select>` và ô URL ảnh bằng nút bấm bo góc chọn Khu vực / Trạng thái + bộ chọn `Album ảnh (Tùy chọn)` (tạo nhanh album inline, cuộn mượt trên 390×844); bảng D1 + API `albums`/`album_items` phân quyền theo cặp đôi, chia chunk truy vấn `IN (...)` ở mức 80 tham số, xoá album giữ nguyên ảnh check-in; thanh chip lọc Album (`?album=<id>`), chọn nhiều ảnh gán album & thêm vào album từ Polaroid viewer.
   - **Nhắc lịch hàng ngày không lặp (`apps/api/src/services/cron.ts`)**: tắt nhánh nhắc giờ tuỳ chỉnh theo user (giữ `/api/me/reminder` & cột DB tương thích), chuyển 4 khung giờ `07:00 / 12:00 / 18:00 / 23:00` VN sang kho 7 mẫu câu tự nhiên mỗi khung với thuật toán xáo trộn định sẵn không trùng 2 ngày liên tiếp.
 
-- [ ] **Phase B — Tích hợp `vnlogos` (mục 9–15 của `implementation_plan.md`)**
+- [x] **Phase B — Tích hợp `vnlogos` (mục 9–15 của `implementation_plan.md`)**:
+  - **Nền tảng tài nguyên & Pháp lý (`vnlogos@0.2.0`, `scripts/vnlogos-{sync,check}.mjs`, `apps/pwa/vn-manifest.json`, `THIRD_PARTY_LICENSES.md`, `profile.ts`, `sw.js`)**: ghim cứng `vnlogos@0.2.0` kèm lệnh `vnlogos:sync` / `vnlogos:check`; đồng bộ tĩnh **645 tệp = 809,5 KB** vào `apps/pwa/public/vn/` gồm **36 món Việt** (72 SVG icon + con dấu tròn), **496 icon nét mảnh tỉnh thành/địa danh** và **77 thương hiệu ẩm thực - giải trí chuẩn 96×96 WebP** (loại bỏ 100% ngân hàng/ngành ngoài phạm vi & bản Pro watermark, không nhúng base64/SVG vào JS bundle); lưu `THIRD_PARTY_LICENSES.md` (MIT © 2026 Nguyễn Văn Rin) + ghi nhận bản quyền/nhãn hiệu cuối trang Hồ sơ; nâng Service Worker lên `lovecheck-v11` (cache-first runtime cho `/vn/*`).
+  - **Địa danh Hành trình yêu & Album ảnh (`src/ui/vn-icon.ts`, `vn-line-picker.ts`, `love-journey.ts`, `memories-albums.ts`)**: bộ chọn icon địa danh 31 tỉnh/thành có tự động gợi ý không dấu từ tên địa điểm (`Đà Lạt` -> `ga-da-lat`, `Hạ Long` -> `hon-trong-mai-ha-long`, `Hội An` -> `chua-cau-hoi-an`, `Ninh Bình` -> `trang-an`, v.v.), khoá chọn tay, cuộn mượt trên màn hình 390×844 và hiển thị trên thẻ Điểm đến, chip lọc Album & trang tạo/đổi tên Album.
+  - **Ẩm thực Việt trong Hộp bất ngờ & Chat Sticker (`apps/api/src/constants.ts`, `routes/random.ts`, `pages/random.ts`, `pages/messages/sticker-picker.ts`)**: tích hợp trọn bộ **36 món ngon Việt Nam** có minh hoạ + nhãn `"Quê: ..."` trong Hộp bất ngờ `"Ăn gì hôm nay?"`; thêm tab sticker **"Món ngon"** (36 con dấu tròn, lọc `Tất cả / Bắc / Trung / Nam` + tìm kiếm) tự vẽ ra PNG `512×512` gửi qua luồng `POST /messages/sticker` sẵn có.
+  - **Gắn thẻ địa điểm Check-in & Trạng thái trống (`0004_checkin_venues.sql`, `services/checkin-venues.ts`, `routes/checkins.ts`, `pages/checkin.ts`, `home.ts`, `memories.ts`, `polaroid-cover.ts`, `router.ts`)**: bộ chọn `"Đang ở đâu?"` tự gợi ý thương hiệu từ caption kèm tìm kiếm/danh mục trên cả Check-in ảnh & chữ; lưu bảng phụ `checkin_venues` theo cơ chế best-effort (`saveCheckinVenueBestEffort`, chia chunk `80` tham số D1, lỗi phụ không bao giờ làm hỏng check-in); huy hiệu địa điểm tuân thủ nhãn hiệu kích thước **`20–24px` (`<= 24px`)** có fallback chữ tắt màu sắc; bổ sung minh hoạ trạng thái trống (Hành trình yêu, Tin nhắn, Kỷ niệm, Album trống) và loader chuyển trang bát phở nảy (`pho-bo`, tự tắt khi bật `reduced-motion`).
 
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, hệ thống Hộp thiệp bí mật hai chiều (`v0.0.51`), và toàn bộ Phase A đã hoàn thành, kiểm chứng qua 2 verifier độc lập, triển khai lên `main`, Cloudflare D1 (`0003_albums.sql`) + Worker API (`api.couple.io.vn`) và Cloudflare Pages (`couple.io.vn`).**
+- **Toàn bộ P0 → P9, hệ thống Hộp thiệp bí mật hai chiều (`v0.0.51`), Phase A và Phase B (`vnlogos` integration) đã hoàn thành 100%, vượt qua đầy đủ các vòng kiểm chứng độc lập, triển khai lên `main`, Cloudflare D1 (`0003_albums.sql`, `0004_checkin_venues.sql`) + Worker API (`api.couple.io.vn`) và Cloudflare Pages (`couple.io.vn`).**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **40 file / 194 test pass** (có cưỡng chế giới hạn 100 tham số bind D1 trong `sqlite-test-d1.ts`).
-  - `npm run build --workspace=apps/api` & `npm run build --workspace=apps/pwa`: xanh 100%.
+  - `npm test`: **44 file / 213 test pass** (có cưỡng chế giới hạn 100 tham số bind D1 trong `sqlite-test-d1.ts`).
+  - `npm run vnlogos:check`, `npm run build --workspace=apps/api` & `npm run build --workspace=apps/pwa`: xanh 100%.
   - Android Release APK hiện hành: `v0.0.51` (`versionCode = 63`), đã ký release tại `app-release.apk`.
 
-## 3. Bước kế tiếp (Phase B)
-1. **Triển khai Phase B (`vnlogos` integration — mục 9–15 của `implementation_plan.md`)**.
-2. Hậu kiểm thực tế các tính năng Phase A (Album ảnh chung, Date Wheel, Accent Picker OkLCH, Hành trình yêu) trên `couple.io.vn` và APK `v0.0.51`.
+## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
+1. Hậu kiểm thực tế các tính năng Phase A & Phase B (Album ảnh & icon địa danh `vnlogos`, Hộp bất ngờ 36 món Việt, sticker `"Món ngon"` trong Chat, huy hiệu `"Đang ở đâu?"` khi Check-in) trên `couple.io.vn` và APK `v0.0.51`.
+2. Khi nâng cấp gói `vnlogos` trong tương lai: chạy `npm run vnlogos:check` để rà soát thay đổi danh mục trước khi chạy `npm run vnlogos:sync`.
 
 ## 4. Ràng buộc bất khả xâm phạm (chi tiết: PROMPT.md mục 1)
 - Không sửa `packages/shared`, `apps/admin`, `.env*`, `wrangler.toml`, `docker-compose.yml`, `nginx.conf` (chỉ mở rộng API/D1 khi được duyệt rõ theo kế hoạch Phase).
@@ -91,8 +95,8 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
 - File secret ở gốc repo (`firebase-adminsdk` json, service account, `.env*`): KHÔNG commit thêm, KHÔNG ghi vào log.
 
 ## 7. Bản đồ file chính
-- Design System & UI v2: `apps/pwa/src/ui/*` (`date-wheel.ts`, `color-picker.ts`, `theme/{index,color-math}.ts`, `icons/icons.ts`), `apps/pwa/src/styles/{00-fonts,00-tokens,01-base,02-utilities}.css`, `apps/pwa/src/styles/10-components/*` (`date-wheel.css`, `color-picker.css`)
-- Styles & tính năng theo trang: `apps/pwa/src/styles/20-pages/{preview-ui,chat-layout,chat-bubbles,chat-menus,home,checkin,camera,memories,memories-albums,journey,secondary,auth,profile,cards-fan-deck,cards-studio}.css`, `apps/pwa/src/pages/memories-albums.ts`, `apps/pwa/src/api/albums.ts`
-- Backend API & D1 Migrations: `apps/api/src/routes/{albums,occasion-cards,journey,me}.ts`, `apps/api/src/services/cron.ts`, `apps/api/migrations/{0002_occasion_cards,0003_albums}.sql`
-- PWA shell & offline: `apps/pwa/public/{manifest.webmanifest,offline.html,sw.js,icons/*,screenshots/*}`
+- Design System & UI v2: `apps/pwa/src/ui/*` (`date-wheel.ts`, `color-picker.ts`, `vn-icon.ts`, `vn-line-picker.ts`, `theme/{index,color-math}.ts`, `icons/icons.ts`), `apps/pwa/src/data/vn-assets.ts`, `apps/pwa/src/styles/{00-fonts,00-tokens,01-base,02-utilities}.css`, `apps/pwa/src/styles/10-components/*` (`date-wheel.css`, `color-picker.css`, `vn-icon.css`, `vn-line-picker.css`)
+- Styles & tính năng theo trang: `apps/pwa/src/styles/20-pages/{preview-ui,chat-layout,chat-bubbles,chat-menus,home,checkin,checkin-venue,camera,memories,memories-albums,journey,journey-vn,secondary,random-food,auth,profile,cards-fan-deck,cards-studio}.css`, `apps/pwa/src/pages/{memories-albums.ts,messages/sticker-picker.ts}`, `apps/pwa/src/api/albums.ts`
+- Backend API & D1 Migrations: `apps/api/src/routes/{albums,checkins,random,occasion-cards,journey,me}.ts`, `apps/api/src/services/{cron,checkin-venues}.ts`, `apps/api/migrations/{0002_occasion_cards,0003_albums,0004_checkin_venues}.sql`
+- PWA shell, tài nguyên `vnlogos` & offline: `apps/pwa/public/{manifest.webmanifest,offline.html,sw.js,icons/*,screenshots/*,vn/*}`, `apps/pwa/vn-manifest.json`, `scripts/vnlogos-{sync,check}.mjs`, `THIRD_PARTY_LICENSES.md`
 - Tài liệu & đối chiếu: `docs/redesign-v2/{PROMPT,DECISIONS,PROGRESS,REPORT}.md`, `design/redesign-v2/{audit,metrics,icon-spec,decisions}.md`, `design/redesign-v2/{baseline,after}/`

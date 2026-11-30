@@ -1,6 +1,8 @@
 /* ============================================================
-   20-pages/chat-menus.css — Header Menu, Attach Popover, Reaction Picker & Wallpaper Modal
+   20-pages/chat-menus.css — Header Menu, Attach, Món Ngon Stickers, Reactions & Wallpaper
    ============================================================ */
+
+@layer legacy, tokens, base, components, utilities;
 
 @layer components {
   .messages-header-menu {
@@ -15,7 +17,6 @@
     background-color: var(--surface-elevated);
     box-shadow: var(--sticker-shadow);
   }
-
   .messages-header-menu[hidden] { display: none; }
 
   .messages-header-menu-item {
@@ -32,7 +33,6 @@
     text-align: left;
     cursor: pointer;
   }
-
   .messages-header-menu-item:hover,
   .messages-header-menu-item:active { background-color: var(--accent-100); }
   .messages-header-menu-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -69,7 +69,6 @@
     text-align: left;
     cursor: pointer;
   }
-
   .messages-attach-item:hover,
   .messages-attach-item:active { background-color: var(--accent-100); }
 
@@ -83,10 +82,146 @@
     color: var(--accent-700);
     flex-shrink: 0;
   }
-
   .messages-attach-info { display: flex; flex-direction: column; gap: 1px; }
   .messages-attach-info strong { font-size: var(--text-sm); }
   .messages-attach-info small { font-size: 11px; color: var(--ink-3); }
+
+  /* ── Chat "Món ngon" Seal Sticker Button & Popover ─────────── */
+  .messages-sticker-button {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+    margin-bottom: 2px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-elevated);
+    color: var(--ink-1);
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: manipulation;
+    transition: transform var(--duration-instant) var(--ease-standard), background-color var(--duration-instant) var(--ease-standard);
+  }
+  .messages-sticker-button:active { transform: scale(0.92); }
+  .messages-sticker-button[aria-expanded='true'] { background-color: var(--accent-100); border-color: var(--accent-600); color: var(--accent-700); }
+
+  .messages-sticker-popover {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 10px);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--radius-lg);
+    border: var(--ink-border);
+    background-color: var(--surface-elevated);
+    box-shadow: var(--sticker-shadow), var(--elev-2);
+  }
+  .messages-sticker-popover[hidden],
+  .messages-sticker-stamp[hidden],
+  .messages-sticker-search-clear[hidden],
+  .messages-sticker-empty[hidden] { display: none; }
+
+  .messages-sticker-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+  .messages-sticker-tabs { display: inline-flex; align-items: center; gap: 4px; }
+  .messages-sticker-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink-stroke-color);
+    background-color: var(--accent-100);
+    color: var(--ink-1);
+    font-size: 12px;
+    font-weight: var(--font-weight-bold);
+    cursor: pointer;
+  }
+  .messages-sticker-tab-count { padding: 1px 6px; border-radius: var(--radius-pill); background-color: var(--surface-paper); color: var(--accent-700); font-size: 10px; font-weight: var(--font-weight-bold); }
+  .messages-sticker-regions { display: inline-flex; align-items: center; gap: 4px; }
+  .messages-sticker-region {
+    min-height: 26px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background-color: var(--surface-paper);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+  }
+  .messages-sticker-region[aria-pressed='true'] { background-color: var(--accent-600); border-color: var(--ink-stroke-color); color: var(--accent-on-solid); }
+
+  .messages-sticker-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 8px 0 10px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-paper);
+    color: var(--ink-3);
+  }
+  .messages-sticker-search-input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--ink-1); font-family: var(--font-sans); font-size: 13px; outline: none; }
+  .messages-sticker-search-input::placeholder { color: var(--ink-3); }
+  .messages-sticker-search-clear { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer; }
+
+  .messages-sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    max-height: min(38vh, 224px);
+    padding: 2px 2px 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .messages-sticker-stamp {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 6px 4px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink-1);
+    cursor: pointer;
+    transition: transform var(--duration-instant) var(--ease-spring), background-color var(--duration-instant) var(--ease-standard);
+  }
+  .messages-sticker-stamp:hover,
+  .messages-sticker-stamp:active { background-color: var(--accent-100); border-color: var(--border-subtle); }
+  .messages-sticker-stamp:active { transform: scale(0.93); }
+  .messages-sticker-stamp.is-sending { opacity: 0.55; pointer-events: none; }
+  .messages-sticker-stamp-img { width: 60px; height: 60px; object-fit: contain; display: block; filter: drop-shadow(0 2px 4px rgba(24, 14, 22, 0.16)); }
+  .messages-sticker-stamp-name { max-width: 100%; font-size: 10.5px; font-weight: var(--font-weight-semibold); line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .messages-sticker-empty { margin: 0; padding: 18px 8px; font-size: var(--text-xs); color: var(--ink-3); text-align: center; }
+
+  /* ── Messages Empty State Illustration ─────────────────────── */
+  .messages-empty { margin: auto; max-width: 268px; padding: 18px 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; color: var(--ink-2); }
+  .messages-empty-art {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    margin-bottom: 2px;
+    background-color: color-mix(in srgb, var(--accent-100) 62%, var(--surface-paper));
+    border: 1.5px solid var(--border-strong);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+  [data-theme='dark'] .messages-empty-art { background-color: color-mix(in srgb, var(--accent-500) 22%, var(--surface-elevated)); }
+  .messages-empty-title { font-family: var(--font-display); font-size: var(--text-base); color: var(--ink-1); }
+  .messages-empty-copy { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
 
   /* ── Reaction Chips & Floating Reaction Picker ─────────────── */
   .message-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
@@ -110,7 +245,6 @@
     line-height: 1;
     cursor: pointer;
   }
-
   .message-reaction.reacted { background-color: var(--gold-bg); color: var(--gold-ink); }
 
   .message-reaction-picker {
@@ -128,10 +262,8 @@
     box-shadow: var(--sticker-shadow);
     animation: cil-icon-pop var(--duration-fast) var(--ease-spring);
   }
-
   .own .message-reaction-picker { left: auto; right: 0; }
   .message-reaction-options { display: flex; align-items: center; gap: 4px; }
-
   .message-reaction-options button {
     display: grid;
     place-items: center;
@@ -146,7 +278,6 @@
     cursor: pointer;
     transition: transform var(--duration-instant) var(--ease-spring);
   }
-
   .message-reaction-options button:active { transform: scale(1.22); }
   .message-action-row { display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
 
@@ -162,7 +293,6 @@
     font-weight: var(--font-weight-semibold);
     cursor: pointer;
   }
-
   .message-action-button--danger { color: var(--color-danger); }
 
   /* ── Wallpaper Picker Modal ────────────────────────────────── */
@@ -184,20 +314,8 @@
     align-items: flex-end;
     color: #ffffff;
   }
-
-  .messages-wallpaper-option[aria-checked='true'] {
-    border-color: var(--accent-600);
-    box-shadow: 0 0 0 2px var(--accent-200);
-  }
-
-  .messages-wallpaper-option-label {
-    width: 100%;
-    padding: 20px 8px 8px;
-    background: linear-gradient(transparent, rgba(16, 8, 14, 0.72));
-    font-size: 11px;
-    font-weight: var(--font-weight-semibold);
-    text-align: left;
-  }
+  .messages-wallpaper-option[aria-checked='true'] { border-color: var(--accent-600); box-shadow: 0 0 0 2px var(--accent-200); }
+  .messages-wallpaper-option-label { width: 100%; padding: 20px 8px 8px; background: linear-gradient(transparent, rgba(16, 8, 14, 0.72)); font-size: 11px; font-weight: var(--font-weight-semibold); text-align: left; }
 
   .messages-wallpaper-custom {
     --wallpaper-custom-overlay: linear-gradient(135deg, rgba(255, 244, 248, 0.95), rgba(255, 255, 255, 0.95));
@@ -217,7 +335,6 @@
     text-align: left;
     cursor: pointer;
   }
-
   [data-theme='dark'] .messages-wallpaper-custom {
     --wallpaper-custom-overlay: linear-gradient(135deg, rgba(58, 34, 48, 0.95), rgba(38, 24, 36, 0.95));
   }

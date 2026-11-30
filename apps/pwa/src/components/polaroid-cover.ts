@@ -1,10 +1,13 @@
 import '../styles/polaroid-cover.css';
+import '../styles/20-pages/checkin-venue.css';
+import { createVnVenueChip } from '../ui/vn-icon';
 
 export interface PolaroidCoverOptions {
   imageUrl: string;
   title?: string;
   dateText?: string;
   hasCustomCaption?: boolean;
+  venue?: { id: string; name: string } | null;
   /** Kept for backward compatibility with the previous cover API. */
   timerSeconds?: number;
   revealThreshold?: number;
@@ -105,7 +108,7 @@ function isLatestSurpriseImage(imageUrl: string): boolean {
 
 function getPillImage(pill: Element): HTMLImageElement | null {
   const surface = pill.closest('.checkin-card, .rm-photo-wrap, .memory-item');
-  return surface?.querySelector<HTMLImageElement>('img') ?? null;
+  return surface?.querySelector<HTMLImageElement>('img:not(.c-vn-venue-chip__logo)') ?? null;
 }
 
 function isLatestPill(pill: Element): boolean {
@@ -218,11 +221,14 @@ function openPillSurprise(pill: Element): void {
   if (!image) return;
 
   const copy = getSurfaceCopy(pill);
+  const venueId = (image.dataset.venueId || '').trim();
+  const venueName = (image.dataset.venueName || '').trim();
   openPolaroidCoverModal({
     imageUrl: image.currentSrc || image.src,
     title: copy.title,
     dateText: copy.dateText,
     hasCustomCaption: copy.hasCustomCaption,
+    venue: venueId ? { id: venueId, name: venueName || venueId } : null,
     forceScratch: true,
     coverText: image.dataset.surpriseText,
     restartScratch: true,
@@ -516,6 +522,7 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
     title = 'Bất ngờ mới dành cho bạn 💖',
     dateText = 'Check-in mới nhất',
     hasCustomCaption = false,
+    venue,
     revealThreshold = DEFAULT_REVEAL_THRESHOLD,
     brushRadius,
     forceScratch,
@@ -523,6 +530,21 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
     restartScratch = false,
     onRevealed,
   } = options;
+
+  let resolvedVenue = venue ?? null;
+  if (venue === undefined && typeof document !== 'undefined') {
+    const normalizedTarget = normalizeImageUrl(imageUrl);
+    const taggedImg = Array.from(document.querySelectorAll<HTMLImageElement>('img[data-venue-id]')).find(
+      (candidate) => normalizeImageUrl(candidate.currentSrc || candidate.src) === normalizedTarget,
+    );
+    const taggedId = (taggedImg?.dataset.venueId || '').trim();
+    if (taggedId) {
+      resolvedVenue = {
+        id: taggedId,
+        name: (taggedImg?.dataset.venueName || '').trim() || taggedId,
+      };
+    }
+  }
 
   const latestImage = isLatestSurpriseImage(imageUrl);
   const scratchEligible = forceScratch ?? latestImage;
@@ -577,6 +599,12 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
   const meta = document.createElement('span');
   meta.textContent = dateText;
   copy.append(heading, meta);
+  if (resolvedVenue && resolvedVenue.id) {
+    const venueRow = document.createElement('div');
+    venueRow.className = 'polaroid-venue-row';
+    venueRow.appendChild(createVnVenueChip(resolvedVenue, { size: 22, compact: true }));
+    copy.appendChild(venueRow);
+  }
 
   const status = document.createElement('span');
   status.className = `polaroid-love-foil-status${alreadyOpened && !restartScratch ? ' is-opened' : ''}`;

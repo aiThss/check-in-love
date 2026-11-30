@@ -176,4 +176,63 @@ describe('Home interaction patches', () => {
     expect(zeroFlame?.classList.contains('c-icon--muted')).toBe(true);
     expect(icon('streak').classList.contains('c-icon--muted')).toBe(true);
   });
+
+  it('renders <=24px trademark-compliant venue chip only when checkIn.venue is truthy on Home cards and Polaroid viewer', async () => {
+    const nowIso = new Date().toISOString();
+    const withVenue: CheckIn = {
+      ...cachedCheckin,
+      id: 'ci-with-venue',
+      venue: { id: 'highlands', name: 'Highlands Coffee' },
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const withoutVenue: CheckIn = {
+      ...cachedCheckin,
+      id: 'ci-no-venue',
+      venue: null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+
+    mocks.getCachedLatestPartnerCheckin.mockReturnValue(withVenue);
+    mocks.getLatestPartnerCheckin.mockResolvedValue(withVenue);
+    mocks.getCheckins.mockResolvedValue({
+      data: [withVenue, withoutVenue],
+      total: 2,
+      page: 1,
+      limit: 12,
+      hasMore: false,
+    });
+
+    const { renderHomePage } = await import('./home');
+    const page = renderHomePage();
+    document.body.appendChild(page);
+    await flush();
+
+    // Latest partner polaroid card renders compact 22px venue chip
+    const heroChip = page.querySelector<HTMLElement>('.p-home-polaroid .c-vn-venue-chip');
+    expect(heroChip).not.toBeNull();
+    expect(heroChip?.dataset.venueId).toBe('highlands');
+    expect(heroChip?.classList.contains('c-vn-venue-chip--compact')).toBe(true);
+    expect(heroChip?.style.getPropertyValue('--vn-venue-tile')).toBe('22px');
+    expect(heroChip?.textContent).toContain('Highlands Coffee');
+
+    // Today's recent cards: first has venue chip, second (venue: null) renders no venue chip
+    const recentCards = page.querySelectorAll<HTMLElement>('.recent-memory-card');
+    expect(recentCards.length).toBe(2);
+    expect(recentCards[0]?.querySelector('.c-vn-venue-chip')?.getAttribute('data-venue-id')).toBe('highlands');
+    expect(recentCards[1]?.querySelector('.c-vn-venue-chip')).toBeNull();
+
+    // Clicking latest photo opens Polaroid cover viewer WITH venue badge
+    page.querySelector<HTMLElement>('.p-home-polaroid__media')?.click();
+    const viewerChip = document.querySelector<HTMLElement>('.polaroid-modal-backdrop .polaroid-venue-row .c-vn-venue-chip');
+    expect(viewerChip).not.toBeNull();
+    expect(viewerChip?.dataset.venueId).toBe('highlands');
+    document.querySelector<HTMLElement>('.polaroid-modal-backdrop')?.click();
+
+    // Clicking recent photo WITHOUT venue opens Polaroid cover viewer WITHOUT venue badge
+    recentCards[1]?.querySelector<HTMLElement>('.rm-photo-wrap')?.click();
+    expect(document.querySelector('.polaroid-modal-backdrop .polaroid-venue-row')).toBeNull();
+    document.querySelector<HTMLElement>('.polaroid-modal-backdrop')?.click();
+  });
 });

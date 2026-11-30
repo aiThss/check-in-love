@@ -9,8 +9,11 @@ import {
   type AlbumDto,
 } from '../api/albums';
 import { showToast } from '../components/toast';
+import { suggestLineIconForName } from '../data/vn-assets';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
+import { createVnLineIcon } from '../ui/vn-icon';
+import { createVnLinePicker } from '../ui/vn-line-picker';
 
 function escapeHtml(value: string | undefined | null): string {
   return (value ?? '')
@@ -118,6 +121,7 @@ export function openCreateAlbumSheet(options: CreateAlbumSheetOptions = {}): { c
           placeholder="Ví dụ: Đà Lạt sương mù, Ninh Bình..."
           autocomplete="off"
         />
+        <div data-album-icon-slot></div>
         <p class="p-album-sheet__error" hidden></p>
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="c-btn c-btn--ghost c-btn--sm c-btn--pill" data-cancel-sheet>Hủy</button>
@@ -127,9 +131,21 @@ export function openCreateAlbumSheet(options: CreateAlbumSheetOptions = {}): { c
     `;
 
     const input = sheet.querySelector<HTMLInputElement>('input[name="albumName"]')!;
+    const iconSlot = sheet.querySelector<HTMLElement>('[data-album-icon-slot]')!;
     const errorEl = sheet.querySelector<HTMLElement>('.p-album-sheet__error')!;
     const submitBtn = sheet.querySelector<HTMLButtonElement>('[data-submit-create]')!;
     if (options.initialName) input.value = options.initialName;
+
+    const iconPicker = createVnLinePicker({
+      value: null,
+      initialName: options.initialName,
+      fallbackIcon: 'polaroid',
+    });
+    iconSlot.appendChild(iconPicker.element);
+
+    input.addEventListener('input', () => {
+      iconPicker.syncFromName(input.value.trim());
+    });
 
     sheet.querySelector('[data-close-sheet]')?.addEventListener('click', closeSheet);
     sheet.querySelector('[data-cancel-sheet]')?.addEventListener('click', closeSheet);
@@ -143,7 +159,7 @@ export function openCreateAlbumSheet(options: CreateAlbumSheetOptions = {}): { c
       submitBtn.disabled = true;
       errorEl.hidden = true;
       try {
-        const created = await createAlbum({ name });
+        const created = await createAlbum({ name, iconId: iconPicker.getValue() });
         triggerHaptic('confirm');
         showToast(`Đã tạo album "${created.name}"`, 'success');
         options.onCreated?.(created);
@@ -190,18 +206,31 @@ export function openRenameAlbumSheet(
           aria-label="Tên album mới"
           autocomplete="off"
         />
+        <div data-album-icon-slot></div>
         <p class="p-album-sheet__error" hidden></p>
         <div style="display:flex;justify-content:flex-end;gap:8px;">
           <button type="button" class="c-btn c-btn--ghost c-btn--sm c-btn--pill" data-cancel-sheet>Hủy</button>
-          <button type="submit" class="c-btn c-btn--primary c-btn--sm c-btn--pill" data-submit-rename>Lưu tên mới</button>
+          <button type="submit" class="c-btn c-btn--primary c-btn--sm c-btn--pill" data-submit-rename>Lưu thay đổi</button>
         </div>
       </form>
     `;
 
     const input = sheet.querySelector<HTMLInputElement>('input[name="albumName"]')!;
+    const iconSlot = sheet.querySelector<HTMLElement>('[data-album-icon-slot]')!;
     const errorEl = sheet.querySelector<HTMLElement>('.p-album-sheet__error')!;
     const submitBtn = sheet.querySelector<HTMLButtonElement>('[data-submit-rename]')!;
     input.value = album.name;
+
+    const iconPicker = createVnLinePicker({
+      value: album.iconId,
+      initialName: album.name,
+      fallbackIcon: 'polaroid',
+    });
+    iconSlot.appendChild(iconPicker.element);
+
+    input.addEventListener('input', () => {
+      iconPicker.syncFromName(input.value.trim());
+    });
 
     sheet.querySelector('[data-close-sheet]')?.addEventListener('click', closeSheet);
     sheet.querySelector('[data-cancel-sheet]')?.addEventListener('click', closeSheet);
@@ -210,8 +239,9 @@ export function openRenameAlbumSheet(
     sheet.querySelector<HTMLFormElement>('.p-album-rename-form')?.addEventListener('submit', async (event) => {
       event.preventDefault();
       const name = input.value.trim();
+      const nextIconId = iconPicker.getValue();
       if (!name || saving) return;
-      if (name === album.name) {
+      if (name === album.name && nextIconId === (album.iconId ?? null)) {
         closeSheet();
         return;
       }
@@ -219,9 +249,9 @@ export function openRenameAlbumSheet(
       submitBtn.disabled = true;
       errorEl.hidden = true;
       try {
-        const updated = await updateAlbum(album.id, { name });
+        const updated = await updateAlbum(album.id, { name, iconId: nextIconId });
         triggerHaptic('confirm');
-        showToast(`Đã đổi tên thành "${updated.name}"`, 'success');
+        showToast(`Đã cập nhật album "${updated.name}"`, 'success');
         options.onUpdated?.(updated);
         closeSheet();
       } catch (err) {
@@ -388,13 +418,17 @@ export function openAlbumPickerSheet(options: AlbumPickerSheetOptions): { close:
 
         const coverHtml = album.coverImageUrl
           ? `<img class="p-album-sheet-row__cover" src="${escapeHtml(album.coverImageUrl)}" alt="Ảnh bìa ${escapeHtml(album.name)}" />`
-          : `<span class="p-album-sheet-row__cover" aria-hidden="true">${iconMarkup('polaroid', { size: 16 })}</span>`;
+          : `<span class="p-album-sheet-row__cover" aria-hidden="true">${createVnLineIcon(album.iconId, { size: 20, fallbackIcon: 'polaroid' }).outerHTML}</span>`;
+        const inlineLandmarkHtml =
+          album.coverImageUrl && album.iconId
+            ? createVnLineIcon(album.iconId, { size: 15, fallbackIcon: 'polaroid' }).outerHTML
+            : '';
 
         row.innerHTML = `
           <span class="p-album-sheet-row__left">
             ${coverHtml}
             <span style="min-width:0;display:flex;flex-direction:column;gap:1px;">
-              <strong style="font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(album.name)}</strong>
+              <strong style="font-size:13.5px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${inlineLandmarkHtml}<span>${escapeHtml(album.name)}</span></strong>
               <small style="font-size:11px;color:var(--text-secondary);">${album.itemCount} ảnh</small>
             </span>
           </span>
@@ -455,7 +489,8 @@ export function openAlbumPickerSheet(options: AlbumPickerSheetOptions): { close:
       inlineBtn.disabled = true;
       errorEl.hidden = true;
       try {
-        const created = await createAlbum({ name });
+        const suggestedIcon = suggestLineIconForName(name)?.iconId ?? null;
+        const created = await createAlbum({ name, iconId: suggestedIcon });
         let hydrated = created;
         if (checkinIds.length > 0) {
           const added = await addAlbumItems(created.id, checkinIds);
@@ -610,8 +645,12 @@ export function createMemoriesAlbumsController(
       chip.setAttribute('aria-pressed', active ? 'true' : 'false');
 
       const thumbHtml = album.coverImageUrl
-        ? `<img class="p-album-chip__thumb" src="${escapeHtml(album.coverImageUrl)}" alt="" />`
-        : iconMarkup('polaroid', { size: 16 });
+        ? `<img class="p-album-chip__thumb" src="${escapeHtml(album.coverImageUrl)}" alt="" />${
+            album.iconId
+              ? createVnLineIcon(album.iconId, { size: 15, fallbackIcon: 'polaroid' }).outerHTML
+              : ''
+          }`
+        : createVnLineIcon(album.iconId, { size: 16, fallbackIcon: 'polaroid' }).outerHTML;
 
       chip.innerHTML = `
         ${thumbHtml}
@@ -646,9 +685,16 @@ export function createMemoriesAlbumsController(
     if (activeAlbum) {
       const bar = document.createElement('div');
       bar.className = 'p-album-active-bar';
+      const activeIconHtml = createVnLineIcon(activeAlbum.iconId, {
+        size: 18,
+        fallbackIcon: 'polaroid',
+      }).outerHTML;
       bar.innerHTML = `
         <div class="p-album-active-bar__info">
-          <span class="p-album-active-bar__title">${escapeHtml(activeAlbum.name)}</span>
+          <span class="p-album-active-bar__heading">
+            ${activeIconHtml}
+            <span class="p-album-active-bar__title">${escapeHtml(activeAlbum.name)}</span>
+          </span>
           <span class="p-album-active-bar__meta">${activeAlbum.itemCount} ảnh trong album</span>
         </div>
         <div class="p-album-active-bar__actions">

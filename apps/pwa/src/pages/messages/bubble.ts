@@ -261,9 +261,12 @@ export function renderEditHistory(view: MessageView, item: ChatMessage): void {
 
 const STICKER_URL_MARKER = 'lc-media=sticker';
 
-export function isStickerMessage(item: Pick<ChatMessage, 'type' | 'imageUrl'>): boolean {
+export function isStickerMessage(
+  item: Pick<ChatMessage, 'type' | 'imageUrl'> & { clientMutationId?: string },
+): boolean {
   return (
     (item.type as string) === 'sticker' ||
+    Boolean(item.clientMutationId?.startsWith('sticker:')) ||
     Boolean(item.imageUrl?.includes(STICKER_URL_MARKER)) ||
     Boolean(item.imageUrl && /\/(chat-)?stickers\//i.test(item.imageUrl))
   );

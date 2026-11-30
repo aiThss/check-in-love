@@ -60,6 +60,11 @@ export interface MessageReplyReference {
   mediaUrl?: string;
 }
 
+export interface CheckInVenue {
+  id: string;
+  name: string;
+}
+
 export interface CheckIn {
   id: string;
   userId: string;
@@ -70,6 +75,7 @@ export interface CheckIn {
   includeScratch?: boolean;
   surpriseText?: string;
   mood?: MoodType;
+  venue?: CheckInVenue | null;
   reactions: Reaction[];
   replies: CheckInReply[];
   replyTo?: MessageReplyReference;

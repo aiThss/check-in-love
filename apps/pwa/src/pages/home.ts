@@ -1,4 +1,5 @@
 import '../styles/20-pages/home.css';
+import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
 import { store, applyTheme } from '../store/index';
 import {
@@ -22,6 +23,7 @@ import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createAvatarPair, createButton } from '../ui/primitives';
 import { attachPullToRefresh, createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
+import { createVnVenueChip } from '../ui/vn-icon';
 import { getResolvedTheme, setUiTheme, type UiThemePreference } from '../ui/theme/index';
 import type { CheckIn, CheckInReply, Reaction, ReactionType } from '../api/types';
 import type { PushSetupResult } from '../api/push';
@@ -273,6 +275,8 @@ function buildCheckinCard(
     ? `<span class="p-home-mood-tag">${iconMarkup(moodMeta.icon, { size: 16, variant: 'filled' })}</span>`
     : '';
 
+  let venueContainer: HTMLElement | null = null;
+
   if (checkin.type === 'photo' && checkin.photoUrl) {
     card.innerHTML = `
       <div class="p-home-polaroid__media">
@@ -282,6 +286,7 @@ function buildCheckinCard(
           alt="Ảnh check-in của ${escapeHtml(checkin.ownerName)}"
           data-surprise-text="${escapeHtml(checkin.surpriseText || '')}"
           data-scratch-enabled="${checkin.includeScratch !== false ? 'true' : 'false'}"
+          ${checkin.venue?.id ? `data-venue-id="${escapeHtml(checkin.venue.id)}" data-venue-name="${escapeHtml(checkin.venue.name)}"` : ''}
           decoding="async"
         />
       </div>
@@ -292,6 +297,7 @@ function buildCheckinCard(
         </p>
       </div>
     `;
+    venueContainer = card.querySelector<HTMLElement>('.p-home-polaroid__caption-bar');
     const mediaEl = card.querySelector<HTMLElement>('.p-home-polaroid__media');
     mediaEl?.addEventListener('click', () => {
       if (!checkin.photoUrl) return;
@@ -301,6 +307,7 @@ function buildCheckinCard(
         title: trimmedCaption || checkin.ownerName,
         dateText: trimmedCaption ? `${checkin.ownerName} · ${formatTime(checkin.createdAt)}` : formatTime(checkin.createdAt),
         hasCustomCaption: Boolean(trimmedCaption),
+        venue: checkin.venue ?? null,
         coverText: checkin.surpriseText,
         forceScratch: false,
       });
@@ -316,7 +323,30 @@ function buildCheckinCard(
         </p>
       </div>
     `;
+    venueContainer = card.querySelector<HTMLElement>('.checkin-card-text');
   }
+
+  const syncCardVenueBadge = (): void => {
+    if (!venueContainer) return;
+    const existingRow = venueContainer.querySelector<HTMLElement>('.p-card-venue-row');
+    if (!checkin.venue || !checkin.venue.id) {
+      existingRow?.remove();
+      return;
+    }
+    if (existingRow && existingRow.dataset.venueKey === `${checkin.venue.id}:${checkin.venue.name}`) {
+      return;
+    }
+    const row = document.createElement('div');
+    row.className = 'p-card-venue-row';
+    row.dataset.venueKey = `${checkin.venue.id}:${checkin.venue.name}`;
+    row.appendChild(createVnVenueChip(checkin.venue, { size: 22, compact: true }));
+    if (existingRow) {
+      existingRow.replaceWith(row);
+    } else {
+      venueContainer.appendChild(row);
+    }
+  };
+  syncCardVenueBadge();
 
   const picker = buildReactionPicker(checkin, (type) => {
     onReact(type);
@@ -413,6 +443,7 @@ function buildCheckinCard(
   return {
     element: wrapper,
     patchInteractions: () => {
+      syncCardVenueBadge();
       reactionTray.sync();
 
       picker.querySelectorAll<HTMLButtonElement>('[data-type]').forEach((button) => {
@@ -498,7 +529,13 @@ function buildRecentMemoriesSection(): HTMLElement {
           photoWrap.className = 'rm-photo-wrap';
           photoWrap.style.cursor = 'pointer';
           photoWrap.innerHTML = `
-            <img src="${escapeHtml(photoUrl)}" alt="Ảnh kỷ niệm của ${escapeHtml(item.ownerName)}" loading="lazy" decoding="async" />
+            <img
+              src="${escapeHtml(photoUrl)}"
+              alt="Ảnh kỷ niệm của ${escapeHtml(item.ownerName)}"
+              ${item.venue?.id ? `data-venue-id="${escapeHtml(item.venue.id)}" data-venue-name="${escapeHtml(item.venue.name)}"` : ''}
+              loading="lazy"
+              decoding="async"
+            />
             <div class="rm-photo-overlay"></div>
           `;
           photoWrap.addEventListener('click', (event) => {
@@ -509,6 +546,7 @@ function buildRecentMemoriesSection(): HTMLElement {
               title: trimmedCaption || item.ownerName,
               dateText: trimmedCaption ? `${item.ownerName} · ${formatTime(item.createdAt)}` : formatTime(item.createdAt),
               hasCustomCaption: Boolean(trimmedCaption),
+              venue: item.venue ?? null,
               coverText: item.surpriseText,
               forceScratch: false,
             });
@@ -546,6 +584,13 @@ function buildRecentMemoriesSection(): HTMLElement {
           caption.className = 'rm-caption';
           caption.textContent = item.caption;
           body.appendChild(caption);
+        }
+
+        if (item.venue && item.venue.id) {
+          const venueRow = document.createElement('div');
+          venueRow.className = 'p-card-venue-row';
+          venueRow.appendChild(createVnVenueChip(item.venue, { size: 22, compact: true }));
+          body.appendChild(venueRow);
         }
 
         const reactionRow = document.createElement('div');

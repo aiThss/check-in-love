@@ -1,10 +1,13 @@
 import { apiFetch } from '../api/client';
 import { mapChatMessage, type RawMessage } from '../api/messages';
 import { invalidateQueries } from '../api/query-cache';
+import type { ChatMessage } from '../api/types';
 import { showToast } from '../components/toast';
+import { isMockPreviewMode, loadMockPreviewData, saveMockPreviewData } from '../dev/mock-data';
 import { invalidateRoutes } from '../route-invalidation';
 
 const DUPLICATE_WINDOW_MS = 900;
+export const VN_STICKER_CANVAS_SIZE = 512;
 
 interface StickerUploadResponse {
   message: RawMessage;
@@ -19,6 +22,12 @@ interface NativeStickerPayload {
   base64: string;
   mimeType?: string;
   fileName?: string;
+}
+
+export interface VnDishStickerInput {
+  readonly id: string;
+  readonly name: string;
+  readonly sealUrl: string;
 }
 
 declare global {
@@ -83,6 +92,106 @@ function dataUrlToFile(dataUrl: string): File | null {
   } catch {
     return null;
   }
+}
+
+async function blobToDataUrl(blob: Blob): Promise<string | null> {
+  if (!blob || blob.size === 0) return null;
+  try {
+    const buffer = await blob.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    if (bytes.length === 0) return null;
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    const mime = blob.type && blob.type.startsWith('image/') ? blob.type : 'image/png';
+    return `data:${mime};base64,${window.btoa(binary)}`;
+  } catch {
+    return null;
+  }
+}
+
+function sizeSvgRootMarkup(svgMarkup: string, size: number): string {
+  return svgMarkup.replace(/<svg\b([^>]*)>/i, (_full, rawAttrs: string) => {
+    const cleaned = rawAttrs
+      .replace(/\swidth=(?:"[^"]*"|'[^']*')/gi, '')
+      .replace(/\sheight=(?:"[^"]*"|'[^']*')/gi, '');
+    return `<svg${cleaned} width="${size}" height="${size}">`;
+  });
+}
+
+/**
+ * Loads a standalone SVG (such as `/vn/dishes/<id>-seal.svg`), renders it onto an offscreen
+ * `512x512` `<canvas>`, and exports a crisp PNG `File` ready for `/messages/sticker`.
+ */
+export async function rasterizeSvgUrlToPngFile(
+  svgUrl: string,
+  fileName: string,
+  size: number = VN_STICKER_CANVAS_SIZE,
+): Promise<File> {
+  let imageSrc = svgUrl;
+  if (typeof fetch === 'function') {
+    try {
+      const response = await fetch(svgUrl);
+      if (response.ok) {
+        const svgText = await response.text();
+        if (svgText.includes('<svg')) {
+          const sizedSvg = sizeSvgRootMarkup(svgText, size);
+          imageSrc = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sizedSvg)}`;
+        }
+      }
+    } catch {
+      imageSrc = svgUrl;
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Canvas 2D context unavailable');
+  }
+
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('SVG sticker load timeout')), 4_000);
+    img.onload = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+    img.onerror = () => {
+      window.clearTimeout(timer);
+      reject(new Error(`Failed to load sticker SVG: ${svgUrl}`));
+    };
+    img.decoding = 'async';
+    img.width = size;
+    img.height = size;
+    img.src = imageSrc;
+  });
+
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(img, 0, 0, size, size);
+
+  const blob = await new Promise<Blob | null>((resolve) => {
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob((result) => resolve(result), 'image/png');
+      return;
+    }
+    try {
+      const dataUrl = canvas.toDataURL('image/png');
+      resolve(dataUrlToFile(dataUrl));
+    } catch {
+      resolve(null);
+    }
+  });
+
+  if (!blob || blob.size === 0) {
+    throw new Error('Canvas PNG export failed');
+  }
+
+  return normalizeImageFile(blob, fileName);
 }
 
 export function extractImageFromDataTransfer(data: DataTransfer | null | undefined): File | null {
@@ -242,22 +351,63 @@ function emitPastedPhotoToChat(file: File): void {
   window.dispatchEvent(new CustomEvent('lovecheck:chat-paste-photo', { detail: { file } }));
 }
 
-async function sendSticker(file: File): Promise<void> {
-  if (sendingSticker) return;
+export async function sendChatStickerFile(
+  file: File,
+  options: { fallbackPreviewUrl?: string } = {},
+): Promise<boolean> {
+  if (sendingSticker) return false;
 
   const page = getActiveMessagesPage();
   const form = page?.querySelector<HTMLFormElement>('.messages-composer');
-  if (!form) return;
+  if (!form) return false;
 
   sendingSticker = true;
   form.classList.add('is-sending-sticker');
 
   const clientMutationId = `sticker:${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
-  const payload = new FormData();
-  payload.append('file', file, file.name);
-  payload.append('clientMutationId', clientMutationId);
 
   try {
+    if (isMockPreviewMode()) {
+      const preview = loadMockPreviewData();
+      const dataUrl = await blobToDataUrl(file);
+      const imageUrl = dataUrl || options.fallbackPreviewUrl || '';
+      if (!imageUrl) {
+        throw new Error('Missing mock sticker image source');
+      }
+      const now = new Date().toISOString();
+      const created: ChatMessage = {
+        id: `mock_sticker_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        coupleId: preview.couple.id,
+        senderId: preview.user.id,
+        senderName: preview.user.displayName,
+        type: 'image',
+        imageUrl,
+        attachments: [
+          {
+            url: imageUrl,
+            mimeType: file.type || 'image/png',
+            width: VN_STICKER_CANVAS_SIZE,
+            height: VN_STICKER_CANVAS_SIZE,
+            sizeBytes: file.size || undefined,
+          },
+        ],
+        clientMutationId,
+        isOwn: true,
+        createdAt: now,
+        updatedAt: now,
+      };
+      preview.messages.push(created);
+      saveMockPreviewData(preview);
+      invalidateQueries('messages:list:');
+      invalidateRoutes('/app/messages');
+      window.dispatchEvent(new CustomEvent('lovecheck:sticker-created', { detail: { message: created } }));
+      return true;
+    }
+
+    const payload = new FormData();
+    payload.append('file', file, file.name);
+    payload.append('clientMutationId', clientMutationId);
+
     const response = await apiFetch<StickerUploadResponse>('/messages/sticker', {
       method: 'POST',
       body: payload,
@@ -268,12 +418,35 @@ async function sendSticker(file: File): Promise<void> {
 
     const created = mapChatMessage(response.message);
     window.dispatchEvent(new CustomEvent('lovecheck:sticker-created', { detail: { message: created } }));
+    return true;
   } catch {
     showToast('Không gửi được sticker, thử lại nhé', 'error');
+    return false;
   } finally {
     sendingSticker = false;
     form.classList.remove('is-sending-sticker');
   }
+}
+
+export async function sendVnDishSealSticker(dish: VnDishStickerInput): Promise<boolean> {
+  const fileName = `vn-sticker-${dish.id}.png`;
+  const fallbackPreviewUrl = `${dish.sealUrl}${dish.sealUrl.includes('?') ? '&' : '?'}lc-media=sticker`;
+
+  try {
+    const pngFile = await rasterizeSvgUrlToPngFile(dish.sealUrl, fileName, VN_STICKER_CANVAS_SIZE);
+    return await sendChatStickerFile(pngFile, { fallbackPreviewUrl });
+  } catch {
+    if (isMockPreviewMode()) {
+      const emptyPlaceholder = new File([], fileName, { type: 'image/png', lastModified: Date.now() });
+      return await sendChatStickerFile(emptyPlaceholder, { fallbackPreviewUrl });
+    }
+    showToast('Không gửi được sticker, thử lại nhé', 'error');
+    return false;
+  }
+}
+
+async function sendSticker(file: File): Promise<void> {
+  await sendChatStickerFile(file);
 }
 
 async function handleIncomingClipboardImage(file: File, fromNativeIme: boolean): Promise<void> {

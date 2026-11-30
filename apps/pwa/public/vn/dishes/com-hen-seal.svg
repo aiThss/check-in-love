@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Cơm hến · Cồn Hến, Huế">
+<title>Cơm hến · Cồn Hến, Huế</title>
+<defs>
+<symbol id="com-hen-d-comhen" viewBox="0 0 200 200">
+<use href="#com-hen-sBowl" xlink:href="#com-hen-sBowl" width="200" height="200"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="#F4F0E5"/>
+<g fill="#FFFFFF" stroke="#E2DCCC" stroke-width=".4"><ellipse cx="40" cy="96" rx="2.2" ry="1.1"/><ellipse cx="46" cy="102" rx="2.2" ry="1.1"/><ellipse cx="158" cy="96" rx="2.2" ry="1.1"/><ellipse cx="150" cy="104" rx="2.2" ry="1.1"/><ellipse cx="100" cy="110" rx="2.2" ry="1.1"/><ellipse cx="66" cy="108" rx="2.2" ry="1.1"/><ellipse cx="134" cy="108" rx="2.2" ry="1.1"/></g>
+<g fill="none" stroke-linecap="round" stroke-width="1.6"><path d="M40 92 c6 -4 12 -4 18 -2" stroke="#E7C6D3"/><path d="M44 98 c6 -3 12 -2 16 1" stroke="#F3E8E2"/><path d="M146 86 c5 -3 11 -3 16 0" stroke="#E7C6D3"/><path d="M142 100 c6 -3 12 -2 16 1" stroke="#F1E6DE"/><path d="M60 84 c5 -3 10 -3 14 -1" stroke="#D9A9BE"/><path d="M130 80 c5 -3 10 -3 14 -1" stroke="#F1E6DE"/></g>
+<g fill="#F1DFAE" stroke="#C9A66A" stroke-width=".6"><path d="M60 76 l14 -6 l4 10 z"/><path d="M128 72 l14 2 l-6 9 z"/></g>
+<g fill="#2A2320"><circle cx="68" cy="75" r=".6"/><circle cx="72" cy="77" r=".6"/><circle cx="134" cy="75" r=".6"/><circle cx="138" cy="77" r=".6"/></g>
+<g fill="#E3B98A" stroke="#7A6656" stroke-width=".8"><ellipse cx="80" cy="86" rx="3.4" ry="2.1"/><ellipse cx="88" cy="90" rx="3.4" ry="2.1"/><ellipse cx="96" cy="84" rx="3.4" ry="2.1"/><ellipse cx="104" cy="88" rx="3.4" ry="2.1"/><ellipse cx="112" cy="84" rx="3.4" ry="2.1"/><ellipse cx="92" cy="96" rx="3.4" ry="2.1"/><ellipse cx="100" cy="94" rx="3.4" ry="2.1"/><ellipse cx="108" cy="98" rx="3.4" ry="2.1"/><ellipse cx="118" cy="92" rx="3.4" ry="2.1"/><ellipse cx="84" cy="98" rx="3.4" ry="2.1"/><ellipse cx="124" cy="86" rx="3.4" ry="2.1"/><ellipse cx="72" cy="94" rx="3.4" ry="2.1"/><ellipse cx="116" cy="102" rx="3.4" ry="2.1"/><ellipse cx="128" cy="96" rx="3.4" ry="2.1"/></g>
+<g fill="#6E5A4A"><circle cx="81" cy="86" r=".8"/><circle cx="97" cy="84" r=".8"/><circle cx="105" cy="88" r=".8"/><circle cx="101" cy="94" r=".8"/><circle cx="119" cy="92" r=".8"/><circle cx="85" cy="98" r=".8"/><circle cx="125" cy="86" r=".8"/><circle cx="117" cy="102" r=".8"/></g>
+<g fill="#6F6A66" stroke="#3F3B38" stroke-width=".5"><path d="M150 104 c2 -4 8 -4 10 0 c-3 2 -7 2 -10 0z"/><path d="M58 102 c2 -4 8 -4 10 0 c-3 2 -7 2 -10 0z"/></g>
+<use href="#com-hen-sPeanut" xlink:href="#com-hen-sPeanut" x="66" y="86" width="9" height="7"/><use href="#com-hen-sPeanut" xlink:href="#com-hen-sPeanut" x="132" y="88" width="9" height="7"/><use href="#com-hen-sPeanut" xlink:href="#com-hen-sPeanut" x="96" y="102" width="9" height="7"/><use href="#com-hen-sPeanut" xlink:href="#com-hen-sPeanut" x="122" y="104" width="9" height="7"/><use href="#com-hen-sPeanut" xlink:href="#com-hen-sPeanut" x="76" y="102" width="9" height="7"/>
+<use href="#com-hen-sTop" xlink:href="#com-hen-sTop" x="104" y="76" width="12" height="10"/><use href="#com-hen-sTop" xlink:href="#com-hen-sTop" x="84" y="76" width="11" height="9"/><use href="#com-hen-sTop" xlink:href="#com-hen-sTop" x="138" y="96" width="11" height="9"/>
+<path d="M138 90 l3 -6 l3 6 l6 1 l-5 4 l1.6 6 l-5.6 -3 l-5.6 3 l1.6 -6 l-5 -4z" fill="#DCE68E" stroke="#A9B85A" stroke-width=".7"/>
+<use href="#com-hen-sHerb" xlink:href="#com-hen-sHerb" x="92" y="60" width="26" height="26"/>
+<use href="#com-hen-sLeaf" xlink:href="#com-hen-sLeaf" x="38" y="78" width="26" height="12" style="color:#4F8F3A"/>
+<use href="#com-hen-sScallion" xlink:href="#com-hen-sScallion" x="70" y="96" width="10" height="7"/><use href="#com-hen-sScallion" xlink:href="#com-hen-sScallion" x="110" y="104" width="10" height="7"/>
+<ellipse cx="160" cy="92" rx="6" ry="3" fill="#C8261A"/>
+<g fill="#F8DA7A"><circle cx="158" cy="91.5" r=".6"/><circle cx="162" cy="92.5" r=".6"/></g>
+<use href="#com-hen-sDip" xlink:href="#com-hen-sDip" x="140" y="146" width="54" height="45" style="color:#E7DCC0"/>
+<use href="#com-hen-sScallion" xlink:href="#com-hen-sScallion" x="160" y="162" width="8" height="5.5"/>
+</symbol>
+<symbol id="com-hen-sBowl" viewBox="0 0 200 200">
+<ellipse cx="100" cy="174" rx="82" ry="12" fill="url(#com-hen-gShadow)"/>
+<path d="M72 160 L76 175 H124 L128 160 Z" fill="#C9D0DB"/>
+<path d="M20 92 C22 138 52 166 100 168 C148 166 178 138 180 92 Z" fill="url(#com-hen-gBowl)" stroke="#C3CAD6"/>
+<path d="M27 112 C48 140 152 140 173 112" fill="none" stroke="#2A4C9C" stroke-width="3"/>
+<path d="M40 134 C64 152 136 152 160 134" fill="none" stroke="#2A4C9C" stroke-width="1.2"/>
+<path d="M72 137 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0" fill="none" stroke="#2A4C9C" stroke-width="1.1"/>
+<path d="M30 100 C36 128 60 150 90 157" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="100" cy="92" rx="80" ry="26" fill="#FFFFFF" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="92" rx="76.5" ry="24" fill="none" stroke="#2A4C9C" stroke-width=".9"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="#E6EAF0"/>
+</symbol>
+<radialGradient id="com-hen-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="com-hen-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<symbol id="com-hen-sPeanut" viewBox="0 0 12 9"><ellipse cx="6" cy="4.5" rx="5" ry="3.6" fill="#D9A15C" stroke="#9A6230" stroke-width=".6"/><path d="M3 4 Q6 2.5 9 4" stroke="#F1C890" stroke-width=".8" fill="none"/></symbol>
+<symbol id="com-hen-sTop" viewBox="0 0 14 12"><path d="M2 4 C2 1 6 0 8 1 C11 0 13 3 12 6 C13 9 10 11 7 10 C4 11 1 9 2 6Z" fill="#F0CF86" stroke="#C48E3E" stroke-width=".7"/><circle cx="5" cy="4.5" r="1" fill="#FBE9BC"/><circle cx="9" cy="6" r=".8" fill="#FBE9BC"/></symbol>
+<symbol id="com-hen-sHerb" viewBox="0 0 40 40">
+<path d="M20 38 C20 30 19 24 16 18 M20 30 C24 26 27 22 30 20" stroke="#5E8F35" stroke-width="1.4" fill="none"/>
+<path d="M16 18 c-6 -1 -9 -6 -7 -10 c3 1 4 -3 7 -2 c2 -3 6 -2 6 1 c3 0 5 3 3 6 c-1 4 -5 6 -9 5z" fill="#5FA83A"/>
+<path d="M30 20 c4 -3 8 -1 8 3 c-1 3 -4 3 -5 5 c-3 1 -6 -1 -6 -3 c-2 -2 0 -5 3 -5z" fill="#4E9A30"/>
+<path d="M16 18 l-2 -7 M16 18 l4 -8 M16 18 l6 -3" stroke="#3F7D24" stroke-width=".7" fill="none"/>
+</symbol>
+<symbol id="com-hen-sLeaf" viewBox="0 0 40 24">
+<path d="M2 12 C10 1 28 0 38 12 C28 24 10 23 2 12Z" fill="currentColor"/>
+<path d="M2 12 H36 M12 12 l4 -5 M12 12 l4 5 M20 12 l4 -6 M20 12 l4 6 M28 12 l3 -4 M28 12 l3 4" stroke="#000000" stroke-opacity=".22" stroke-width=".8" fill="none"/>
+<path d="M6 10 C14 4 26 4 34 10" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="1.2" fill="none"/>
+</symbol>
+<symbol id="com-hen-sScallion" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#7DBB3F" stroke="#3E7A22" stroke-width="1.2"/><circle cx="10" cy="10" r="3.6" fill="#DDF0C2"/></symbol>
+<symbol id="com-hen-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#com-hen-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#com-hen-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<path id="com-hen-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="com-hen-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#5B2C6F"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#F4E6CB" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#F4E6CB"/>
+<use href="#com-hen-d-comhen" xlink:href="#com-hen-d-comhen" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#com-hen-arcT" xlink:href="#com-hen-arcT" startOffset="50%" text-anchor="middle">CƠM HẾN</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#com-hen-arcB" xlink:href="#com-hen-arcB" startOffset="50%" text-anchor="middle">CỒN HẾN</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>

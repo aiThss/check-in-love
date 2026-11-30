@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Cơm tấm · Sài Gòn">
+<title>Cơm tấm · Sài Gòn</title>
+<defs>
+<symbol id="com-tam-d-comtam" viewBox="0 0 200 200">
+<use href="#com-tam-sPlate" xlink:href="#com-tam-sPlate" x="-6" y="-6" width="212" height="212"/>
+<ellipse cx="150" cy="104" rx="9" ry="5" fill="#E0EEC4" stroke="#4F8A2E" stroke-width="1.6"/><ellipse cx="160" cy="110" rx="9" ry="5" fill="#E0EEC4" stroke="#4F8A2E" stroke-width="1.6"/>
+<g fill="#C9DC9C"><ellipse cx="150" cy="104" rx="3" ry="1.4"/><ellipse cx="160" cy="110" rx="3" ry="1.4"/></g>
+<path d="M166 116 c4 -6 14 -6 16 2 c-6 4 -12 4 -16 -2z" fill="#E0462E"/><path d="M169 116 c3 -3 9 -3 11 1 c-4 2 -8 2 -11 -1z" fill="#F7836A"/>
+<path d="M26 128 C28 104 50 94 72 94 C94 94 108 106 108 124 C96 138 40 140 26 128Z" fill="#FBF8F0" stroke="#E2DCCB" stroke-width=".7"/>
+<g fill="#FFFFFF" stroke="#E4DECF" stroke-width=".5"><ellipse cx="40" cy="118" rx="2" ry="1.1"/><ellipse cx="48" cy="108" rx="2" ry="1.1"/><ellipse cx="60" cy="100" rx="2" ry="1.1"/><ellipse cx="74" cy="98" rx="2" ry="1.1"/><ellipse cx="88" cy="102" rx="2" ry="1.1"/><ellipse cx="98" cy="112" rx="2" ry="1.1"/><ellipse cx="52" cy="122" rx="2" ry="1.1"/><ellipse cx="66" cy="114" rx="2" ry="1.1"/><ellipse cx="80" cy="120" rx="2" ry="1.1"/><ellipse cx="94" cy="124" rx="2" ry="1.1"/><ellipse cx="62" cy="128" rx="2" ry="1.1"/><ellipse cx="78" cy="108" rx="2" ry="1.1"/></g>
+<ellipse cx="66" cy="104" rx="18" ry="4" fill="#F6E7A6" opacity=".55"/>
+<g fill="#6DB43C"><circle cx="58" cy="102" r="1.5"/><circle cx="66" cy="99" r="1.4"/><circle cx="74" cy="103" r="1.5"/><circle cx="62" cy="107" r="1.3"/><circle cx="80" cy="100" r="1.3"/><circle cx="70" cy="108" r="1.2"/><circle cx="52" cy="106" r="1.2"/></g>
+<g stroke-linecap="round" stroke-width="1.6"><path d="M96 98 l14 3" stroke="#F1E2C4"/><path d="M98 102 l14 1" stroke="#E5CFA3"/><path d="M94 104 l12 4" stroke="#F4E8CF"/><path d="M100 96 l10 -1" stroke="#E9D6B0"/><path d="M104 100 l12 2" stroke="#F1E2C4"/><path d="M102 106 l12 0" stroke="#E5CFA3"/></g>
+<g fill="#D9B27A"><circle cx="102" cy="100" r=".7"/><circle cx="108" cy="104" r=".7"/><circle cx="98" cy="106" r=".6"/></g>
+<path d="M98 112 C104 96 132 88 154 94 C170 98 176 110 168 120 C158 130 122 134 106 128 C96 124 92 120 98 112Z" fill="url(#com-tam-gGrill)" stroke="#5A260C" stroke-width=".9"/>
+<path d="M100 110 C108 98 130 92 152 96" stroke="#ECB46A" stroke-width="2.4" fill="none" opacity=".9"/>
+<g stroke="#3A1405" stroke-width="2.6" opacity=".55" stroke-linecap="round"><path d="M108 108 l12 -12"/><path d="M120 116 l18 -18"/><path d="M136 122 l18 -18"/><path d="M152 122 l12 -12"/></g>
+<ellipse cx="130" cy="104" rx="16" ry="4" fill="#FFFFFF" opacity=".22"/>
+<path d="M164 106 c6 -3 13 -1 15 4 c-3 3 -9 4 -15 2z" fill="#F1E4C9" stroke="#C9B08A" stroke-width=".7"/>
+<path d="M70 126 L92 118 L112 124 L90 132Z" fill="#D9862C"/>
+<path d="M70 126 L90 132 V142 L70 136Z" fill="#D7B184"/>
+<path d="M90 132 L112 124 V134 L90 142Z" fill="#C79E70"/>
+<path d="M70 126 L90 132 V134.5 L70 128.5Z" fill="#F3B83A"/>
+<path d="M90 132 L112 124 V126.5 L90 134.5Z" fill="#EBAE30"/>
+<g fill="#8A5A3A"><circle cx="76" cy="134" r=".9"/><circle cx="82" cy="137" r=".8"/><circle cx="98" cy="135" r=".9"/><circle cx="105" cy="131" r=".8"/></g>
+<g fill="#1E1A18" opacity=".7"><circle cx="79" cy="132" r=".6"/><circle cx="101" cy="137" r=".6"/></g>
+<path d="M30 132 C26 122 40 114 54 116 C66 112 78 120 74 130 C78 140 60 146 48 142 C36 146 26 140 30 132Z" fill="#FFFFFF" stroke="#E9C27A" stroke-width="2"/>
+<ellipse cx="52" cy="128" rx="10" ry="7" fill="#F6A91E"/><ellipse cx="49" cy="125.5" rx="3.4" ry="2" fill="#FFD777"/>
+<g stroke-linecap="round" stroke-width="2"><path d="M128 132 l12 -4" stroke="#F08A3A"/><path d="M132 136 l14 -4" stroke="#F6F1E2"/><path d="M138 134 l12 -6" stroke="#F08A3A"/><path d="M126 138 l12 -2" stroke="#F6F1E2"/></g>
+<use href="#com-tam-sDip" xlink:href="#com-tam-sDip" x="146" y="142" width="50" height="42" style="color:#E6A657"/>
+<use href="#com-tam-sChili" xlink:href="#com-tam-sChili" x="166" y="158" width="8" height="5.5"/>
+</symbol>
+<symbol id="com-tam-sPlate" viewBox="0 0 200 200">
+<ellipse cx="100" cy="142" rx="94" ry="16" fill="url(#com-tam-gShadow)"/>
+<ellipse cx="100" cy="127" rx="92" ry="35" fill="#C9D0DB"/>
+<ellipse cx="100" cy="122" rx="92" ry="35" fill="url(#com-tam-gPlate)" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="122" rx="86" ry="31.5" fill="none" stroke="#2A4C9C" stroke-width="1.6"/>
+<ellipse cx="100" cy="124" rx="68" ry="23" fill="#EEF1F5" stroke="#DCE1E9"/>
+</symbol>
+<radialGradient id="com-tam-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="com-tam-gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E6EE"/></linearGradient>
+<linearGradient id="com-tam-gGrill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DC9448"/><stop offset=".55" stop-color="#A65A23"/><stop offset="1" stop-color="#6A3112"/></linearGradient>
+<symbol id="com-tam-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#com-tam-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#com-tam-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="com-tam-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<symbol id="com-tam-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<path id="com-tam-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="com-tam-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#2F5A2A"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#DCEAD3" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#DCEAD3"/>
+<use href="#com-tam-d-comtam" xlink:href="#com-tam-d-comtam" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#com-tam-arcT" xlink:href="#com-tam-arcT" startOffset="50%" text-anchor="middle">CƠM TẤM</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#com-tam-arcB" xlink:href="#com-tam-arcB" startOffset="50%" text-anchor="middle">SÀI GÒN</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#F2C14E"/>
+<circle cx="182" cy="100" r="3" fill="#F2C14E"/>
+</svg>

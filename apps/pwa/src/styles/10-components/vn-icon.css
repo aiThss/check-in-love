@@ -1,0 +1,177 @@
+/* ============================================================
+   10-components/vn-icon.css — Vietnam Landmarks, Dishes & Venue Chips
+   Trademark-compliant venue tile (strictly 20-24px, never > 28px)
+   ============================================================ */
+
+@layer components {
+  /* ── 24px Province & Landmark Line Icon (currentColor CSS mask) ── */
+  .c-vn-line-icon {
+    --vn-line-size: 24px;
+    display: inline-grid;
+    place-items: center;
+    width: var(--vn-line-size);
+    height: var(--vn-line-size);
+    min-width: var(--vn-line-size);
+    min-height: var(--vn-line-size);
+    flex: 0 0 var(--vn-line-size);
+    color: currentColor;
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  .c-vn-line-icon--masked {
+    background-color: currentColor;
+    -webkit-mask-image: var(--vn-line-mask);
+    mask-image: var(--vn-line-mask);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+  }
+
+  .c-vn-line-icon--fallback > svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* ── Merchant Venue Badge (logo strictly 20-24px next to venue name) ── */
+  .c-vn-venue-chip {
+    --vn-venue-tile: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    min-height: 28px;
+    padding: 3px 10px 3px 4px;
+    border-radius: 999px;
+    background: var(--surface-paper, #ffffff);
+    border: 1.5px solid var(--border-subtle, rgba(38, 24, 36, 0.14));
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    box-sizing: border-box;
+    vertical-align: middle;
+  }
+
+  .c-vn-venue-chip--compact {
+    --vn-venue-tile: 20px;
+    min-height: 24px;
+    padding: 2px 8px 2px 3px;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .c-vn-venue-chip__tile {
+    width: clamp(20px, var(--vn-venue-tile), 24px);
+    height: clamp(20px, var(--vn-venue-tile), 24px);
+    min-width: 20px;
+    min-height: 20px;
+    max-width: 24px;
+    max-height: 24px;
+    flex: 0 0 clamp(20px, var(--vn-venue-tile), 24px);
+    border-radius: 6px;
+    overflow: hidden;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-sizing: border-box;
+  }
+
+  .c-vn-venue-chip__logo {
+    width: 100%;
+    height: 100%;
+    max-width: 24px;
+    max-height: 24px;
+    object-fit: contain;
+    display: block;
+  }
+
+  .c-vn-venue-chip__mark {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 0 1px;
+  }
+
+  .c-vn-venue-chip__name {
+    min-width: 0;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-primary);
+  }
+
+  .c-vn-venue-chip__remove {
+    width: 20px;
+    height: 20px;
+    min-width: 20px;
+    min-height: 20px;
+    margin-left: 1px;
+    margin-right: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-secondary);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .c-vn-venue-chip__remove:hover,
+  .c-vn-venue-chip__remove:focus-visible {
+    background: var(--neutral-100, rgba(0, 0, 0, 0.06));
+    color: var(--text-primary);
+  }
+
+  /* ── Vietnamese Dish Art (Random box, empty states & gentle route loader) ── */
+  .c-vn-dish-art {
+    --vn-dish-size: 96px;
+    display: inline-grid;
+    place-items: center;
+    width: var(--vn-dish-size);
+    height: var(--vn-dish-size);
+    flex: 0 0 var(--vn-dish-size);
+    user-select: none;
+  }
+
+  .c-vn-dish-art__img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+
+  .c-vn-dish-art--bounce {
+    animation: vnDishGentleBounce 2.1s ease-in-out infinite;
+  }
+
+  @keyframes vnDishGentleBounce {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-5px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .c-vn-dish-art--bounce {
+      animation: none;
+    }
+  }
+
+  :root[data-reduced-motion='on'] .c-vn-dish-art--bounce {
+    animation: none;
+  }
+}

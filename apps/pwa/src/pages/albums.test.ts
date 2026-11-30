@@ -335,4 +335,124 @@ describe('Shared Photo Albums ("Album ảnh") & Redesigned Love Journey Modals',
     );
     expect(activeAlbumOpt?.textContent).toContain('Album Mới Tinh');
   });
+
+  it('auto-suggests Vietnam landmark line icons on album & place creation and locks manual overrides', async () => {
+    localStorage.setItem(MIGRATION_SEED_CLEANUP_KEY, 'true');
+
+    // 1. Empty Love Journey renders Tràng An landmark illustration
+    const journeyPage = renderLoveJourneyPage();
+    document.body.appendChild(journeyPage);
+    await flushUi();
+
+    expect(
+      journeyPage.querySelector('.journey-map-empty-state [data-vn-line-id="trang-an"]'),
+    ).not.toBeNull();
+
+    // 2. Add Place modal auto-suggests iconId from place name, then honors manual override
+    journeyPage.querySelector<HTMLButtonElement>('#btn-add-place')?.click();
+    await flushUi();
+
+    const addModal = document.querySelector<HTMLElement>('.journey-modal-backdrop')!;
+    const placeNameInput = addModal.querySelector<HTMLInputElement>('#add-place-name')!;
+
+    // Type "Ninh Bình" -> auto-suggests Tràng An ('trang-an') with clean province label (no "mới")
+    placeNameInput.value = 'Ninh Bình mùa lúa chín';
+    placeNameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(addModal.querySelector('[data-place-icon-slot] [data-vn-line-id="trang-an"]')).not.toBeNull();
+    const pickerSub = addModal.querySelector<HTMLElement>('.c-vn-picker__sub');
+    expect(pickerSub?.textContent).toBe('Ninh Bình · Tự gợi ý');
+    expect(addModal.textContent).not.toContain('Ninh Bình mới');
+
+    // Expand landmark picker -> shows 16 icons of Ninh Bình & 31 province chips
+    addModal.querySelector<HTMLButtonElement>('[data-vn-picker-toggle]')?.click();
+    const provinceBtns = addModal.querySelectorAll<HTMLButtonElement>('[data-province-id]');
+    expect(provinceBtns.length).toBe(31);
+    const gridCells = addModal.querySelectorAll<HTMLButtonElement>('[data-vn-icon-id]');
+    expect(gridCells.length).toBe(16);
+    expect(gridCells[0]?.getAttribute('aria-label')).not.toContain('mới');
+
+    // Switch province to Hà Nội and manually pick an icon
+    const haNoiChip = Array.from(provinceBtns).find((b) => b.dataset.provinceId === 'ha-noi')!;
+    haNoiChip.click();
+    const haNoiCells = addModal.querySelectorAll<HTMLButtonElement>('[data-vn-icon-id]');
+    expect(haNoiCells.length).toBe(16);
+    const manualCell = haNoiCells[1]!;
+    const manualIconId = manualCell.dataset.vnIconId!;
+    manualCell.click();
+    expect(manualCell.getAttribute('aria-pressed')).toBe('true');
+
+    // Subsequent typing in place name MUST NOT overwrite manual icon choice
+    placeNameInput.value = 'Đà Lạt ngàn hoa';
+    placeNameInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(
+      addModal.querySelector(`[data-place-icon-slot] [data-vn-line-id="${manualIconId}"]`),
+    ).not.toBeNull();
+
+    addModal.querySelector<HTMLFormElement>('#add-place-form')?.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await flushUi();
+
+    // Saved place carries manualIconId & renders it on map list item, pin, and detail card
+    const storedPlaces = JSON.parse(localStorage.getItem(PLACES_STORAGE_KEY) || '[]');
+    expect(storedPlaces[0]?.iconId).toBe(manualIconId);
+    expect(
+      journeyPage.querySelector(`.journey-place-list-item [data-vn-line-id="${manualIconId}"]`),
+    ).not.toBeNull();
+    expect(
+      journeyPage.querySelector(`.journey-place-detail-card [data-vn-line-id="${manualIconId}"]`),
+    ).not.toBeNull();
+
+    journeyPage.remove();
+    document.body.innerHTML = '';
+
+    // 3. Album creation auto-suggests iconId ('trang-an') and renders on album chip & sheet fallback
+    const memPage = renderMemoriesPage();
+    document.body.appendChild(memPage);
+    await flushUi();
+
+    memPage.querySelector<HTMLButtonElement>('#btn-create-album')?.click();
+    await flushUi();
+
+    const createSheet = document.querySelector<HTMLElement>('.p-album-sheet')!;
+    const albumInput = createSheet.querySelector<HTMLInputElement>('input[name="albumName"]')!;
+    albumInput.value = 'Kỷ niệm Ninh Bình';
+    albumInput.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(
+      createSheet.querySelector('[data-album-icon-slot] [data-vn-line-id="trang-an"]'),
+    ).not.toBeNull();
+
+    createSheet.querySelector<HTMLFormElement>('.p-album-create-form')?.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await flushUi();
+
+    const albums = await listAlbums();
+    expect(albums[0]?.iconId).toBe('trang-an');
+
+    // Chip in filter bar renders the landmark line icon (album has no cover photo yet)
+    expect(memPage.querySelector('.p-album-chip [data-vn-line-id="trang-an"]')).not.toBeNull();
+
+    // Manual icon override in Rename/Edit Album sheet
+    memPage.querySelector<HTMLButtonElement>('#btn-rename-album')?.click();
+    await flushUi();
+
+    const editSheet = document.querySelector<HTMLElement>('.p-album-sheet')!;
+    editSheet.querySelector<HTMLButtonElement>('[data-vn-picker-toggle]')?.click();
+    const secondIconBtn = editSheet.querySelectorAll<HTMLButtonElement>('[data-vn-icon-id]')[2]!;
+    const overriddenAlbumIconId = secondIconBtn.dataset.vnIconId!;
+    secondIconBtn.click();
+
+    editSheet.querySelector<HTMLFormElement>('.p-album-rename-form')?.dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await flushUi();
+
+    const updatedAlbums = await listAlbums();
+    expect(updatedAlbums[0]?.iconId).toBe(overriddenAlbumIconId);
+    expect(
+      memPage.querySelector(`.p-album-chip [data-vn-line-id="${overriddenAlbumIconId}"]`),
+    ).not.toBeNull();
+  });
 });

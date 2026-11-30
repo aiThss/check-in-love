@@ -1,6 +1,8 @@
+import './styles/20-pages/checkin-venue.css';
 import { createNav, setActiveNav } from './components/nav';
 import { consumeRouteInvalidation, clearRouteInvalidations } from './route-invalidation';
 import { store } from './store/index';
+import { createVnDishArt } from './ui/vn-icon';
 import { logger } from './utils/logger';
 
 export interface RoutePage {
@@ -412,6 +414,28 @@ function evictCachedRoute(path: string, cached: CachedPage): void {
   }
 }
 
+function isPromiseLike<T>(value: T | Promise<T>): value is Promise<T> {
+  return typeof value === 'object' && value !== null && typeof (value as Promise<T>).then === 'function';
+}
+
+function createRouteLoader(): HTMLElement {
+  const loader = document.createElement('div');
+  loader.className = 'p-route-loader';
+  loader.setAttribute('role', 'status');
+  loader.setAttribute('aria-live', 'polite');
+  loader.setAttribute('aria-label', 'Đang tải trang...');
+  loader.appendChild(createVnDishArt('pho-bo', { size: 56, bounce: true }));
+  const label = document.createElement('span');
+  label.className = 'p-route-loader__label';
+  label.textContent = 'Đang mở trang...';
+  loader.appendChild(label);
+  return loader;
+}
+
+function clearRouteLoaders(host: HTMLElement): void {
+  host.querySelectorAll('.p-route-loader').forEach((el) => el.remove());
+}
+
 async function renderRoute(path: string, locationPath = getCurrentPath()): Promise<void> {
   const activeShell = ensureShell();
   if (!activeShell) return;
@@ -459,8 +483,23 @@ async function renderRoute(path: string, locationPath = getCurrentPath()): Promi
       nextContainer = cachedPage.container;
       restoredScroll = cachedPage;
     } else {
-      nextPage = normalizeRoutePage(await factory());
+      const rawResult = factory();
+      let resolvedResult: HTMLElement | RoutePage;
+      if (isPromiseLike(rawResult)) {
+        clearRouteLoaders(activeShell.pageHost);
+        const loader = createRouteLoader();
+        activeShell.pageHost.appendChild(loader);
+        try {
+          resolvedResult = await rawResult;
+        } finally {
+          loader.remove();
+        }
+      } else {
+        resolvedResult = rawResult;
+      }
       if (version !== navigationVersion) return;
+
+      nextPage = normalizeRoutePage(resolvedResult);
 
       nextContainer = createPageContainer(pageKey, nextPage);
 
@@ -479,6 +518,7 @@ async function renderRoute(path: string, locationPath = getCurrentPath()): Promi
 
     const previousRoutePath = currentPath;
     const commitDomSwap = () => {
+      clearRouteLoaders(activeShell.pageHost);
       if (isAppRoute && currentElement && !previousRoutePath.startsWith('/app/')) {
         currentElement.remove();
         currentElement = null;

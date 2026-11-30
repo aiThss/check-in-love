@@ -114,7 +114,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
     expect(publicRootFiles.filter((name) => name.startsWith('icons8-'))).toEqual([]);
   });
 
-  it('verifies PWA manifest, offline fallback, and Service Worker v10 contracts', () => {
+  it('verifies PWA manifest, offline fallback, Service Worker v11, and vnlogos asset hygiene', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC_ROOT, 'manifest.webmanifest'), 'utf8')) as {
       id: string;
       start_url: string;
@@ -142,11 +142,19 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
     expect(offlineHtml).toContain('lovecheck_ui_v2_theme');
 
     const sw = fs.readFileSync(path.join(PUBLIC_ROOT, 'sw.js'), 'utf8');
-    expect(sw).toContain("const CACHE_NAME = 'lovecheck-v10'");
+    expect(sw).toContain("const CACHE_NAME = 'lovecheck-v11'");
     expect(sw).toContain("url.pathname.startsWith('/api/')");
+    expect(sw).toContain("url.pathname.startsWith('/vn/')");
     expect(sw).toContain('networkOnly(request)');
     expect(sw).toContain('captureShareTarget(request)');
     expect(sw).toContain('SKIP_WAITING');
+
+    // Legal & license boundaries: banks and watermarked pro assets must never exist in public/vn
+    expect(fs.existsSync(path.join(PUBLIC_ROOT, 'vn/banks'))).toBe(false);
+    expect(fs.existsSync(path.join(PUBLIC_ROOT, 'vn/pro'))).toBe(false);
+    expect(fs.existsSync(path.join(PUBLIC_ROOT, 'vn/dishes'))).toBe(true);
+    expect(fs.existsSync(path.join(PUBLIC_ROOT, 'vn/lines'))).toBe(true);
+    expect(fs.existsSync(path.join(PUBLIC_ROOT, 'vn/brands'))).toBe(true);
   });
 
   it('passes WCAG AA contrast on both paper AND canvas across all 6 accent presets', () => {

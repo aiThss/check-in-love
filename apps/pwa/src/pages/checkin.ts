@@ -1,4 +1,5 @@
 import '../styles/20-pages/checkin.css';
+import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
 import { invalidateRoutes } from '../route-invalidation';
 import { createCheckin } from '../api/checkins';
@@ -10,6 +11,14 @@ import { iconMarkup, type IconName } from '../ui/icons/icons';
 import { createButton, createChip } from '../ui/primitives';
 import { triggerHaptic } from '../ui/haptics';
 import {
+  VN_VENUE_CATEGORIES,
+  searchVenues,
+  suggestVenueFromCaption,
+  type VnVenue,
+  type VnVenueCategoryKey,
+} from '../data/vn-assets';
+import { createVnVenueChip } from '../ui/vn-icon';
+import {
   openCamera,
   openGallery,
   processImage,
@@ -18,6 +27,10 @@ import {
 } from '../components/camera';
 
 const PHOTO_ASPECT_RATIO = 1;
+
+const VENUE_CATEGORY_RANK = new Map<VnVenueCategoryKey, number>(
+  VN_VENUE_CATEGORIES.map((cat, idx) => [cat.id, idx]),
+);
 
 const QUICK_MESSAGES = [
   'Đang nhớ người ấy ghê',
@@ -83,9 +96,16 @@ export function renderCheckinPage(): HTMLElement {
   let selectedPreviewUrl: string | null = null;
   let isProcessingPhoto = false;
   let photoCaption = '';
+  let textDraft = '';
   let photoSurpriseText = '';
   let includeScratch = true;
   let selectedQuickMsg: string | null = null;
+  let selectedVenue: { id: string; name: string } | null = null;
+  let venueQuery = '';
+  let activeVenueCategory: 'all' | VnVenueCategoryKey = 'all';
+  let venuePickerExpanded = false;
+  const dismissedVenueIds = new Set<string>();
+  let syncVenueSuggestion: (() => void) | null = null;
 
   function clearSelectedPhoto(): void {
     selectedSourceFile = null;
@@ -172,7 +192,255 @@ export function renderCheckinPage(): HTMLElement {
     if (includeScratch && photoSurpriseText.trim()) {
       fd.append('surpriseText', photoSurpriseText.trim());
     }
+    if (selectedVenue) {
+      fd.append('venueId', selectedVenue.id);
+      fd.append('venueName', selectedVenue.name);
+    }
     return fd;
+  }
+
+  function getFilteredVenues(): VnVenue[] {
+    const matches = searchVenues(venueQuery, activeVenueCategory);
+    if (!venueQuery.trim() && activeVenueCategory === 'all') {
+      return [...matches].sort(
+        (a, b) => (VENUE_CATEGORY_RANK.get(a.category) ?? 99) - (VENUE_CATEGORY_RANK.get(b.category) ?? 99),
+      );
+    }
+    return matches;
+  }
+
+  function buildVenueSection(getCaption: () => string): HTMLElement {
+    const section = document.createElement('section');
+    section.className = 'p-checkin-venue';
+    section.setAttribute('aria-label', 'Đang ở đâu?');
+
+    const renderSectionContent = (): void => {
+      section.replaceChildren();
+
+      const head = document.createElement('div');
+      head.className = 'p-checkin-venue__head';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'p-checkin-venue__title';
+      titleEl.innerHTML = `${iconMarkup('map', { size: 16 })}<span>Đang ở đâu?</span>`;
+      head.appendChild(titleEl);
+
+      if (selectedVenue) {
+        const toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.className = 'p-checkin-venue__toggle-btn';
+        toggleBtn.textContent = venuePickerExpanded ? 'Thu gọn' : 'Đổi quán';
+        toggleBtn.setAttribute('aria-expanded', String(venuePickerExpanded));
+        toggleBtn.addEventListener('click', () => {
+          venuePickerExpanded = !venuePickerExpanded;
+          triggerHaptic('select');
+          renderSectionContent();
+        });
+        head.appendChild(toggleBtn);
+      } else {
+        const hint = document.createElement('span');
+        hint.className = 'p-checkin-venue__hint';
+        hint.textContent = 'Tuỳ chọn';
+        head.appendChild(hint);
+      }
+      section.appendChild(head);
+
+      if (selectedVenue) {
+        const selectedWrap = document.createElement('div');
+        selectedWrap.className = 'p-checkin-venue__selected';
+        selectedWrap.appendChild(
+          createVnVenueChip(selectedVenue, {
+            size: 22,
+            onRemove: () => {
+              selectedVenue = null;
+              venuePickerExpanded = false;
+              triggerHaptic('tap');
+              renderSectionContent();
+            },
+          }),
+        );
+        section.appendChild(selectedWrap);
+      }
+
+      const suggestSlot = document.createElement('div');
+      suggestSlot.className = 'p-checkin-venue__suggest';
+      suggestSlot.hidden = true;
+      section.appendChild(suggestSlot);
+
+      const updateSuggestSlot = (): void => {
+        if (selectedVenue) {
+          suggestSlot.hidden = true;
+          suggestSlot.replaceChildren();
+          return;
+        }
+        const suggested = suggestVenueFromCaption(getCaption());
+        if (!suggested || dismissedVenueIds.has(suggested.id)) {
+          suggestSlot.hidden = true;
+          suggestSlot.replaceChildren();
+          return;
+        }
+        suggestSlot.hidden = false;
+        suggestSlot.replaceChildren();
+
+        const label = document.createElement('span');
+        label.className = 'p-checkin-venue__suggest-label';
+        label.textContent = 'Gợi ý:';
+
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.className = 'p-checkin-venue__suggest-apply';
+        applyBtn.dataset.suggestVenueId = suggested.id;
+        applyBtn.setAttribute('aria-label', `Gắn quán ${suggested.name}`);
+        applyBtn.appendChild(createVnVenueChip({ id: suggested.id, name: suggested.name }, { size: 22, compact: true }));
+        const cta = document.createElement('span');
+        cta.className = 'p-checkin-venue__suggest-cta';
+        cta.textContent = '+ Gắn';
+        applyBtn.appendChild(cta);
+        applyBtn.addEventListener('click', () => {
+          selectedVenue = { id: suggested.id, name: suggested.name };
+          venuePickerExpanded = false;
+          triggerHaptic('select');
+          renderSectionContent();
+        });
+
+        const dismissBtn = document.createElement('button');
+        dismissBtn.type = 'button';
+        dismissBtn.className = 'p-checkin-venue__suggest-dismiss';
+        dismissBtn.setAttribute('aria-label', `Bỏ qua gợi ý ${suggested.name}`);
+        dismissBtn.innerHTML = iconMarkup('close', { size: 16 });
+        dismissBtn.addEventListener('click', () => {
+          dismissedVenueIds.add(suggested.id);
+          updateSuggestSlot();
+        });
+
+        suggestSlot.append(label, applyBtn, dismissBtn);
+      };
+
+      syncVenueSuggestion = updateSuggestSlot;
+      updateSuggestSlot();
+
+      if (selectedVenue && !venuePickerExpanded) {
+        return;
+      }
+
+      const picker = document.createElement('div');
+      picker.className = 'p-checkin-venue__picker';
+
+      const searchWrap = document.createElement('div');
+      searchWrap.className = 'p-checkin-venue__search';
+      searchWrap.innerHTML = `
+        ${iconMarkup('search', { size: 16 })}
+        <input
+          type="search"
+          id="venue-search-input"
+          class="p-checkin-venue__search-input"
+          aria-label="Tìm quán đang ghé"
+          placeholder="Tìm quán cà phê, trà sữa, nhà hàng..."
+          autocomplete="off"
+          autocorrect="off"
+          spellcheck="false"
+        />
+        <button type="button" class="p-checkin-venue__search-clear" aria-label="Xóa từ khóa tìm quán" hidden>
+          ${iconMarkup('close', { size: 16 })}
+        </button>
+      `;
+
+      const searchInput = searchWrap.querySelector<HTMLInputElement>('#venue-search-input')!;
+      const clearSearchBtn = searchWrap.querySelector<HTMLButtonElement>('.p-checkin-venue__search-clear')!;
+      searchInput.value = venueQuery;
+      clearSearchBtn.hidden = !venueQuery;
+
+      const catsWrap = document.createElement('div');
+      catsWrap.className = 'p-checkin-venue__cats';
+      catsWrap.setAttribute('role', 'group');
+      catsWrap.setAttribute('aria-label', 'Nhóm địa điểm');
+
+      const venueList = document.createElement('div');
+      venueList.className = 'p-checkin-venue__list';
+
+      const renderVenueOptions = (): void => {
+        venueList.replaceChildren();
+        const matches = getFilteredVenues().slice(0, 32);
+        if (matches.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'p-checkin-venue__empty';
+          empty.textContent = 'Chưa thấy quán khớp từ khoá này.';
+          venueList.appendChild(empty);
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        matches.forEach((venue) => {
+          const isPicked = selectedVenue?.id === venue.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `p-checkin-venue__item${isPicked ? ' is-selected' : ''}`;
+          btn.dataset.venueOption = venue.id;
+          btn.setAttribute('aria-pressed', String(isPicked));
+          btn.setAttribute('aria-label', `Chọn quán ${venue.name}`);
+          btn.appendChild(createVnVenueChip({ id: venue.id, name: venue.name }, { size: 22, compact: true }));
+          btn.addEventListener('click', () => {
+            selectedVenue = { id: venue.id, name: venue.name };
+            venuePickerExpanded = false;
+            triggerHaptic('select');
+            renderSectionContent();
+          });
+          frag.appendChild(btn);
+        });
+        venueList.appendChild(frag);
+      };
+
+      const allCategories: Array<{ id: 'all' | VnVenueCategoryKey; label: string }> = [
+        { id: 'all', label: 'Tất cả' },
+        ...VN_VENUE_CATEGORIES,
+      ];
+
+      const syncCategoryButtons = (): void => {
+        catsWrap.querySelectorAll<HTMLButtonElement>('[data-venue-category]').forEach((btn) => {
+          const isAct = btn.dataset.venueCategory === activeVenueCategory;
+          btn.classList.toggle('is-active', isAct);
+          btn.setAttribute('aria-pressed', String(isAct));
+        });
+      };
+
+      allCategories.forEach((cat) => {
+        const isAct = cat.id === activeVenueCategory;
+        const catBtn = document.createElement('button');
+        catBtn.type = 'button';
+        catBtn.className = `p-checkin-venue__cat${isAct ? ' is-active' : ''}`;
+        catBtn.dataset.venueCategory = cat.id;
+        catBtn.setAttribute('aria-pressed', String(isAct));
+        catBtn.textContent = cat.label;
+        catBtn.addEventListener('click', () => {
+          if (activeVenueCategory === cat.id) return;
+          activeVenueCategory = cat.id;
+          triggerHaptic('select');
+          syncCategoryButtons();
+          renderVenueOptions();
+        });
+        catsWrap.appendChild(catBtn);
+      });
+
+      searchInput.addEventListener('input', () => {
+        venueQuery = searchInput.value;
+        clearSearchBtn.hidden = !venueQuery;
+        renderVenueOptions();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        venueQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.hidden = true;
+        searchInput.focus();
+        renderVenueOptions();
+      });
+
+      renderVenueOptions();
+      picker.append(searchWrap, catsWrap, venueList);
+      section.appendChild(picker);
+    };
+
+    renderSectionContent();
+    return section;
   }
 
   async function createPhotoCheckinWithRetry(caption: string, clientMutationId: string) {
@@ -327,9 +595,11 @@ export function renderCheckinPage(): HTMLElement {
       captionInput.value = photoCaption;
       captionInput.addEventListener('input', () => {
         photoCaption = captionInput.value;
+        syncVenueSuggestion?.();
       });
     }
     contentArea.appendChild(capGroup);
+    contentArea.appendChild(buildVenueSection(() => photoCaption));
 
     // Love Foil Scratch Toggle
     const scratchToggle = document.createElement('button');
@@ -420,7 +690,16 @@ export function renderCheckinPage(): HTMLElement {
         <label class="c-field__label" for="text-input">Viết đôi lời gửi người ấy</label>
         <textarea id="text-input" class="c-textarea" rows="5" placeholder="Hôm nay của bạn thế nào? Kể cho người ấy nghe nhé..." maxlength="280"></textarea>
       `;
+      const textarea = textGroup.querySelector<HTMLTextAreaElement>('#text-input');
+      if (textarea) {
+        textarea.value = textDraft;
+        textarea.addEventListener('input', () => {
+          textDraft = textarea.value;
+          syncVenueSuggestion?.();
+        });
+      }
       contentArea.appendChild(textGroup);
+      contentArea.appendChild(buildVenueSection(() => textDraft));
 
       const chipsWrapper = document.createElement('div');
       chipsWrapper.className = 'p-checkin-chips';
@@ -429,10 +708,12 @@ export function renderCheckinPage(): HTMLElement {
           label: msg,
           interactive: true,
           onClick: () => {
-            const textarea = contentArea.querySelector<HTMLTextAreaElement>('#text-input');
-            if (textarea) {
-              textarea.value = msg;
-              textarea.focus();
+            const targetArea = contentArea.querySelector<HTMLTextAreaElement>('#text-input');
+            if (targetArea) {
+              targetArea.value = msg;
+              textDraft = msg;
+              syncVenueSuggestion?.();
+              targetArea.focus();
             }
           },
         });
@@ -441,6 +722,8 @@ export function renderCheckinPage(): HTMLElement {
       contentArea.appendChild(chipsWrapper);
       return;
     }
+
+    syncVenueSuggestion = null;
 
     const randomCard = document.createElement('div');
     randomCard.className = 'p-checkin-empty';
@@ -532,10 +815,12 @@ export function renderCheckinPage(): HTMLElement {
         showToast('Nội dung lời nhắn chưa được nhập!', 'error');
         return;
       }
+      textDraft = text;
       payload = {
         type: 'text',
         caption: text,
         clientMutationId,
+        ...(selectedVenue ? { venueId: selectedVenue.id, venueName: selectedVenue.name } : {}),
       };
     } else {
       navigate('/app/random');
@@ -559,14 +844,20 @@ export function renderCheckinPage(): HTMLElement {
       showHeartBurstEffect();
       showToast('Đã gửi khoảnh khắc thành công!', 'success');
 
+      selectedVenue = null;
+      venueQuery = '';
+      activeVenueCategory = 'all';
+      venuePickerExpanded = false;
+      dismissedVenueIds.clear();
+      textDraft = '';
       if (activeMode === 'photo') {
         clearSelectedPhoto();
         photoCaption = '';
         photoSurpriseText = '';
         includeScratch = true;
         selectedQuickMsg = null;
-        renderContentForm();
       }
+      renderContentForm();
       resetSendButton();
       invalidateRoutes('/app/checkin');
 

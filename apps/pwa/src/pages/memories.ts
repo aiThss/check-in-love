@@ -1,4 +1,5 @@
 import '../styles/20-pages/memories.css';
+import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
 import { store } from '../store/index';
 import { getCheckins, addReaction } from '../api/checkins';
@@ -17,6 +18,7 @@ import { createButton } from '../ui/primitives';
 import { createSegmentedControl } from '../ui/forms';
 import { createEmptyState } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
+import { createVnDishArt, createVnLineIcon, createVnVenueChip } from '../ui/vn-icon';
 import {
   createMemoriesAlbumsController,
   readAlbumIdFromSearch,
@@ -125,6 +127,7 @@ function openMemoryPhotoCover(
     title,
     dateText,
     hasCustomCaption,
+    venue: item.venue ?? null,
     coverText: item.surpriseText,
     forceScratch: false,
     timerSeconds: 5,
@@ -469,6 +472,11 @@ export function renderMemoriesPage(): HTMLElement {
         void ensureSelectedAlbumHydrated(albumId);
       }
     },
+    onAlbumsUpdated: () => {
+      if (albumsCtrl.getSelectedAlbumId() && currentFiltered.length === 0) {
+        applySearch();
+      }
+    },
     onMultiSelectChange: () => {
       tileCache.forEach((entry) => entry.sync());
     },
@@ -652,7 +660,9 @@ export function renderMemoriesPage(): HTMLElement {
       String(d.getFullYear()),
       DAY_NAMES[d.getDay()],
     ];
-    const haystack = [item.caption || '', item.ownerName || '', ...dateTokens].join(' ').toLowerCase();
+    const haystack = [item.caption || '', item.ownerName || '', item.venue?.name || '', ...dateTokens]
+      .join(' ')
+      .toLowerCase();
     return haystack.includes(lower);
   }
 
@@ -867,6 +877,7 @@ export function renderMemoriesPage(): HTMLElement {
     if (existing) {
       existing.item.reactions = item.reactions;
       existing.item.replies = item.replies;
+      existing.item.venue = item.venue;
       existing.sync();
       return existing;
     }
@@ -888,6 +899,7 @@ export function renderMemoriesPage(): HTMLElement {
           alt="Ảnh kỷ niệm của ${escapeHtml(item.ownerName)}"
           data-surprise-text="${escapeHtml(item.surpriseText || '')}"
           data-scratch-enabled="${item.includeScratch !== false ? 'true' : 'false'}"
+          ${item.venue?.id ? `data-venue-id="${escapeHtml(item.venue.id)}" data-venue-name="${escapeHtml(item.venue.name)}"` : ''}
           loading="lazy"
           decoding="async"
         />
@@ -897,7 +909,7 @@ export function renderMemoriesPage(): HTMLElement {
           ${trimmedCaption ? `<span class="memory-item-info-text p-memory-item__caption">${escapeHtml(trimmedCaption)}</span>` : ''}
         </div>
       `;
-      const img = card.querySelector<HTMLImageElement>('img');
+      const img = card.querySelector<HTMLImageElement>('img:not(.c-vn-venue-chip__logo)');
       if (img) installAndroidLongPressDownload(img, item);
     } else {
       card.classList.add('p-memory-note-card');
@@ -1022,7 +1034,29 @@ export function renderMemoriesPage(): HTMLElement {
     socialRow.append(form, reactionTray.element);
     tile.append(card, socialRow);
 
+    const syncTileVenueBadge = () => {
+      const currentVenueRow = tile.querySelector<HTMLElement>('.p-memory-venue-row');
+      if (!item.venue || !item.venue.id) {
+        currentVenueRow?.remove();
+        return;
+      }
+      const venueKey = `${item.venue.id}:${item.venue.name}`;
+      if (currentVenueRow && currentVenueRow.dataset.venueKey === venueKey) {
+        return;
+      }
+      const nextRow = document.createElement('div');
+      nextRow.className = 'p-memory-venue-row';
+      nextRow.dataset.venueKey = venueKey;
+      nextRow.appendChild(createVnVenueChip(item.venue, { size: 22, compact: true }));
+      if (currentVenueRow) {
+        currentVenueRow.replaceWith(nextRow);
+      } else {
+        tile.insertBefore(nextRow, socialRow);
+      }
+    };
+
     const syncTileState = () => {
+      syncTileVenueBadge();
       reactionTray.sync();
       const selected = albumsCtrl.isCheckinSelected(item.id);
       tile.classList.toggle('is-selected', selected);
@@ -1045,27 +1079,49 @@ export function renderMemoriesPage(): HTMLElement {
     if (items.length === 0) {
       grid.replaceChildren();
       grid.style.display = 'none';
-      const empty = createEmptyState(
-        isFiltered
-          ? {
-              illustration: 'memories',
-              title: 'Không tìm thấy kỷ niệm nào',
-              description: 'Thử đổi bộ lọc hoặc tìm bằng ngày tháng khác nhé.',
-            }
-          : {
-              illustration: 'memories',
-              title: 'Album còn đang chờ tấm ảnh đầu tiên',
-              description: 'Gửi tấm check-in mở màn để lưu giữ hành trình bên nhau nhé!',
-              action: {
-                label: 'Gửi check-in ngay',
-                variant: 'primary',
-                pill: true,
-                leadingIcon: 'checkin-lens',
-                onClick: () => navigate('/app/checkin'),
-              },
-            },
-      );
-      empty.querySelector('button')?.setAttribute('id', 'empty-checkin-btn');
+      const activeAlbumId = albumsCtrl.getSelectedAlbumId();
+      const selectedAlbum = albumsCtrl.getSelectedAlbum();
+
+      let empty: HTMLElement;
+      if (activeAlbumId) {
+        empty = createEmptyState({
+          illustration: 'memories',
+          title: selectedAlbum
+            ? `Album "${selectedAlbum.name}" chưa có ảnh nào`
+            : 'Album này chưa có ảnh nào',
+          description: 'Chọn ảnh trong Kỷ niệm rồi bấm "Thêm vào album" để lưu lại chuyến đi nhé.',
+        });
+        empty
+          .querySelector('.c-empty-state__art')
+          ?.replaceChildren(
+            createVnLineIcon(selectedAlbum?.iconId || selectedAlbum?.icon_id || 'trang-an', {
+              size: 52,
+            }),
+          );
+      } else if (isFiltered) {
+        empty = createEmptyState({
+          illustration: 'memories',
+          title: 'Không tìm thấy kỷ niệm nào',
+          description: 'Thử đổi bộ lọc hoặc tìm bằng ngày tháng khác nhé.',
+        });
+      } else {
+        empty = createEmptyState({
+          illustration: 'memories',
+          title: 'Album còn đang chờ tấm ảnh đầu tiên',
+          description: 'Gửi tấm check-in mở màn để lưu giữ hành trình bên nhau nhé!',
+          action: {
+            label: 'Gửi check-in ngay',
+            variant: 'primary',
+            pill: true,
+            leadingIcon: 'checkin-lens',
+            onClick: () => navigate('/app/checkin'),
+          },
+        });
+        empty
+          .querySelector('.c-empty-state__art')
+          ?.replaceChildren(createVnDishArt('ca-phe-sua-da', { size: 68 }));
+        empty.querySelector('button')?.setAttribute('id', 'empty-checkin-btn');
+      }
       content.insertBefore(empty, loadMoreBtn);
       return;
     }
@@ -1151,6 +1207,14 @@ export function renderMemoriesPage(): HTMLElement {
 
       const detailImage = detail.querySelector<HTMLImageElement>('.checkin-detail-image');
       if (detailImage && hasPhoto) installAndroidLongPressDownload(detailImage, item);
+
+      if (item.venue && item.venue.id) {
+        const metaBlock = detail.querySelector<HTMLElement>('.checkin-detail-meta');
+        const venueRow = document.createElement('div');
+        venueRow.className = 'p-detail-venue-row';
+        venueRow.appendChild(createVnVenueChip(item.venue, { size: 22, compact: true }));
+        metaBlock?.after(venueRow);
+      }
 
       detail.querySelector<HTMLButtonElement>('[data-action="open-photo-album-sheet"]')?.addEventListener('click', () => {
         triggerHaptic('tap');

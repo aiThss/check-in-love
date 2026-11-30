@@ -244,4 +244,208 @@ describe('Check-ins SQL routes', () => {
     );
     expect(((await partnerOwnLatest.json()) as { checkIn: unknown }).checkIn).toBeNull();
   });
+
+  it('round-trips optional venue { id, name } across multipart/JSON POST /checkins, GET /checkins, latest routes, and GET /albums/:id', async () => {
+    const app = createApp();
+
+    // 1) JSON check-in with only venueId -> resolves brand name from VN_VENUE_BRAND_NAMES
+    const jsonRes = await app.request(
+      'http://localhost/api/checkins',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenUser1}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          type: 'text',
+          caption: 'Đang ngồi uống trà sen vàng',
+          venueId: 'highlands',
+        }),
+      },
+      env,
+    );
+    expect(jsonRes.status).toBe(201);
+    const jsonBody = (await jsonRes.json()) as {
+      checkIn: { id: string; venue: { id: string; name: string } | null };
+    };
+    expect(jsonBody.checkIn.venue).toEqual({
+      id: 'highlands',
+      name: 'Highlands Coffee',
+    });
+
+    // 2) Multipart photo check-in with explicit venueId + venueName
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+    const form = new FormData();
+    form.append('type', 'photo');
+    form.append('caption', 'Đi ăn pizza tối cuối tuần');
+    form.append('venueId', 'pizza-4ps');
+    form.append('venueName', "Pizza 4P's");
+    form.append('file', new File([jpegBytes], 'dinner.jpg', { type: 'image/jpeg' }));
+
+    const photoRes = await app.request(
+      'http://localhost/api/checkins',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenUser2}` },
+        body: form,
+      },
+      env,
+    );
+    expect(photoRes.status).toBe(201);
+    const photoBody = (await photoRes.json()) as {
+      checkIn: { id: string; venue: { id: string; name: string } | null };
+    };
+    expect(photoBody.checkIn.venue).toEqual({
+      id: 'pizza-4ps',
+      name: "Pizza 4P's",
+    });
+
+    // 3) Check-in without venue -> venue is null
+    const plainRes = await app.request(
+      'http://localhost/api/checkins',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenUser1}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          type: 'text',
+          caption: 'Ở nhà đọc sách',
+        }),
+      },
+      env,
+    );
+    expect(plainRes.status).toBe(201);
+    const plainBody = (await plainRes.json()) as {
+      checkIn: { id: string; venue: { id: string; name: string } | null };
+    };
+    expect(plainBody.checkIn.venue).toBeNull();
+
+    // 4) GET /checkins hydrates venues for all items
+    const listRes = await app.request(
+      'http://localhost/api/checkins',
+      { headers: { Authorization: `Bearer ${tokenUser1}` } },
+      env,
+    );
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as {
+      checkIns: Array<{ id: string; venue: { id: string; name: string } | null }>;
+    };
+    const byId = new Map(listBody.checkIns.map((c) => [c.id, c.venue]));
+    expect(byId.get(jsonBody.checkIn.id)).toEqual({ id: 'highlands', name: 'Highlands Coffee' });
+    expect(byId.get(photoBody.checkIn.id)).toEqual({ id: 'pizza-4ps', name: "Pizza 4P's" });
+    expect(byId.get(plainBody.checkIn.id)).toBeNull();
+
+    // 5) GET /checkins/latest-partner hydrates partner's photo venue
+    const latestPartnerRes = await app.request(
+      'http://localhost/api/checkins/latest-partner',
+      { headers: { Authorization: `Bearer ${tokenUser1}` } },
+      env,
+    );
+    expect(latestPartnerRes.status).toBe(200);
+    const latestPartnerBody = (await latestPartnerRes.json()) as {
+      checkIn: { id: string; venue: { id: string; name: string } | null } | null;
+    };
+    expect(latestPartnerBody.checkIn?.venue).toEqual({
+      id: 'pizza-4ps',
+      name: "Pizza 4P's",
+    });
+
+    // 6) GET /albums/:id also hydrates venue onto album checkins
+    const createAlbumRes = await app.request(
+      'http://localhost/api/albums',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenUser1}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ name: 'Date Night' }),
+      },
+      env,
+    );
+    const { album } = (await createAlbumRes.json()) as { album: { id: string } };
+    await app.request(
+      `http://localhost/api/albums/${album.id}/items`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${tokenUser1}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ checkinIds: [photoBody.checkIn.id] }),
+      },
+      env,
+    );
+
+    const albumDetailRes = await app.request(
+      `http://localhost/api/albums/${album.id}`,
+      { headers: { Authorization: `Bearer ${tokenUser2}` } },
+      env,
+    );
+    expect(albumDetailRes.status).toBe(200);
+    const albumDetailBody = (await albumDetailRes.json()) as {
+      checkins: Array<{ id: string; venue: { id: string; name: string } | null }>;
+    };
+    expect(albumDetailBody.checkins[0]?.venue).toEqual({
+      id: 'pizza-4ps',
+      name: "Pizza 4P's",
+    });
+  });
+
+  it('still succeeds 100% when saving to checkin_venues fails due to a simulated database error', async () => {
+    const app = createApp();
+
+    // Force any INSERT into checkin_venues to abort with a SQLite error
+    await db.exec(`
+      CREATE TRIGGER fail_checkin_venues_insert
+      BEFORE INSERT ON checkin_venues
+      BEGIN
+        SELECT RAISE(ABORT, 'simulated checkin_venues write failure');
+      END;
+    `);
+
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+    const form = new FormData();
+    form.append('type', 'photo');
+    form.append('caption', 'Vẫn gửi ảnh bình thường dù bảng quán lỗi');
+    form.append('venueId', 'phuc-long');
+    form.append('venueName', 'Phúc Long');
+    form.append('file', new File([jpegBytes], 'resilient.jpg', { type: 'image/jpeg' }));
+
+    const res = await app.request(
+      'http://localhost/api/checkins',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${tokenUser1}` },
+        body: form,
+      },
+      env,
+    );
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as {
+      checkIn: { id: string; caption: string; venue: { id: string; name: string } | null };
+      streak: number;
+    };
+    expect(body.checkIn.id).toBeTruthy();
+    expect(body.checkIn.caption).toBe('Vẫn gửi ảnh bình thường dù bảng quán lỗi');
+    expect(body.checkIn.venue).toBeNull();
+    expect(body.streak).toBe(1);
+
+    // Underlying check-in is persisted and returned cleanly on GET /checkins
+    const listRes = await app.request(
+      'http://localhost/api/checkins',
+      { headers: { Authorization: `Bearer ${tokenUser1}` } },
+      env,
+    );
+    expect(listRes.status).toBe(200);
+    const listBody = (await listRes.json()) as {
+      checkIns: Array<{ id: string; venue: unknown }>;
+    };
+    expect(listBody.checkIns).toHaveLength(1);
+    expect(listBody.checkIns[0].id).toBe(body.checkIn.id);
+    expect(listBody.checkIns[0].venue).toBeNull();
+  });
 });

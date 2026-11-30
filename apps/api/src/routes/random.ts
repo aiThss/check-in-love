@@ -121,6 +121,8 @@ randomRoutes.post('/random/draw', authenticate, async (c) => {
     category,
     prompt: chosen.prompt,
     detail: chosen.detail,
+    ...(chosen.dishId ? { dishId: chosen.dishId } : {}),
+    ...(chosen.dishPlace ? { dishPlace: chosen.dishPlace } : {}),
     event: toRandomEventDto(eventRow),
   }, 201);
 });

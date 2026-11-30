@@ -1,0 +1,242 @@
+/* ============================================================
+   10-components/vn-line-picker.css — Vietnam Landmark Icon Picker
+   MIX Editorial + Sticker design (<= 400 lines)
+   ============================================================ */
+
+@layer legacy, tokens, base, components, utilities;
+
+@layer components {
+  .c-vn-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .c-vn-picker__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 8px;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border-strong);
+    background: var(--bg-canvas);
+  }
+
+  .c-vn-picker__preview {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .c-vn-picker__badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1.5px solid var(--ink-stroke-color);
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 1.5px 1.5px 0 var(--ink-stroke-color);
+  }
+
+  .c-vn-picker__badge.is-active {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+  }
+
+  .c-vn-picker__meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  .c-vn-picker__name {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .c-vn-picker__sub {
+    font-size: 10.5px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .c-vn-picker__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .c-vn-picker__btn {
+    min-height: 28px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-paper);
+    color: var(--text-primary);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .c-vn-picker__btn[aria-expanded='true'] {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+  }
+
+  .c-vn-picker__btn--ghost {
+    padding: 3px 6px;
+    border-color: var(--border-subtle);
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+
+  .c-vn-picker__btn--ghost[hidden] {
+    display: none;
+  }
+
+  .c-vn-picker__panel[hidden] {
+    display: none;
+  }
+
+  .c-vn-picker__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-paper);
+  }
+
+  .c-vn-picker__search {
+    width: 100%;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .c-vn-picker__search:focus {
+    border-color: var(--accent-500);
+  }
+
+  .c-vn-picker__provinces {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 1px 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .c-vn-picker__provinces::-webkit-scrollbar {
+    display: none;
+  }
+
+  .c-vn-picker__province {
+    flex: 0 0 auto;
+    min-height: 28px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .c-vn-picker__province[aria-pressed='true'] {
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    border: 1.5px solid var(--ink-stroke-color);
+    font-weight: 700;
+  }
+
+  .c-vn-picker__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    max-height: 212px;
+    overflow-y: auto;
+    padding: 2px;
+  }
+
+  .c-vn-picker__cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    padding: 7px 4px 6px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border-subtle);
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    cursor: pointer;
+    min-width: 0;
+    text-align: center;
+  }
+
+  .c-vn-picker__cell[aria-pressed='true'] {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+    box-shadow: 1.5px 1.5px 0 var(--ink-stroke-color);
+  }
+
+  .c-vn-picker__cell-label {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    width: 100%;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
+  }
+
+  .c-vn-picker__empty {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: var(--text-secondary);
+    text-align: center;
+    padding: 14px 8px;
+    margin: 0;
+  }
+
+  /* Shared Album Active Bar Landmark Badge */
+  .p-album-active-bar__heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+}

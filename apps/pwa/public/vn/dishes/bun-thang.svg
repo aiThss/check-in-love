@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bún thang">
+<title>Bún thang</title>
+<defs>
+<symbol id="bun-thang-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<symbol id="bun-thang-sBowl" viewBox="0 0 200 200">
+<ellipse cx="100" cy="174" rx="82" ry="12" fill="url(#bun-thang-gShadow)"/>
+<path d="M72 160 L76 175 H124 L128 160 Z" fill="#C9D0DB"/>
+<path d="M20 92 C22 138 52 166 100 168 C148 166 178 138 180 92 Z" fill="url(#bun-thang-gBowl)" stroke="#C3CAD6"/>
+<path d="M27 112 C48 140 152 140 173 112" fill="none" stroke="#2A4C9C" stroke-width="3"/>
+<path d="M40 134 C64 152 136 152 160 134" fill="none" stroke="#2A4C9C" stroke-width="1.2"/>
+<path d="M72 137 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0" fill="none" stroke="#2A4C9C" stroke-width="1.1"/>
+<path d="M30 100 C36 128 60 150 90 157" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="100" cy="92" rx="80" ry="26" fill="#FFFFFF" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="92" rx="76.5" ry="24" fill="none" stroke="#2A4C9C" stroke-width=".9"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="#E6EAF0"/>
+</symbol>
+<radialGradient id="bun-thang-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="bun-thang-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<radialGradient id="bun-thang-gClear" cx=".42" cy=".35" r=".72"><stop offset="0" stop-color="#FBF3DE"/><stop offset="1" stop-color="#DCC28A"/></radialGradient>
+<clipPath id="bun-thang-cIn"><ellipse cx="100" cy="93" rx="72" ry="21"/></clipPath>
+<symbol id="bun-thang-sScallion" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#7DBB3F" stroke="#3E7A22" stroke-width="1.2"/><circle cx="10" cy="10" r="3.6" fill="#DDF0C2"/></symbol>
+<symbol id="bun-thang-sLeaf" viewBox="0 0 40 24">
+<path d="M2 12 C10 1 28 0 38 12 C28 24 10 23 2 12Z" fill="currentColor"/>
+<path d="M2 12 H36 M12 12 l4 -5 M12 12 l4 5 M20 12 l4 -6 M20 12 l4 6 M28 12 l3 -4 M28 12 l3 4" stroke="#000000" stroke-opacity=".22" stroke-width=".8" fill="none"/>
+<path d="M6 10 C14 4 26 4 34 10" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="1.2" fill="none"/>
+</symbol>
+<symbol id="bun-thang-sChop" viewBox="0 0 200 200"><path d="M118 96 L192 22" stroke="#7A4A22" stroke-width="5" stroke-linecap="round"/><path d="M126 100 L196 34" stroke="#94602F" stroke-width="5" stroke-linecap="round"/><path d="M174 40 L192 22 M180 50 L196 34" stroke="#C8372D" stroke-width="5.4" stroke-linecap="round"/></symbol>
+<symbol id="bun-thang-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#bun-thang-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#bun-thang-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+</defs>
+<use href="#bun-thang-sSteam" xlink:href="#bun-thang-sSteam" x="70" y="2" width="60" height="60"/>
+<use href="#bun-thang-sBowl" xlink:href="#bun-thang-sBowl" width="200" height="200"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="url(#bun-thang-gClear)"/>
+<g clip-path="url(#bun-thang-cIn)" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity=".9"><path d="M36 98 c12 -6 24 6 36 0 s24 6 36 0 s24 6 36 0 s12 4 20 0"/><path d="M40 104 c12 -6 24 6 36 0 s24 6 36 0 s24 6 36 0"/><path d="M50 109 c12 -5 24 5 36 0 s24 5 36 0 s20 4 28 0"/></g>
+<g fill="#FBEFC9" opacity=".8"><ellipse cx="150" cy="100" rx="3" ry="1"/><ellipse cx="56" cy="104" rx="2.4" ry=".9"/></g>
+<g stroke-linecap="round"><g stroke="#F2BE34" stroke-width="2.6"><path d="M40 92 l17 -6"/><path d="M44 97 l19 -6"/><path d="M50 102 l17 -5"/><path d="M42 87 l14 -5"/></g><g stroke="#FAD86A" stroke-width="1"><path d="M41 91.5 l15 -5"/><path d="M45 96.5 l17 -5.5"/></g></g>
+<g stroke-linecap="round" stroke-width="2.2"><path d="M66 80 l15 2" stroke="#EED8B4"/><path d="M64 84 l17 1" stroke="#E5C99C"/><path d="M68 88 l13 3" stroke="#F2E1C2"/><path d="M64 78 l11 -1" stroke="#E0C08E"/><path d="M72 76 l12 2" stroke="#F0DDB9"/><path d="M76 85 l10 -1" stroke="#D9B784"/></g>
+<g fill="#EBCFBF" stroke="#C49A86" stroke-width=".5"><rect x="94" y="73" width="22" height="4" rx="1.2" transform="rotate(8 105 75)"/><rect x="96" y="79" width="22" height="4" rx="1.2" transform="rotate(6 107 81)"/><rect x="92" y="85" width="20" height="4" rx="1.2" transform="rotate(10 102 87)"/></g>
+<g stroke="#6A4128" stroke-width="3" stroke-linecap="round" fill="none"><path d="M124 83 c4 -1 10 0 14 3"/><path d="M126 89 c5 0 10 1 13 4"/><path d="M122 95 c5 0 10 2 12 5"/></g>
+<path d="M125 82.5 c4 -1 9 0 12 2.5" stroke="#A8785A" stroke-width="1" fill="none"/>
+<g fill="#E8946A"><circle cx="96" cy="100" r="2.2"/><circle cx="100" cy="97" r="2"/><circle cx="104" cy="101" r="2.2"/><circle cx="92" cy="97" r="1.8"/><circle cx="108" cy="97" r="1.8"/><circle cx="100" cy="103" r="2"/></g>
+<g fill="#F5B48E"><circle cx="98" cy="99" r="1.2"/><circle cx="103" cy="98" r="1.1"/><circle cx="95" cy="102" r="1"/></g>
+<use href="#bun-thang-sScallion" xlink:href="#bun-thang-sScallion" x="80" y="94" width="11" height="7"/><use href="#bun-thang-sScallion" xlink:href="#bun-thang-sScallion" x="112" y="104" width="11" height="7"/><use href="#bun-thang-sScallion" xlink:href="#bun-thang-sScallion" x="140" y="96" width="10" height="7"/>
+<use href="#bun-thang-sLeaf" xlink:href="#bun-thang-sLeaf" x="140" y="72" width="26" height="10" style="color:#4F8F3A" transform="rotate(-15 153 77)"/>
+<use href="#bun-thang-sLeaf" xlink:href="#bun-thang-sLeaf" x="64" y="98" width="22" height="9" style="color:#4F8F3A"/>
+<use href="#bun-thang-sChop" xlink:href="#bun-thang-sChop" width="200" height="200"/>
+<use href="#bun-thang-sDip" xlink:href="#bun-thang-sDip" x="144" y="146" width="50" height="42" style="color:#A07E92"/>
+</svg>

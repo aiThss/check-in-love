@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bánh bột lọc · Huế">
+<title>Bánh bột lọc · Huế</title>
+<defs>
+<symbol id="banh-bot-loc-d-botloc" viewBox="0 0 200 200">
+<ellipse cx="100" cy="164" rx="92" ry="14" fill="url(#banh-bot-loc-gShadow)"/>
+<path d="M8 128 C30 100 160 92 194 118 C176 160 40 168 8 128Z" fill="url(#banh-bot-loc-gLeaf)"/>
+<path d="M10 128 C70 116 130 112 192 118" stroke="#B5DB92" stroke-width="1.8" fill="none"/>
+<g stroke="#5E9A3E" stroke-width=".7" fill="none"><path d="M40 124 L46 108 M64 121 L70 104 M88 118 L94 101 M112 116 L118 100 M136 116 L142 102 M160 116 L166 106"/><path d="M40 126 L36 140 M64 123 L60 145 M88 121 L84 148 M112 119 L108 148 M136 118 L132 144 M160 118 L157 134"/></g>
+<g transform="translate(64 -8)"><path d="M28 78 L94 62 L118 86 L52 104Z" fill="#4E8A36"/><path d="M52 104 L118 86 V96 L52 114Z" fill="#336426"/><path d="M28 78 L52 104 V114 L28 88Z" fill="#3E752C"/><path d="M40 75 L64 100 M60 70 L84 95 M80 66 L104 90" stroke="#74AE52" stroke-width=".8"/></g>
+<path d="M28 78 L94 62 L118 86 L52 104Z" fill="#5A9640"/>
+<path d="M52 104 L118 86 V96 L52 114Z" fill="#3A6E2A"/>
+<path d="M28 78 L52 104 V114 L28 88Z" fill="#45802F"/>
+<path d="M40 75 L64 100 M60 70 L84 95 M80 66 L104 90" stroke="#7DB85A" stroke-width=".8"/>
+<path d="M30 80 L94 64" stroke="#8CC769" stroke-width="1.2"/>
+<path d="M60 84 L90 76" stroke="#DCE9B4" stroke-width="3" stroke-linecap="round"/>
+<use href="#banh-bot-loc-sBotLoc" xlink:href="#banh-bot-loc-sBotLoc" x="46" y="112" width="62" height="35" transform="rotate(-6 77 129)"/>
+<use href="#banh-bot-loc-sBotLoc" xlink:href="#banh-bot-loc-sBotLoc" x="98" y="108" width="62" height="35" transform="rotate(4 129 125)"/>
+<use href="#banh-bot-loc-sBotLoc" xlink:href="#banh-bot-loc-sBotLoc" x="74" y="128" width="62" height="35"/>
+<use href="#banh-bot-loc-sDip" xlink:href="#banh-bot-loc-sDip" x="6" y="138" width="50" height="42" style="color:#E58A4A"/>
+<use href="#banh-bot-loc-sChili" xlink:href="#banh-bot-loc-sChili" x="24" y="155" width="8" height="5.5"/>
+</symbol>
+<radialGradient id="banh-bot-loc-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="banh-bot-loc-gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7DBA55"/><stop offset="1" stop-color="#2E6A2B"/></linearGradient>
+<symbol id="banh-bot-loc-sBotLoc" viewBox="0 0 60 34"><path d="M4 14 C4 6 10 3 18 3 H44 C52 3 56 7 56 14 V20 C56 28 50 31 42 31 H16 C8 31 4 27 4 20Z" fill="#E7DEC6" stroke="#CFC3A2" stroke-width=".8"/><use href="#banh-bot-loc-sShrimp" xlink:href="#banh-bot-loc-sShrimp" x="12" y="5" width="30" height="22" opacity=".85"/><ellipse cx="45" cy="19" rx="4" ry="3" fill="#8E5A3C" opacity=".8"/><path d="M4 14 C4 6 10 3 18 3 H44 C52 3 56 7 56 14 V20 C56 28 50 31 42 31 H16 C8 31 4 27 4 20Z" fill="#F7F2E4" opacity=".4"/><path d="M9 8 C17 5 40 5 51 8" stroke="#FFFFFF" stroke-width="2" fill="none" opacity=".9" stroke-linecap="round"/><g fill="#5FA83A"><circle cx="12" cy="14" r="1"/><circle cx="36" cy="10" r="1"/><circle cx="48" cy="12" r=".9"/><circle cx="22" cy="26" r=".9"/></g><ellipse cx="30" cy="12" rx="14" ry="2.5" fill="#F7E6A6" opacity=".35"/></symbol>
+<symbol id="banh-bot-loc-sShrimp" viewBox="0 0 40 30">
+<path d="M34 6 C22 0 6 4 4 16 C3 24 10 29 17 27 C13 24 12 19 16 16 C20 13 28 14 34 6Z" fill="#F07A4A" stroke="#C24A22" stroke-width="1"/>
+<path d="M30 9 C24 6 14 7 10 14 C8 18 9 22 12 25" fill="none" stroke="#FFC9A6" stroke-width="2" opacity=".8"/>
+<path d="M27 6 l-3 7 M21 5 l-1 8 M14 7 l2 8 M9 12 l5 5 M6 18 l7 2" stroke="#C24A22" stroke-width=".8"/>
+<path d="M17 27 l-5 2 l1 -4z" fill="#E0582E"/>
+</symbol>
+<symbol id="banh-bot-loc-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#banh-bot-loc-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#banh-bot-loc-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="banh-bot-loc-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<symbol id="banh-bot-loc-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<path id="banh-bot-loc-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="banh-bot-loc-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#5B2C6F"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#F4E6CB" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#F4E6CB"/>
+<use href="#banh-bot-loc-d-botloc" xlink:href="#banh-bot-loc-d-botloc" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#banh-bot-loc-arcT" xlink:href="#banh-bot-loc-arcT" startOffset="50%" text-anchor="middle">BÁNH BỘT LỌC</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#banh-bot-loc-arcB" xlink:href="#banh-bot-loc-arcB" startOffset="50%" text-anchor="middle">HUẾ</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>

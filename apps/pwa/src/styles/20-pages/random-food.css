@@ -1,0 +1,103 @@
+/* ============================================================
+   20-pages/random-food.css — Vietnamese Dish Artwork & Origin Badges
+   For Random Box ("Ăn gì hôm nay?") & Recent Draws History (<= 400 lines)
+   ============================================================ */
+
+@layer legacy, tokens, base, components, utilities;
+
+@layer components {
+  .p-random-dish-hero {
+    --vn-dish-tint: var(--accent-100);
+    position: relative;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.82), transparent 58%),
+      color-mix(in srgb, var(--vn-dish-tint) 68%, var(--surface-paper));
+    border: 2px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow-sm), var(--elev-2);
+    display: grid;
+    place-items: center;
+    margin: 2px auto 0;
+    flex-shrink: 0;
+  }
+
+  [data-theme='dark'] .p-random-dish-hero {
+    background:
+      radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.14), transparent 60%),
+      color-mix(in srgb, var(--vn-dish-tint) 26%, var(--surface-elevated));
+  }
+
+  .p-random-dish-hero .c-vn-dish-art {
+    filter: drop-shadow(0 6px 10px rgba(28, 18, 26, 0.14));
+  }
+
+  .p-random-dish-origin {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 28px;
+    padding: 4px 12px 4px 9px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink-stroke-color);
+    background-color: var(--surface-elevated);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    box-shadow: 1.5px 1.5px 0 var(--ink-stroke-color);
+  }
+
+  .p-random-dish-origin svg {
+    flex-shrink: 0;
+  }
+
+  .p-random-food-fallback {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.72), transparent 56%),
+      var(--accent-100);
+    border: 2px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow-sm);
+    color: var(--accent-700);
+    display: grid;
+    place-items: center;
+    margin: 2px auto 0;
+    flex-shrink: 0;
+  }
+
+  [data-theme='dark'] .p-random-food-fallback {
+    background:
+      radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.12), transparent 56%),
+      color-mix(in srgb, var(--accent-500) 24%, var(--surface-elevated));
+    color: var(--accent-300);
+  }
+
+  .p-random-food-fallback svg {
+    width: 36px;
+    height: 36px;
+    display: block;
+  }
+
+  .p-random-history-dish {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    flex: 0 0 32px;
+    border-radius: 50%;
+    background-color: color-mix(in srgb, var(--vn-dish-tint, var(--accent-100)) 55%, var(--surface-elevated));
+    border: 1.5px solid var(--border-strong);
+    display: inline-grid;
+    place-items: center;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+
+  [data-theme='dark'] .p-random-history-dish {
+    background-color: color-mix(in srgb, var(--vn-dish-tint, var(--accent-100)) 24%, var(--surface-elevated));
+  }
+}

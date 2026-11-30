@@ -15,7 +15,9 @@
     "db:migrate:mongo": "node apps/api/scripts/migrate-mongo-to-d1.mjs",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "vnlogos:sync": "node scripts/vnlogos-sync.mjs",
+    "vnlogos:check": "node scripts/vnlogos-check.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -26,7 +28,9 @@
     "eslint": "^10.7.0",
     "globals": "^17.7.0",
     "jsdom": "^29.1.1",
+    "sharp": "^0.35.6",
     "typescript-eslint": "^8.64.0",
-    "vitest": "^4.1.10"
+    "vitest": "^4.1.10",
+    "vnlogos": "0.2.0"
   }
 }

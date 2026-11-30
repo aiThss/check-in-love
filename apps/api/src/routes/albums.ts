@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { execute, findPartnerUser, queryAll, queryOne } from '../db/d1';
 import { toCheckinDto, type CheckinRow } from '../db/types';
 import { authenticate } from '../middleware/auth';
+import { hydrateCheckinDtosWithVenues } from '../services/checkin-venues';
 import { emitRealtimeEvent } from '../services/realtime';
 import type { HonoAppEnv } from '../types/hono';
 import { AppError } from '../utils/errors';
@@ -430,9 +431,14 @@ albumRoutes.get('/albums/:id', authenticate, async (c) => {
     [row.id, auth.coupleId],
   );
 
+  const checkins = await hydrateCheckinDtosWithVenues(
+    c.env.DB,
+    checkinRows.map((checkinRow) => toCheckinDto(checkinRow)),
+  );
+
   return c.json({
     album,
-    checkins: checkinRows.map(toCheckinDto),
+    checkins,
   });
 });
 

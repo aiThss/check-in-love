@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Nem lụi · Huế">
+<title>Nem lụi · Huế</title>
+<defs>
+<symbol id="nem-lui-d-nemlui" viewBox="0 0 200 200">
+<ellipse cx="100" cy="164" rx="92" ry="14" fill="url(#nem-lui-gShadow)"/>
+<path d="M8 130 C30 102 160 94 194 120 C176 160 40 168 8 130Z" fill="url(#nem-lui-gLeaf)"/>
+<path d="M10 130 C70 118 130 114 192 120" stroke="#B5DB92" stroke-width="1.8" fill="none"/>
+<ellipse cx="62" cy="94" rx="46" ry="16" fill="#F1E8D2" stroke="#D6C9A6" stroke-width=".8"/>
+<g stroke="#DCCFAE" stroke-width=".5" opacity=".9"><path d="M22 94 H102 M30 86 H94 M30 102 H94 M40 80 L72 108 M56 78 L88 106 M72 79 L96 99 M36 106 L58 80 M52 108 L80 79"/></g>
+<use href="#nem-lui-sLettuce" xlink:href="#nem-lui-sLettuce" x="112" y="68" width="70" height="50"/>
+<use href="#nem-lui-sLeaf" xlink:href="#nem-lui-sLeaf" x="140" y="74" width="30" height="16" style="color:#3F8A35"/>
+<use href="#nem-lui-sLui" xlink:href="#nem-lui-sLui" x="24" y="96" width="150" height="30" transform="rotate(-26 99 111)"/>
+<use href="#nem-lui-sLui" xlink:href="#nem-lui-sLui" x="24" y="112" width="150" height="30" transform="rotate(-26 99 127)"/>
+<use href="#nem-lui-sLui" xlink:href="#nem-lui-sLui" x="24" y="128" width="150" height="30" transform="rotate(-26 99 143)"/>
+<g stroke="#4F8A2E" stroke-width="1.4"><ellipse cx="26" cy="140" rx="8" ry="4.6" fill="#E0EEC4"/><ellipse cx="34" cy="148" rx="8" ry="4.6" fill="#E0EEC4"/></g>
+<use href="#nem-lui-sDip" xlink:href="#nem-lui-sDip" x="138" y="136" width="58" height="48" style="color:#9C6638"/>
+<g fill="#E6C08A"><circle cx="160" cy="154" r="1.4"/><circle cx="167" cy="156" r="1.2"/><circle cx="172" cy="153" r="1.3"/><circle cx="164" cy="151" r="1"/></g>
+<g fill="#FFFFFF"><circle cx="156" cy="155" r=".7"/><circle cx="176" cy="156" r=".7"/></g>
+<path d="M158 157 c4 -2 8 0 12 -1" stroke="#D9341F" stroke-width="1.2" fill="none"/>
+</symbol>
+<radialGradient id="nem-lui-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="nem-lui-gLeaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7DBA55"/><stop offset="1" stop-color="#2E6A2B"/></linearGradient>
+<symbol id="nem-lui-sLettuce" viewBox="0 0 80 60">
+<path d="M6 44 C2 30 12 18 22 20 C24 8 40 4 48 12 C58 6 72 12 70 24 C80 28 78 44 68 48 C60 58 22 58 6 44Z" fill="#9FD46A" stroke="#5E9E36" stroke-width="1.2"/>
+<path d="M14 44 C20 34 32 30 40 30 C50 30 60 34 66 42" fill="none" stroke="#C9EC9E" stroke-width="2"/>
+<path d="M40 52 C40 40 40 28 42 14 M40 36 l-12 -10 M40 30 l14 -10 M40 42 l-18 -4 M41 40 l18 -6" fill="none" stroke="#E6F7CF" stroke-width="1.4" stroke-linecap="round"/>
+</symbol>
+<symbol id="nem-lui-sLeaf" viewBox="0 0 40 24">
+<path d="M2 12 C10 1 28 0 38 12 C28 24 10 23 2 12Z" fill="currentColor"/>
+<path d="M2 12 H36 M12 12 l4 -5 M12 12 l4 5 M20 12 l4 -6 M20 12 l4 6 M28 12 l3 -4 M28 12 l3 4" stroke="#000000" stroke-opacity=".22" stroke-width=".8" fill="none"/>
+<path d="M6 10 C14 4 26 4 34 10" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="1.2" fill="none"/>
+</symbol>
+<symbol id="nem-lui-sLui" viewBox="0 0 150 30"><path d="M4 15 H146" stroke="#A9B972" stroke-width="8" stroke-linecap="round"/><path d="M4 15 H146" stroke="#E4EDC2" stroke-width="5.6" stroke-linecap="round"/><path d="M118 15 L146 13" stroke="#6E9A3C" stroke-width="5" stroke-linecap="round"/><path d="M14 12 v6 M24 12 v6" stroke="#BCC985" stroke-width=".9"/><rect x="34" y="5" width="74" height="20" rx="10" fill="url(#nem-lui-gGrill)" stroke="#5E2A0E" stroke-width=".8"/><path d="M46 6 l-3 18 M60 6 l-3 18 M74 6 l-3 18 M88 6 l-3 18 M100 7 l-3 16" stroke="#3A1606" stroke-width="2" opacity=".5"/><path d="M42 9 H100" stroke="#F6C98C" stroke-width="2" stroke-linecap="round" opacity=".6"/><g fill="#E9A86A" opacity=".7"><circle cx="52" cy="17" r="1"/><circle cx="68" cy="13" r="1"/><circle cx="82" cy="18" r="1"/></g></symbol>
+<linearGradient id="nem-lui-gGrill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DC9448"/><stop offset=".55" stop-color="#A65A23"/><stop offset="1" stop-color="#6A3112"/></linearGradient>
+<symbol id="nem-lui-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#nem-lui-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#nem-lui-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="nem-lui-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<path id="nem-lui-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="nem-lui-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#5B2C6F"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#F4E6CB" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#F4E6CB"/>
+<use href="#nem-lui-d-nemlui" xlink:href="#nem-lui-d-nemlui" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#nem-lui-arcT" xlink:href="#nem-lui-arcT" startOffset="50%" text-anchor="middle">NEM LỤI</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#nem-lui-arcB" xlink:href="#nem-lui-arcB" startOffset="50%" text-anchor="middle">HUẾ</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>

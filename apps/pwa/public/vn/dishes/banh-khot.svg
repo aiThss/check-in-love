@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bánh khọt">
+<title>Bánh khọt</title>
+<defs>
+<symbol id="banh-khot-sLettuce" viewBox="0 0 80 60">
+<path d="M6 44 C2 30 12 18 22 20 C24 8 40 4 48 12 C58 6 72 12 70 24 C80 28 78 44 68 48 C60 58 22 58 6 44Z" fill="#9FD46A" stroke="#5E9E36" stroke-width="1.2"/>
+<path d="M14 44 C20 34 32 30 40 30 C50 30 60 34 66 42" fill="none" stroke="#C9EC9E" stroke-width="2"/>
+<path d="M40 52 C40 40 40 28 42 14 M40 36 l-12 -10 M40 30 l14 -10 M40 42 l-18 -4 M41 40 l18 -6" fill="none" stroke="#E6F7CF" stroke-width="1.4" stroke-linecap="round"/>
+</symbol>
+<symbol id="banh-khot-sCai" viewBox="0 0 70 56"><path d="M4 50 C2 28 18 6 40 4 C58 4 70 18 66 34 C62 50 40 56 4 50Z" fill="#5E9E3A" stroke="#3F7A26" stroke-width="1"/><path d="M6 48 C20 36 36 24 58 14" stroke="#B9DC8E" stroke-width="2" fill="none"/><path d="M20 38 l-4 -14 M30 30 l-2 -16 M42 22 l2 -12 M24 36 l14 6 M36 28 l16 6 M48 20 l12 4" stroke="#87BF5E" stroke-width=".9" fill="none"/></symbol>
+<symbol id="banh-khot-sPlate" viewBox="0 0 200 200">
+<ellipse cx="100" cy="142" rx="94" ry="16" fill="url(#banh-khot-gShadow)"/>
+<ellipse cx="100" cy="127" rx="92" ry="35" fill="#C9D0DB"/>
+<ellipse cx="100" cy="122" rx="92" ry="35" fill="url(#banh-khot-gPlate)" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="122" rx="86" ry="31.5" fill="none" stroke="#2A4C9C" stroke-width="1.6"/>
+<ellipse cx="100" cy="124" rx="68" ry="23" fill="#EEF1F5" stroke="#DCE1E9"/>
+</symbol>
+<radialGradient id="banh-khot-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="banh-khot-gPlate" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E1E6EE"/></linearGradient>
+<symbol id="banh-khot-sKhot" viewBox="0 0 40 28"><ellipse cx="20" cy="18" rx="18" ry="8.6" fill="#B06414"/><ellipse cx="20" cy="15" rx="17" ry="8" fill="url(#banh-khot-gGold)"/><path d="M4 15 C6 21 34 21 36 15" stroke="#8E4E10" stroke-width="1" fill="none" stroke-dasharray="1.5 2"/><ellipse cx="20" cy="13.4" rx="13" ry="5.6" fill="#F8DB7E"/><ellipse cx="20" cy="13" rx="10" ry="4" fill="#FBE6A0"/><use href="#banh-khot-sShrimp" xlink:href="#banh-khot-sShrimp" x="9" y="2" width="22" height="16"/><g fill="#5FA83A"><circle cx="10" cy="13" r="1"/><circle cx="31" cy="14" r="1"/><circle cx="26" cy="17" r=".9"/></g><g fill="#E8733F"><circle cx="14" cy="16" r=".9"/><circle cx="24" cy="16.5" r=".9"/></g></symbol>
+<linearGradient id="banh-khot-gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F9D87E"/><stop offset=".6" stop-color="#E3A43A"/><stop offset="1" stop-color="#B26A1C"/></linearGradient>
+<symbol id="banh-khot-sShrimp" viewBox="0 0 40 30">
+<path d="M34 6 C22 0 6 4 4 16 C3 24 10 29 17 27 C13 24 12 19 16 16 C20 13 28 14 34 6Z" fill="#F07A4A" stroke="#C24A22" stroke-width="1"/>
+<path d="M30 9 C24 6 14 7 10 14 C8 18 9 22 12 25" fill="none" stroke="#FFC9A6" stroke-width="2" opacity=".8"/>
+<path d="M27 6 l-3 7 M21 5 l-1 8 M14 7 l2 8 M9 12 l5 5 M6 18 l7 2" stroke="#C24A22" stroke-width=".8"/>
+<path d="M17 27 l-5 2 l1 -4z" fill="#E0582E"/>
+</symbol>
+<symbol id="banh-khot-sDip" viewBox="0 0 60 50"><ellipse cx="30" cy="45" rx="24" ry="4" fill="url(#banh-khot-gShadow)"/><path d="M4 20 C6 38 18 44 30 44 C42 44 54 38 56 20Z" fill="url(#banh-khot-gBowl)" stroke="#C3CAD6" stroke-width=".8"/><path d="M8 30 C18 40 42 40 52 30" stroke="#2A4C9C" stroke-width="1.3" fill="none"/><ellipse cx="30" cy="20" rx="26" ry="8" fill="#FFFFFF" stroke="#C3CAD6" stroke-width=".8"/><ellipse cx="30" cy="20.5" rx="22.5" ry="6.2" fill="currentColor"/><ellipse cx="24" cy="18.5" rx="7" ry="1.6" fill="#FFFFFF" opacity=".35"/></symbol>
+<linearGradient id="banh-khot-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+</defs>
+<use href="#banh-khot-sLettuce" xlink:href="#banh-khot-sLettuce" x="8" y="42" width="92" height="66"/>
+<use href="#banh-khot-sCai" xlink:href="#banh-khot-sCai" x="110" y="40" width="82" height="66"/>
+<use href="#banh-khot-sPlate" xlink:href="#banh-khot-sPlate" width="200" height="200"/>
+<use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="42" y="94" width="40" height="28"/><use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="80" y="92" width="40" height="28"/><use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="118" y="94" width="40" height="28"/>
+<use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="26" y="114" width="40" height="28"/><use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="64" y="116" width="40" height="28"/><use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="102" y="116" width="40" height="28"/><use href="#banh-khot-sKhot" xlink:href="#banh-khot-sKhot" x="140" y="113" width="40" height="28"/>
+<use href="#banh-khot-sDip" xlink:href="#banh-khot-sDip" x="6" y="144" width="52" height="44" style="color:#E7AA5A"/>
+<g fill="#F08A3A"><ellipse cx="26" cy="161" rx="2.6" ry="1.5"/><ellipse cx="36" cy="163" rx="2.4" ry="1.4"/></g>
+</svg>

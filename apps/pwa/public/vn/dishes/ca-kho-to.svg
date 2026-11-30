@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Cá kho tộ">
+<title>Cá kho tộ</title>
+<defs>
+<symbol id="ca-kho-to-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<radialGradient id="ca-kho-to-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="ca-kho-to-gClay" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7A361A"/><stop offset=".38" stop-color="#C46E3C"/><stop offset="1" stop-color="#6E2F15"/></linearGradient>
+<radialGradient id="ca-kho-to-gCaramel" cx=".42" cy=".35" r=".72"><stop offset="0" stop-color="#8E4A1E"/><stop offset="1" stop-color="#2E1408"/></radialGradient>
+<symbol id="ca-kho-to-sCa" viewBox="0 0 40 22"><path d="M2 12 c4 -10 24 -12 32 -4 c4 6 -2 12 -14 13 c-10 1 -20 -2 -18 -9z" fill="#5A2C12" stroke="#2A1208" stroke-width=".8"/><path d="M6 12 c4 -6 18 -8 24 -3 c2 4 -2 8 -11 8 c-8 0 -14 -1 -13 -5z" fill="#8E4E24"/><ellipse cx="18" cy="11" rx="2" ry="1.4" fill="#EBDCC2"/><path d="M8 8 c6 -3 14 -3 20 0" stroke="#FFFFFF" stroke-width="1.4" opacity=".45" fill="none"/></symbol>
+<symbol id="ca-kho-to-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<symbol id="ca-kho-to-sScallion" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#7DBB3F" stroke="#3E7A22" stroke-width="1.2"/><circle cx="10" cy="10" r="3.6" fill="#DDF0C2"/></symbol>
+</defs>
+<use href="#ca-kho-to-sSteam" xlink:href="#ca-kho-to-sSteam" x="70" y="0" width="56" height="56"/>
+<ellipse cx="100" cy="172" rx="80" ry="11" fill="url(#ca-kho-to-gShadow)"/>
+<path d="M24 96 C26 134 52 162 100 164 C148 162 174 134 176 96Z" fill="url(#ca-kho-to-gClay)" stroke="#5E2810"/>
+<path d="M34 120 C60 140 140 140 166 120" stroke="#D88A58" stroke-width="1" fill="none" opacity=".5"/>
+<path d="M30 104 C36 128 56 146 84 154" stroke="#E9A06A" stroke-width="3" stroke-linecap="round" fill="none" opacity=".45"/>
+<ellipse cx="100" cy="96" rx="76" ry="24" fill="#9A4A24" stroke="#5E2810"/>
+<ellipse cx="100" cy="96" rx="70" ry="21" fill="#7A3418"/>
+<ellipse cx="100" cy="98" rx="64" ry="18" fill="url(#ca-kho-to-gCaramel)"/>
+<use href="#ca-kho-to-sCa" xlink:href="#ca-kho-to-sCa" x="48" y="80" width="40" height="22"/><use href="#ca-kho-to-sCa" xlink:href="#ca-kho-to-sCa" x="92" y="74" width="40" height="22"/><use href="#ca-kho-to-sCa" xlink:href="#ca-kho-to-sCa" x="74" y="94" width="40" height="22"/><use href="#ca-kho-to-sCa" xlink:href="#ca-kho-to-sCa" x="118" y="90" width="36" height="20"/>
+<path d="M128 82 c8 -2 18 2 22 8 c-8 0 -16 -2 -22 -8z" fill="#D3261C"/><path d="M128 82 l-4 -3" stroke="#3E7A22" stroke-width="2" stroke-linecap="round"/><path d="M132 83 c5 0 10 2 13 4" stroke="#F58A6A" stroke-width="1" fill="none"/>
+<use href="#ca-kho-to-sChili" xlink:href="#ca-kho-to-sChili" x="60" y="100" width="9" height="6.5"/>
+<g fill="#1A1210"><circle cx="70" cy="92" r=".9"/><circle cx="96" cy="88" r=".9"/><circle cx="114" cy="104" r=".9"/><circle cx="140" cy="102" r=".9"/><circle cx="86" cy="106" r=".9"/><circle cx="56" cy="96" r=".9"/></g>
+<g stroke="#6DB43C" stroke-width="2.4" stroke-linecap="round"><path d="M62 106 l12 -2"/><path d="M112 108 l14 -2"/></g>
+<use href="#ca-kho-to-sScallion" xlink:href="#ca-kho-to-sScallion" x="100" y="100" width="10" height="7"/><use href="#ca-kho-to-sScallion" xlink:href="#ca-kho-to-sScallion" x="146" y="94" width="9" height="6"/>
+<g fill="#FFFFFF" opacity=".35"><ellipse cx="80" cy="106" rx="8" ry="1.4"/><ellipse cx="130" cy="104" rx="6" ry="1.2"/></g>
+<g fill="#E9A44A" opacity=".55"><ellipse cx="54" cy="102" rx="3" ry="1"/><ellipse cx="148" cy="100" rx="3.4" ry="1.1"/></g>
+</svg>

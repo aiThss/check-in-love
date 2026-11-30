@@ -7,6 +7,13 @@ export interface RandomCategoryMeta {
   description: string;
 }
 
+export interface RandomPromptItem {
+  prompt: string;
+  detail?: string;
+  dishId?: string;
+  dishPlace?: string;
+}
+
 export const RANDOM_CATEGORIES: RandomCategoryMeta[] = [
   {
     category: 'questions',
@@ -40,7 +47,7 @@ export const RANDOM_CATEGORIES: RandomCategoryMeta[] = [
   },
 ];
 
-export const RANDOM_PROMPTS: Record<RandomCategory, Array<{ prompt: string; detail?: string }>> = {
+export const RANDOM_PROMPTS: Record<RandomCategory, RandomPromptItem[]> = {
   questions: [
     { prompt: 'Kỷ niệm đáng nhớ nhất của bạn với người ấy là gì?', detail: 'Hãy kể chi tiết nhé!' },
     { prompt: 'Nếu được đi du lịch cùng nhau, bạn muốn đến đâu?', detail: 'Chia sẻ lý do tại sao bạn chọn nơi đó' },
@@ -98,15 +105,228 @@ export const RANDOM_PROMPTS: Record<RandomCategory, Array<{ prompt: string; deta
     { prompt: 'Bạn đã tự thưởng cho mình điều gì hôm nay?', detail: 'Vì đã cố gắng hết sức' },
   ],
   food: [
-    { prompt: 'Thử nấu món bánh xèo tối nay nhé!', detail: 'Công thức: bột gạo, tôm, thịt, giá đỗ, hành lá. Ăn kèm rau sống và nước chấm' },
-    { prompt: 'Hôm nay ăn phở đi!', detail: 'Phở bò hay phở gà? Thêm hành gừng, tương hoisin và tương ớt' },
+    // 36 món Việt từ vnlogos (kèm dishId + dishPlace, lời gợi ý tự nhiên cho hai đứa)
+    {
+      dishId: 'pho-bo',
+      dishPlace: 'Hà Nội',
+      prompt: 'Đi làm hai bát phở bò nóng hổi không?',
+      detail: 'Nước phở thơm mùi quế hồi, gọi bát tái chín thêm quẩy giòn ngồi xì xụp cạnh nhau là ấm bụng liền.',
+    },
+    {
+      dishId: 'bun-cha',
+      dishPlace: 'Hà Nội',
+      prompt: 'Trưa nay rủ nhau đi ăn bún chả Hà Nội nhé!',
+      detail: 'Chả nướng than thơm lừng chấm ngập bát mắm đu đủ chua ngọt, thêm đĩa nem cua bể chia đôi nữa là hết sẩy.',
+    },
+    {
+      dishId: 'bun-thang',
+      dishPlace: 'Hà Nội',
+      prompt: 'Đổi gió bằng bát bún thang thanh nhẹ nha',
+      detail: 'Nước dùng gà trong veo, trứng thái chỉ vàng ươm với giò lụa, gà xé tinh tế cho ngày hai đứa ngán đồ dầu mỡ.',
+    },
+    {
+      dishId: 'cha-ca-la-vong',
+      dishPlace: 'Phố Chả Cá, Hà Nội',
+      prompt: 'Tối nay đi ăn chả cá Lã Vọng xèo xèo đi!',
+      detail: 'Chảo cá lăng vàng ươm đảo ngập thì là với hành hoa, thêm bún rối và lạc rang vừa ăn vừa trò chuyện cực hợp.',
+    },
+    {
+      dishId: 'banh-cuon',
+      dishPlace: 'Thanh Trì, Hà Nội',
+      prompt: 'Sáng thảnh thơi đi ăn bánh cuốn nóng cùng nhau',
+      detail: 'Lớp bánh mềm mướt rắc hành phi giòn rụm, gắp miếng chả quế chấm nước mắm ấm dịu nhẹ đầu ngày.',
+    },
+    {
+      dishId: 'bun-dau-mam-tom',
+      dishPlace: 'Hà Nội',
+      prompt: 'Gọi một mẹt bún đậu mắm tôm đầy ắp cho hai đứa!',
+      detail: 'Đậu mơ rán giòn nóng bỏng tay, chả cốm dẻo thơm, vắt quất đánh bông bát mắm tôm ăn chung mới đúng bài.',
+    },
+    {
+      dishId: 'banh-chung',
+      dishPlace: 'Đồng bằng Bắc Bộ',
+      prompt: 'Làm đĩa bánh chưng rán giòn cạnh cho ngày se lạnh',
+      detail: 'Vỏ nếp rán vàng giòn rụm mà bên trong đỗ xanh thịt tiêu vẫn dẻo mềm, ăn kèm dưa hành chua dịu cực cuốn.',
+    },
+    {
+      dishId: 'nem-ran',
+      dishPlace: 'Hà Nội',
+      prompt: 'Vào bếp cuốn nem rán giòn rụm cùng nhau tối nay!',
+      detail: 'Một đứa trộn nhân mộc nhĩ miến dong, một đứa khéo tay cuốn rồi rán vàng ươm chấm mắm chua ngọt.',
+    },
+    {
+      dishId: 'xoi-xeo',
+      dishPlace: 'Hà Nội',
+      prompt: 'Gói xôi xéo hành phi béo bùi cho bữa sáng gọn nhẹ',
+      detail: 'Nếp cái dẻo vàng ươm phủ đậu xanh nắm tơi mịn và thật nhiều hành phi mỡ gà thơm nức mũi.',
+    },
+    {
+      dishId: 'ca-phe-trung',
+      dishPlace: 'Phố cổ Hà Nội',
+      prompt: 'Tìm một góc quán nhỏ nhâm nhi tách cà phê trứng nhé',
+      detail: 'Lớp kem trứng bông mịn béo ngậy quyện vị cà phê đắng nhẹ bên dưới, ngồi sát nhau nghe nhạc thì hết ý.',
+    },
+    {
+      dishId: 'banh-da-cua',
+      dishPlace: 'Hải Phòng',
+      prompt: 'Thèm một bát bánh đa cua Hải Phòng đầy ụ topping!',
+      detail: 'Sợi bánh đa đỏ dai mềm, gạch cua béo thơm cùng chả lá lốt và bề bề, thêm chút chí chương cay nồng đúng vị đất Cảng.',
+    },
+    {
+      dishId: 'cha-muc',
+      dishPlace: 'Hạ Long, Quảng Ninh',
+      prompt: 'Ăn xôi trắng chả mực giã tay Hạ Long giòn sần sật nha',
+      detail: 'Miếng chả mực vàng ruộm thơm mùi biển, cắn sần sật chấm tương ớt ăn kèm xôi nếp nóng dẻo cực đưa miệng.',
+    },
+    {
+      dishId: 'bun-bo-hue',
+      dishPlace: 'Huế',
+      prompt: 'Đi xì xụp tô bún bò Huế đậm đà cay thơm thôi!',
+      detail: 'Nước lèo dậy mùi sả ruốc, bắp bò mềm với viên chả cua ngọt lịm, vắt miếng chanh thêm rau chuối bào là tỉnh cả người.',
+    },
+    {
+      dishId: 'mi-quang',
+      dishPlace: 'Quảng Nam',
+      prompt: 'Đổi vị bữa nay với tô mì Quảng tôm thịt trứng cút',
+      detail: 'Sợi mì dẻo chan xăm xắp nước nhân đậm vị, bẻ miếng bánh tráng mè nướng giòn tan ăn kèm rau sống tươi rói.',
+    },
+    {
+      dishId: 'cao-lau',
+      dishPlace: 'Hội An',
+      prompt: 'Thưởng thức tô cao lầu Hội An chuẩn vị phố cổ',
+      detail: 'Sợi mì vàng dai đặc trưng trộn thịt xá xíu thơm mềm, tóp mỡ giòn rụm và rau trà quế thơm mát.',
+    },
+    {
+      dishId: 'banh-beo',
+      dishPlace: 'Huế',
+      prompt: 'Gọi khay bánh bèo chén Huế ngồi cạo từng chén nhỏ xinh',
+      detail: 'Bánh bột gạo mềm mịn rắc tôm chấy đỏ cam, tóp mỡ hành lá rồi chan nước mắm ngọt dịu, thi xem ai ăn nhiều chén hơn!',
+    },
+    {
+      dishId: 'banh-bot-loc',
+      dishPlace: 'Huế',
+      prompt: 'Nhâm nhi đĩa bánh bột lọc Huế dai trong veo nóng hổi',
+      detail: 'Lớp vỏ lọc dẻo dai ôm trọn con tôm rim thịt ba chỉ đậm vị, chấm nước mắm ớt xanh cay xuýt xoa.',
+    },
+    {
+      dishId: 'com-hen',
+      dishPlace: 'Cồn Hến, Huế',
+      prompt: 'Thử món cơm hến xứ Huế dân dã mà gây thương nhớ',
+      detail: 'Cơm nguội trộn hến xào thơm ngọt, dọc mùng, đậu phộng rang giòn và chút mắm ruốc dậy mùi ăn một lần là ghiền.',
+    },
+    {
+      dishId: 'nem-lui',
+      dishPlace: 'Huế',
+      prompt: 'Đi cuốn nem lụi nướng sả chấm sốt đậu phộng béo bùi!',
+      detail: 'Nem nướng thơm lừng trên sả cây, cuốn bánh tráng cùng chuối chát, khế chua, dưa leo rồi chấm nước lèo sánh mịn.',
+    },
+    {
+      dishId: 'banh-mi-hoi-an',
+      dishPlace: 'Hội An',
+      prompt: 'Mỗi đứa một ổ bánh mì Hội An vỏ giòn nhân ngập tràn',
+      detail: 'Ổ bánh nóng giòn rụm kẹp pate béo thơm, thịt xíu, chả lụa, rau răm và sốt chan đậm đà cắn một miếng là mê.',
+    },
+    {
+      dishId: 'banh-can',
+      dishPlace: 'Phan Rang, Ninh Thuận',
+      prompt: 'Ngồi cạnh lò đất chờ mẻ bánh căn nướng nóng giòn nhé',
+      detail: 'Bánh căn trứng tôm mực vừa cạy khỏi khuôn còn bốc khói, thả ngập vào chén nước mắm xoài băm xíu mại ấm bụng.',
+    },
+    {
+      dishId: 'bun-cha-ca',
+      dishPlace: 'Đà Nẵng',
+      prompt: 'Làm tô bún chả cá Đà Nẵng ngọt thanh dịu bụng nào',
+      detail: 'Nước dùng ninh cá với bí đỏ, măng tươi chua dịu, chả cá thu dai ngọt ăn sáng hay ăn tối đều nhẹ nhàng.',
+    },
+    {
+      dishId: 'com-ga',
+      dishPlace: 'Hội An · Tam Kỳ',
+      prompt: 'Hôm nay hẹn nhau đĩa cơm gà xé vàng ươm nhé!',
+      detail: 'Hạt cơm nấu nước luộc gà dẻo thơm, gà ta xé bóp hành tây rau răm chua nhẹ kèm chén súp nóng ấm.',
+    },
+    {
+      dishId: 'banh-trang-cuon-thit-heo',
+      dishPlace: 'Đà Nẵng',
+      prompt: 'Cuốn bánh tráng thịt heo hai đầu da chấm mắm nêm thôi!',
+      detail: 'Thịt luộc thái lát mỏng cuốn đẫm mười mấy loại rau rừng tươi mát, chấm chén mắm nêm dứa ớt thơm nồng.',
+    },
+    {
+      dishId: 'com-tam',
+      dishPlace: 'Sài Gòn',
+      prompt: 'Ghé quán cơm tấm sườn bì chả trứng ốp la chuẩn Sài Gòn!',
+      detail: 'Miếng sườn nướng mật ong cháy cạnh thơm phức, xắn lòng đào trứng ốp la quyện mỡ hành và nước mắm kẹo ngọt dịu.',
+    },
+    {
+      dishId: 'banh-xeo',
+      dishPlace: 'Miền Tây',
+      prompt: 'Rủ nhau đi ăn bánh xèo miền Tây vành giòn rụm nha!',
+      detail: 'Chiếc bánh vàng ươm to bằng cái mẹt ngập tôm thịt giá đỗ, gói gọn trong lá cải xanh chấm nước mắm chua ngọt.',
+    },
+    {
+      dishId: 'goi-cuon',
+      dishPlace: 'Sài Gòn',
+      prompt: 'Nhẹ bụng với đĩa gỏi cuốn tôm thịt chấm tương đen đậu phộng',
+      detail: 'Cuốn bánh tráng căng tròn lộ hàng tôm đỏ au, bún tươi và hẹ xanh, vừa thanh mát vừa dễ làm cùng nhau ở nhà.',
+    },
+    {
+      dishId: 'hu-tieu-nam-vang',
+      dishPlace: 'Sài Gòn',
+      prompt: 'Tô hủ tiếu Nam Vang khô hay nước cho bữa nay đây?',
+      detail: 'Sợi hủ tiếu dai trộn sốt đậm đà kèm tôm tươi, thịt băm, trứng cút và chén nước súp ngọt xương rắc tỏi phi thơm.',
+    },
+    {
+      dishId: 'banh-khot',
+      dishPlace: 'Vũng Tàu',
+      prompt: 'Chia nhau đĩa bánh khọt Vũng Tàu giòn tan béo cốt dừa',
+      detail: 'Chiếc bánh nhỏ xinh viền giòn rụm, bên trên là tôm tươi và tôm cháy đỏ cam, cuốn rau sống chấm mắm ngọt cực vui miệng.',
+    },
+    {
+      dishId: 'lau-mam',
+      dishPlace: 'Cần Thơ · miền Tây',
+      prompt: 'Nồi lẩu mắm miền Tây nghi ngút khói cho buổi tối quây quần',
+      detail: 'Nước lẩu đậm đà thơm sả ớt nhúng cá, tôm, mực tươi cùng rổ bông điên điển, bông súng, rau đắng xanh mướt.',
+    },
+    {
+      dishId: 'ca-loc-nuong-trui',
+      dishPlace: 'Đồng bằng sông Cửu Long',
+      prompt: 'Đổi bữa dân dã với món cá lóc nướng trui cuốn bánh tráng',
+      detail: 'Thịt cá nướng thơm khói ngọt chắc, rưới mỡ hành đậu phộng cuốn cùng bún tươi, chuối chát, dưa leo chấm mắm me.',
+    },
+    {
+      dishId: 'ca-kho-to',
+      dishPlace: 'Miền Tây',
+      prompt: 'Bữa cơm nhà ấm cúng với tộ cá kho tiêu kẹo sánh nhé',
+      detail: 'Cá kho màu cánh gián béo ngậy tóp mỡ, cay thơm tiêu xanh hành lá, xới bát cơm trắng nóng ăn chung là vét sạch nồi.',
+    },
+    {
+      dishId: 'banh-canh-cua',
+      dishPlace: 'Sài Gòn',
+      prompt: 'Xế chiều đi ăn tô bánh canh cua nóng sánh ấm bụng nha',
+      detail: 'Sợi bánh canh bột lọc trơn mềm trong nước súp sánh đậm, đầy thịt cua gỡ, chả cua và quẩy giòn thấm sốt.',
+    },
+    {
+      dishId: 'che-ba-mau',
+      dishPlace: 'Sài Gòn',
+      prompt: 'Tráng miệng ngọt ngào bằng hai ly chè ba màu mát lạnh!',
+      detail: 'Đậu đỏ bùi, đậu xanh mịn, sương sa lá dứa thơm mát chan ngập nước cốt dừa béo ngậy giải nhiệt ngày nắng.',
+    },
+    {
+      dishId: 'banh-tet',
+      dishPlace: 'Nam Bộ',
+      prompt: 'Cắt khoanh bánh tét Nam Bộ dẻo thơm ăn kèm củ kiệu nhé',
+      detail: 'Lớp nếp xanh lá dứa ôm nhân đậu xanh thịt mỡ béo bùi, dù ăn trực tiếp hay chiên vàng đều ấm vị gia đình.',
+    },
+    {
+      dishId: 'ca-phe-sua-da',
+      dishPlace: 'Sài Gòn',
+      prompt: 'Hẹn hò giản dị bên hai ly cà phê sữa đá mát lạnh nào',
+      detail: 'Cà phê phin đậm thơm khuấy đều sữa đặc béo ngọt thêm đá mát rượi, ngồi cạnh nhau tám đủ thứ chuyện trên đời.',
+    },
+
+    // Giữ nguyên các món quốc tế / tự làm không thuộc bộ 36 món Việt (không có dishId)
     { prompt: 'Thử làm salad trái cây cùng nhau', detail: 'Dưa hấu, dứa, xoài, dâu tây, thêm chút mật ong và bạc hà' },
-    { prompt: 'Bánh mì Việt Nam cho bữa sáng!', detail: 'Bánh mì giòn với pate, chả, rau thơm và tương ớt' },
-    { prompt: 'Bún bò Huế - đậm đà và cay nồng', detail: 'Nước dùng sả ớt, bún, giò heo, chả cua. Ăn kèm rau thơm' },
     { prompt: 'Lẩu thái cho buổi tối lãng mạn', detail: 'Nước dùng chua cay, hải sản tươi, rau xanh, nấm. Ngồi ăn cùng nhau thật ấm cúng' },
     { prompt: 'Cơm rang dưa bò - nhanh và ngon', detail: 'Cơm nguội, dưa cải, thịt bò, trứng, tỏi phi. Đơn giản nhưng đậm đà' },
-    { prompt: 'Bánh cuốn Hà Nội cho buổi sáng thư giãn', detail: 'Bánh mỏng nhân thịt nấm mộc nhĩ, chấm nước mắm chua ngọt' },
-    { prompt: 'Gỏi cuốn tôm thịt - thanh mát', detail: 'Bánh tráng cuộn tôm, thịt, bún, rau thơm. Chấm tương hoisin đậu phộng' },
     { prompt: 'Bơ sữa dừa - món tráng miệng đặc biệt', detail: 'Bơ chín, đường, sữa đặc, nước cốt dừa. Để tủ lạnh 30 phút rồi thưởng thức' },
     { prompt: 'Đặt pizza chia sẻ cùng nhau tối nay', detail: 'Chọn topping yêu thích của cả hai, ăn kèm nước ngọt và phim hay' },
     { prompt: 'Chè khúc bạch - mát lạnh ngọt ngào', detail: 'Hạnh nhân, nước cốt dừa, trái cây tươi. Hoàn hảo cho ngày nắng' },
@@ -137,3 +357,17 @@ export const RANDOM_PROMPTS: Record<RandomCategory, Array<{ prompt: string; deta
     { prompt: 'Năng lượng hôm nay: 🌺 Nồng ấm và dịu dàng như mùa xuân', detail: 'Hãy là mùa xuân trong cuộc đời nhau' },
   ],
 };
+
+const FOOD_PROMPT_DISH_BY_PROMPT = new Map<string, { dishId: string; dishPlace?: string }>(
+  RANDOM_PROMPTS.food
+    .filter((item): item is RandomPromptItem & { dishId: string } => Boolean(item.dishId))
+    .map((item) => [item.prompt, { dishId: item.dishId, dishPlace: item.dishPlace }]),
+);
+
+export function resolveFoodPromptDishMeta(
+  category: string,
+  prompt: string,
+): { dishId: string; dishPlace?: string } | null {
+  if (category !== 'food') return null;
+  return FOOD_PROMPT_DISH_BY_PROMPT.get(prompt) ?? null;
+}

@@ -1,12 +1,21 @@
 import '../styles/20-pages/secondary.css';
+import '../styles/20-pages/random-food.css';
 import { navigate } from '../router';
-import { getCategories, drawRandom, getHistory } from '../api/random';
+import {
+  getCategories,
+  drawRandom,
+  getHistory,
+  type RandomDrawResult,
+  type RandomHistoryEntry,
+} from '../api/random';
 import { showToast } from '../components/toast';
-import { iconMarkup, type IconName } from '../ui/icons/icons';
+import { getDishById } from '../data/vn-assets';
+import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createBadge, createButton, createIconButton } from '../ui/primitives';
 import { createListGroup, createListRow } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
-import type { RandomCategory, RandomHistoryItem, RandomItem } from '../api/types';
+import { createVnDishArt } from '../ui/vn-icon';
+import type { RandomCategory } from '../api/types';
 
 const CATEGORY_ICONS: Record<string, IconName> = {
   questions: 'help',
@@ -23,6 +32,23 @@ const CATEGORY_LABELS: Record<string, string> = {
   food: 'Món ăn',
   universe: 'Vũ trụ',
 };
+
+function createFoodUtensilsBadge(): HTMLElement {
+  const badge = document.createElement('div');
+  badge.className = 'p-random-food-fallback';
+  badge.dataset.foodFallback = 'utensils';
+  badge.setAttribute('aria-hidden', 'true');
+  badge.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+      <path d="M5 3v6a3 3 0 0 0 3 3v9" />
+      <path d="M8 3v6" />
+      <path d="M11 3v6a3 3 0 0 1-3 3" />
+      <path d="M17.5 3c-1.9 0-3.5 1.8-3.5 4.2 0 1.9 1 3.5 2.5 4V21" />
+      <path d="M16.5 11.2c1.5-.5 2.5-2.1 2.5-4C19 4.8 18.2 3 17.5 3" />
+    </svg>
+  `;
+  return badge;
+}
 
 export function renderRandomPage(): HTMLElement {
   const root = document.createElement('div');
@@ -142,7 +168,7 @@ export function renderRandomPage(): HTMLElement {
     }
   });
 
-  function renderResultCard(res: RandomItem): void {
+  function renderResultCard(res: RandomDrawResult): void {
     resultContainer.hidden = false;
     resultContainer.replaceChildren();
 
@@ -151,6 +177,38 @@ export function renderRandomPage(): HTMLElement {
 
     const catLabel = CATEGORY_LABELS[res.category] || res.category;
     card.appendChild(createBadge(`Chủ đề · ${catLabel}`, 'gold'));
+
+    const dishId = res.dishId?.trim() || res.event?.dishId?.trim() || undefined;
+    const dish = dishId ? getDishById(dishId) : undefined;
+    const dishPlace = (res.dishPlace?.trim() || res.event?.dishPlace?.trim() || dish?.place || '').trim();
+
+    if (dishId && dish) {
+      const hero = document.createElement('div');
+      hero.className = 'p-random-dish-hero';
+      if (dish.background) {
+        hero.style.setProperty('--vn-dish-tint', dish.background);
+      }
+      hero.appendChild(
+        createVnDishArt(dish.id, {
+          size: 108,
+          alt: dish.name,
+          fallbackIcon: 'gift',
+        }),
+      );
+      card.appendChild(hero);
+    } else if (res.category === 'food') {
+      card.appendChild(createFoodUtensilsBadge());
+    }
+
+    if (dishPlace) {
+      const originPill = document.createElement('span');
+      originPill.className = 'p-random-dish-origin';
+      originPill.appendChild(icon('location-pin', { size: 16 }));
+      const originText = document.createElement('span');
+      originText.textContent = `Quê: ${dishPlace}`;
+      originPill.appendChild(originText);
+      card.appendChild(originPill);
+    }
 
     const promptEl = document.createElement('h2');
     promptEl.className = 'p-random-draw-card__prompt';
@@ -202,7 +260,7 @@ export function renderRandomPage(): HTMLElement {
     actions.append(againBtn.element, checkinBtn.element);
     card.appendChild(actions);
     resultContainer.appendChild(card);
-    resultContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    resultContainer.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
   }
 
   async function loadHistory(): Promise<void> {
@@ -217,7 +275,7 @@ export function renderRandomPage(): HTMLElement {
     }
   }
 
-  function renderHistory(items: RandomHistoryItem[], container: HTMLElement): void {
+  function renderHistory(items: RandomHistoryEntry[], container: HTMLElement): void {
     container.replaceChildren();
     if (items.length === 0) {
       container.innerHTML = '<p class="u-text-secondary" style="font-size:12px;">Chưa rút thẻ bài nào.</p>';
@@ -231,16 +289,39 @@ export function renderRandomPage(): HTMLElement {
         hour: '2-digit',
         minute: '2-digit',
       });
+      const dish = item.dishId ? getDishById(item.dishId) : undefined;
+      const dishPlace = (item.dishPlace?.trim() || dish?.place || '').trim();
+
+      let leadingNode: HTMLElement | undefined;
+      if (dish) {
+        leadingNode = document.createElement('span');
+        leadingNode.className = 'p-random-history-dish';
+        if (dish.background) {
+          leadingNode.style.setProperty('--vn-dish-tint', dish.background);
+        }
+        leadingNode.appendChild(
+          createVnDishArt(dish.id, {
+            size: 30,
+            alt: dish.name,
+            fallbackIcon: 'gift',
+          }),
+        );
+      }
+
       return createListRow({
         title: item.prompt,
-        subtitle: timeStr,
-        leadingIcon: CATEGORY_ICONS[item.category] ?? 'sparkle',
+        subtitle: dishPlace ? `Quê: ${dishPlace} · ${timeStr}` : timeStr,
+        ...(leadingNode
+          ? { leadingNode }
+          : { leadingIcon: CATEGORY_ICONS[item.category] ?? 'sparkle' }),
         chevron: true,
         onClick: () => {
           renderResultCard({
             category: item.category,
             prompt: item.prompt,
             detail: item.detail ?? null,
+            dishId: item.dishId,
+            dishPlace: item.dishPlace,
           });
         },
       });

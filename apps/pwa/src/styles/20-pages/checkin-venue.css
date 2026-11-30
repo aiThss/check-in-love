@@ -1,0 +1,347 @@
+/* ============================================================
+   20-pages/checkin-venue.css — "Đang ở đâu?" Venue Picker,
+   Card Venue Badges & Gentle Route Loader (<= 400 lines)
+   ============================================================ */
+
+@layer legacy, tokens, base, components, utilities;
+
+@layer components {
+  /* ── Check-in Composer: "Đang ở đâu?" Section ── */
+  .p-checkin-venue {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--border-subtle);
+  }
+
+  .p-checkin-venue__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .p-checkin-venue__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .p-checkin-venue__title svg {
+    color: var(--accent-600);
+    flex-shrink: 0;
+  }
+
+  .p-checkin-venue__hint {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .p-checkin-venue__toggle-btn {
+    padding: 3px 9px;
+    min-height: 26px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-paper);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .p-checkin-venue__selected {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .p-checkin-venue__selected[hidden],
+  .p-checkin-venue__suggest[hidden],
+  .p-checkin-venue__picker[hidden] {
+    display: none;
+  }
+
+  /* Live Caption Auto-Suggestion Pill */
+  .p-checkin-venue__suggest {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 7px 5px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-100);
+    border: 1.5px dashed var(--accent-500);
+  }
+
+  .p-checkin-venue__suggest-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-700);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .p-checkin-venue__suggest-apply {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .p-checkin-venue__suggest-cta {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent-700);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .p-checkin-venue__suggest-dismiss {
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface-paper) 72%, transparent);
+    color: var(--text-secondary);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .p-checkin-venue__picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .p-checkin-venue__search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-paper);
+    border: 1.5px solid var(--border-strong);
+  }
+
+  .p-checkin-venue__search:focus-within {
+    border-color: var(--accent-500);
+  }
+
+  .p-checkin-venue__search > svg {
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .p-checkin-venue__search-input {
+    flex: 1 1 auto;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 12.5px;
+    line-height: 1.3;
+    outline: none;
+  }
+
+  .p-checkin-venue__search-input::placeholder {
+    color: var(--text-secondary);
+    opacity: 0.85;
+  }
+
+  .p-checkin-venue__search-clear {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--neutral-100);
+    color: var(--text-secondary);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .p-checkin-venue__search-clear[hidden] {
+    display: none;
+  }
+
+  .p-checkin-venue__cats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .p-checkin-venue__cats::-webkit-scrollbar,
+  .p-checkin-venue__list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .p-checkin-venue__cat {
+    flex: 0 0 auto;
+    min-height: 28px;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-paper);
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard);
+  }
+
+  .p-checkin-venue__cat.is-active {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+    font-weight: 700;
+  }
+
+  .p-checkin-venue__list {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 1px 0 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .p-checkin-venue__item {
+    flex: 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    cursor: pointer;
+    transition: transform var(--dur-instant) var(--ease-standard);
+  }
+
+  .p-checkin-venue__item:active {
+    transform: scale(0.96);
+  }
+
+  .p-checkin-venue__item.is-selected .c-vn-venue-chip {
+    border-color: var(--accent-500);
+    background: var(--accent-100);
+  }
+
+  .p-checkin-venue__empty {
+    margin: 0;
+    padding: 4px 2px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* ── Trademark-Compliant Venue Badges on Cards & Viewers (<= 24px tile) ── */
+  .p-card-venue-row {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+    min-width: 0;
+  }
+
+  .p-home-recent-card .p-card-venue-row {
+    margin-top: 6px;
+    margin-bottom: 2px;
+  }
+
+  .p-memory-venue-row {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .p-memory-venue-row .c-vn-venue-chip {
+    max-width: 100%;
+  }
+
+  .p-memory-venue-row .c-vn-venue-chip__name {
+    max-width: 112px;
+  }
+
+  .p-detail-venue-row {
+    display: flex;
+    align-items: center;
+    margin-top: 6px;
+  }
+
+  .polaroid-venue-row {
+    display: flex;
+    align-items: center;
+    margin-top: 4px;
+    min-width: 0;
+  }
+
+  .polaroid-venue-row .c-vn-venue-chip__name {
+    max-width: 190px;
+  }
+
+  /* ── Empty State VN Dish & Landmark Art Sizing ── */
+  .c-empty-state__art .c-vn-dish-art,
+  .c-empty-state__art .c-vn-line-icon {
+    margin: 0 auto;
+  }
+
+  .c-empty-state__art .c-vn-line-icon {
+    color: var(--accent-600);
+  }
+
+  /* ── Lightweight Centered Route Lazy-Load State ── */
+  .p-route-loader {
+    position: fixed;
+    inset: 0 0 calc(82px + var(--safe-bottom, 0px)) 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    background: color-mix(in srgb, var(--bg-canvas) 82%, transparent);
+    pointer-events: none;
+    text-align: center;
+  }
+
+  .p-route-loader__label {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.01em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .p-route-loader .c-vn-dish-art--bounce {
+      animation: none;
+    }
+  }
+
+  :root[data-reduced-motion='on'] .p-route-loader .c-vn-dish-art--bounce {
+    animation: none;
+  }
+}

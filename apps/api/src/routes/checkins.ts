@@ -22,6 +22,11 @@ import {
   syncCheckinReplyToMessage,
   toReferencedCheckinSnapshot,
 } from '../services/checkin-reply-message-sync';
+import {
+  ensureVenuesSchema,
+  hydrateCheckinDtosWithVenues,
+  saveCheckinVenueBestEffort,
+} from '../services/checkin-venues';
 import { sendPushToUser } from '../services/push';
 import { emitRealtimeEvent } from '../services/realtime';
 import { isUploadedFile, saveUploadedImage } from '../services/storage';
@@ -30,6 +35,7 @@ import type { HonoAppEnv } from '../types/hono';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
 
+export { ensureVenuesSchema };
 export const checkinRoutes = new Hono<HonoAppEnv>();
 
 const CHECKIN_TYPES = new Set(['photo', 'text', 'mood']);
@@ -161,8 +167,13 @@ checkinRoutes.get('/checkins', authenticate, async (c) => {
   ]);
   const total = Number(countRow?.total ?? 0);
 
+  const checkIns = await hydrateCheckinDtosWithVenues(
+    c.env.DB,
+    rows.map((row) => toCheckinDto(row)),
+  );
+
   return c.json({
-    checkIns: rows.map(toCheckinDto),
+    checkIns,
     pagination: {
       total,
       page,
@@ -186,7 +197,11 @@ checkinRoutes.get('/checkins/latest', authenticate, async (c) => {
     [auth.coupleId, auth.id],
   );
 
-  return c.json({ checkIn: latest ? toCheckinDto(latest) : null });
+  if (!latest) {
+    return c.json({ checkIn: null });
+  }
+  const [hydrated] = await hydrateCheckinDtosWithVenues(c.env.DB, [toCheckinDto(latest)]);
+  return c.json({ checkIn: hydrated });
 });
 
 checkinRoutes.get('/checkins/latest-partner', authenticate, async (c) => {
@@ -203,7 +218,11 @@ checkinRoutes.get('/checkins/latest-partner', authenticate, async (c) => {
     [auth.coupleId, auth.id],
   );
 
-  return c.json({ checkIn: latest ? toCheckinDto(latest) : null });
+  if (!latest) {
+    return c.json({ checkIn: null });
+  }
+  const [hydrated] = await hydrateCheckinDtosWithVenues(c.env.DB, [toCheckinDto(latest)]);
+  return c.json({ checkIn: hydrated });
 });
 
 checkinRoutes.post('/checkins', authenticate, async (c) => {
@@ -224,6 +243,8 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
   let clientMutationId: string | undefined;
   let replyToMessageId: string | undefined;
   let chatReplyToMessageId: string | undefined;
+  let venueId: string | undefined;
+  let venueName: string | undefined;
   let photoFile: File | null = null;
 
   if (contentType.includes('multipart/form-data')) {
@@ -244,6 +265,8 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     clientMutationId = getField('clientMutationId');
     replyToMessageId = getField('replyToMessageId');
     chatReplyToMessageId = getField('chatReplyToMessageId');
+    venueId = getField('venueId');
+    venueName = getField('venueName');
     const scratchVal = formData.get('includeScratch');
     if (typeof scratchVal === 'string') {
       includeScratch = scratchVal !== 'false' && scratchVal !== '0';
@@ -277,6 +300,12 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     chatReplyToMessageId = typeof body.chatReplyToMessageId === 'string' && body.chatReplyToMessageId.trim()
       ? body.chatReplyToMessageId.trim()
       : undefined;
+    const nestedVenue =
+      body.venue && typeof body.venue === 'object' ? (body.venue as Record<string, unknown>) : undefined;
+    const rawVenueId = typeof body.venueId === 'string' ? body.venueId : nestedVenue?.id;
+    const rawVenueName = typeof body.venueName === 'string' ? body.venueName : nestedVenue?.name;
+    venueId = typeof rawVenueId === 'string' && rawVenueId.trim() ? rawVenueId.trim() : undefined;
+    venueName = typeof rawVenueName === 'string' && rawVenueName.trim() ? rawVenueName.trim() : undefined;
   }
 
   if (!CHECKIN_TYPES.has(type)) {
@@ -303,9 +332,10 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
       const pairedMsg = existing.type === 'photo' && existing.image_url
         ? await createPairedPhotoChatMessage(c.env.DB, existing)
         : null;
+      const [existingWithVenue] = await hydrateCheckinDtosWithVenues(c.env.DB, [toCheckinDto(existing)]);
       return c.json(
         {
-          checkIn: toCheckinDto(existing),
+          checkIn: existingWithVenue,
           ...(pairedMsg ? { chatMessage: toMessageDto(pairedMsg) } : {}),
           streak: couple?.streak ?? 0,
           duplicate: true,
@@ -423,6 +453,14 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     [checkinId],
   ))!;
 
+  const savedVenue = await saveCheckinVenueBestEffort(
+    c.env.DB,
+    checkinId,
+    venueId,
+    venueName,
+    nowIso,
+  );
+
   const { streak } = await recalculateCoupleStreak(c.env.DB, auth.coupleId, now);
 
   // Every photo check-in is bridged into ChatMessage as a shared photo topic (matching NoSQL v1)
@@ -516,7 +554,7 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
 
   return c.json(
     {
-      checkIn: toCheckinDto(createdRow),
+      checkIn: toCheckinDto(createdRow, savedVenue),
       streak,
       ...(createdChatMessage ? { chatMessage: createdChatMessage } : {}),
     },

@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Bún chả cá · Đà Nẵng">
+<title>Bún chả cá · Đà Nẵng</title>
+<defs>
+<symbol id="bun-cha-ca-d-bunchaca" viewBox="0 0 200 200">
+<use href="#bun-cha-ca-sSteam" xlink:href="#bun-cha-ca-sSteam" x="70" y="0" width="58" height="58"/>
+<use href="#bun-cha-ca-sBowl" xlink:href="#bun-cha-ca-sBowl" width="200" height="200"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="url(#bun-cha-ca-gTomato)"/>
+<g clip-path="url(#bun-cha-ca-cIn)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="2.4" opacity=".9"><path d="M36 100 c12 -6 24 6 36 0 s24 6 36 0 s24 6 36 0 s12 4 20 0"/><path d="M44 108 c12 -6 24 6 36 0 s24 6 36 0 s24 6 36 0"/></g>
+<g fill="#FCE3C0" opacity=".8"><ellipse cx="150" cy="102" rx="3" ry="1"/><ellipse cx="56" cy="104" rx="2.4" ry=".9"/></g>
+<g transform="rotate(-10 66 88)"><rect x="52" y="80" width="30" height="15" rx="5" fill="#C9822E" stroke="#8E5416" stroke-width=".7"/><rect x="55" y="83" width="24" height="9" rx="3.6" fill="#F4E7D0"/></g>
+<g transform="rotate(6 100 82)"><rect x="86" y="74" width="30" height="15" rx="5" fill="#BF7826" stroke="#8E5416" stroke-width=".7"/><rect x="89" y="77" width="24" height="9" rx="3.6" fill="#F2E3C8"/></g>
+<g transform="rotate(-4 128 92)"><rect x="114" y="84" width="28" height="14" rx="5" fill="#F7F0E0" stroke="#D9CBB0" stroke-width=".7"/><rect x="117" y="87" width="22" height="8" rx="3.4" fill="#FBF7EE"/></g>
+<g fill="#E9D6B6"><circle cx="62" cy="88" r=".9"/><circle cx="70" cy="86" r=".9"/><circle cx="96" cy="81" r=".9"/><circle cx="104" cy="83" r=".9"/></g>
+<path d="M94 94 l14 -4 l6 8 l-14 5z" fill="#F0902A"/><path d="M94 94 l14 -4" stroke="#4A6B2A" stroke-width="2.2"/><path d="M96 97 l12 -3" stroke="#F8B866" stroke-width="1.4"/>
+<path d="M138 100 l12 -4 l5 7 l-12 4z" fill="#EE8A24"/><path d="M138 100 l12 -4" stroke="#4A6B2A" stroke-width="2"/>
+<path d="M142 86 c6 -8 16 -6 20 2 c-6 4 -14 4 -20 -2z" fill="#E0462E"/><path d="M146 86 c4 -4 10 -4 13 1 c-4 2 -9 2 -13 -1z" fill="#F7836A"/><circle cx="150" cy="86" r=".8" fill="#F6D36B"/><circle cx="154" cy="85.5" r=".8" fill="#F6D36B"/>
+<path d="M40 96 c6 -8 16 -6 20 2 c-6 4 -14 4 -20 -2z" fill="#E0462E"/><path d="M44 96 c4 -4 10 -4 13 1 c-4 2 -9 2 -13 -1z" fill="#F7836A"/>
+<path d="M72 102 l10 -2 l3 6 l-10 2z" fill="#F2D04A" stroke="#C9A52A" stroke-width=".6"/>
+<use href="#bun-cha-ca-sDill" xlink:href="#bun-cha-ca-sDill" x="100" y="58" width="34" height="34"/>
+<use href="#bun-cha-ca-sScallion" xlink:href="#bun-cha-ca-sScallion" x="80" y="98" width="10" height="7"/><use href="#bun-cha-ca-sScallion" xlink:href="#bun-cha-ca-sScallion" x="118" y="100" width="10" height="7"/><use href="#bun-cha-ca-sScallion" xlink:href="#bun-cha-ca-sScallion" x="62" y="96" width="10" height="7"/>
+<g fill="#2A2320"><circle cx="88" cy="90" r=".7"/><circle cx="110" cy="96" r=".7"/><circle cx="128" cy="102" r=".7"/><circle cx="76" cy="94" r=".7"/></g>
+<use href="#bun-cha-ca-sChili" xlink:href="#bun-cha-ca-sChili" x="126" y="104" width="10" height="7"/>
+<use href="#bun-cha-ca-sChop" xlink:href="#bun-cha-ca-sChop" width="200" height="200"/>
+<use href="#bun-cha-ca-sLime" xlink:href="#bun-cha-ca-sLime" x="20" y="156" width="44" height="29"/>
+</symbol>
+<symbol id="bun-cha-ca-sSteam" viewBox="0 0 60 60"><g fill="none" stroke="#9AA6BD" stroke-width="3" stroke-linecap="round" opacity=".6"><path d="M15 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -24"/><path d="M30 58 c-8 -12 8 -18 0 -30 c-5 -8 4 -14 2 -26"/><path d="M45 56 c-8 -10 8 -16 0 -26 c-6 -8 4 -14 2 -22"/></g></symbol>
+<symbol id="bun-cha-ca-sBowl" viewBox="0 0 200 200">
+<ellipse cx="100" cy="174" rx="82" ry="12" fill="url(#bun-cha-ca-gShadow)"/>
+<path d="M72 160 L76 175 H124 L128 160 Z" fill="#C9D0DB"/>
+<path d="M20 92 C22 138 52 166 100 168 C148 166 178 138 180 92 Z" fill="url(#bun-cha-ca-gBowl)" stroke="#C3CAD6"/>
+<path d="M27 112 C48 140 152 140 173 112" fill="none" stroke="#2A4C9C" stroke-width="3"/>
+<path d="M40 134 C64 152 136 152 160 134" fill="none" stroke="#2A4C9C" stroke-width="1.2"/>
+<path d="M72 137 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0 q5 -4 10 0 q5 4 10 0" fill="none" stroke="#2A4C9C" stroke-width="1.1"/>
+<path d="M30 100 C36 128 60 150 90 157" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".85"/>
+<ellipse cx="100" cy="92" rx="80" ry="26" fill="#FFFFFF" stroke="#C3CAD6"/>
+<ellipse cx="100" cy="92" rx="76.5" ry="24" fill="none" stroke="#2A4C9C" stroke-width=".9"/>
+<ellipse cx="100" cy="93" rx="72" ry="21" fill="#E6EAF0"/>
+</symbol>
+<radialGradient id="bun-cha-ca-gShadow"><stop offset="0" stop-color="#1C2541" stop-opacity=".32"/><stop offset="1" stop-color="#1C2541" stop-opacity="0"/></radialGradient>
+<linearGradient id="bun-cha-ca-gBowl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D3D9E4"/></linearGradient>
+<radialGradient id="bun-cha-ca-gTomato" cx=".42" cy=".35" r=".72"><stop offset="0" stop-color="#FBDDAE"/><stop offset="1" stop-color="#E2864C"/></radialGradient>
+<clipPath id="bun-cha-ca-cIn"><ellipse cx="100" cy="93" rx="72" ry="21"/></clipPath>
+<symbol id="bun-cha-ca-sDill" viewBox="0 0 40 40"><g fill="none" stroke="#5FA634" stroke-width="1" stroke-linecap="round"><path d="M20 38 C20 28 19 18 20 6"/><path d="M20 30 l-8 -6 M20 30 l8 -7 M20 24 l-9 -7 M20 24 l9 -8 M20 18 l-7 -7 M20 18 l7 -7 M20 12 l-5 -5 M20 12 l5 -5"/><path d="M14 26 l-3 -4 M13 21 l-4 -2 M26 25 l3 -4 M27 19 l4 -2 M15 13 l-3 -3 M25 13 l3 -3 M16 21 l-1 -4 M24 20 l1 -4"/></g></symbol>
+<symbol id="bun-cha-ca-sScallion" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#7DBB3F" stroke="#3E7A22" stroke-width="1.2"/><circle cx="10" cy="10" r="3.6" fill="#DDF0C2"/></symbol>
+<symbol id="bun-cha-ca-sChili" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="#D82A20" stroke="#9E1A12" stroke-width="1"/><circle cx="10" cy="10" r="4.2" fill="#F26A4C"/><circle cx="9" cy="8.4" r=".9" fill="#F8DA7A"/><circle cx="11.6" cy="10.2" r=".9" fill="#F8DA7A"/><circle cx="9.2" cy="12" r=".9" fill="#F8DA7A"/></symbol>
+<symbol id="bun-cha-ca-sChop" viewBox="0 0 200 200"><path d="M118 96 L192 22" stroke="#7A4A22" stroke-width="5" stroke-linecap="round"/><path d="M126 100 L196 34" stroke="#94602F" stroke-width="5" stroke-linecap="round"/><path d="M174 40 L192 22 M180 50 L196 34" stroke="#C8372D" stroke-width="5.4" stroke-linecap="round"/></symbol>
+<symbol id="bun-cha-ca-sLime" viewBox="0 0 60 40">
+<path d="M4 14 C10 34 50 34 56 14 Z" fill="#5E9E2E"/>
+<path d="M8 14 C14 29 46 29 52 14 Z" fill="#E4F0A8"/>
+<path d="M10 14 C16 26 44 26 50 14 Z" fill="#C5E06A"/>
+<path d="M30 14 V25 M30 14 L18 23 M30 14 L42 23 M30 14 L13 18 M30 14 L47 18" stroke="#EEF6C6" stroke-width="1"/>
+<path d="M4 14 H56" stroke="#4A8424" stroke-width="2"/>
+</symbol>
+<path id="bun-cha-ca-arcT" d="M30 100 A70 70 0 0 1 170 100"/>
+<path id="bun-cha-ca-arcB" d="M20 100 A80 80 0 0 0 180 100"/>
+</defs>
+<circle cx="100" cy="100" r="97" fill="#5B2C6F"/>
+<circle cx="100" cy="100" r="91" fill="none" stroke="#F4E6CB" stroke-width="1.2"/>
+<circle cx="100" cy="100" r="61" fill="#F4E6CB"/>
+<use href="#bun-cha-ca-d-bunchaca" xlink:href="#bun-cha-ca-d-bunchaca" x="40" y="38" width="120" height="120"/>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#bun-cha-ca-arcT" xlink:href="#bun-cha-ca-arcT" startOffset="50%" text-anchor="middle">BÚN CHẢ CÁ</textPath></text>
+<text font-family="'Bricolage Grotesque','Be Vietnam Pro','Arial Black','Helvetica Neue',Arial,sans-serif" font-weight="800" font-size="15" letter-spacing="2.4" fill="#FFFFFF"><textPath href="#bun-cha-ca-arcB" xlink:href="#bun-cha-ca-arcB" startOffset="50%" text-anchor="middle">ĐÀ NẴNG</textPath></text>
+<circle cx="18" cy="100" r="3" fill="#E3A23B"/>
+<circle cx="182" cy="100" r="3" fill="#E3A23B"/>
+</svg>

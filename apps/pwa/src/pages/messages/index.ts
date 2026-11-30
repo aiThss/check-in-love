@@ -17,6 +17,7 @@ import { triggerHaptic } from '../../ui/haptics';
 import { iconMarkup } from '../../ui/icons/icons';
 import { isReducedMotionActive } from '../../ui/theme/index';
 import { createAvatar } from '../../ui/primitives';
+import { createVnDishArt } from '../../ui/vn-icon';
 import {
   extractImageFromDataTransfer,
 } from '../../utils/message-sticker-input';
@@ -48,8 +49,35 @@ import {
   openChatBackgroundModal,
   selectionFromSharedBackground,
 } from './wallpaper';
+import { createChatStickerPicker } from './sticker-picker';
 
 export { formatMessageTime };
+
+function createMessagesEmptyState(): HTMLElement {
+  const empty = document.createElement('div');
+  empty.className = 'messages-empty';
+
+  const artWrap = document.createElement('div');
+  artWrap.className = 'messages-empty-art';
+  artWrap.appendChild(
+    createVnDishArt('ca-phe-trung', {
+      size: 64,
+      alt: 'Tách cà phê trứng Hà Nội',
+      fallbackIcon: 'chat',
+    }),
+  );
+
+  const title = document.createElement('strong');
+  title.className = 'messages-empty-title';
+  title.textContent = 'Bắt đầu câu chuyện hôm nay';
+
+  const copy = document.createElement('p');
+  copy.className = 'messages-empty-copy';
+  copy.textContent = 'Gửi một điều nhỏ đầu tiên hoặc thả con dấu món ngon cho người ấy nhé.';
+
+  empty.append(artWrap, title, copy);
+  return empty;
+}
 
 const NEAR_BOTTOM_DISTANCE = 80;
 const POLL_INTERVAL = 10_000;
@@ -206,6 +234,7 @@ export function renderMessagesPage(): RoutePage {
             spellcheck="false"
           ></textarea>
         </div>
+        <span class="messages-sticker-button-slot"></span>
         <button class="messages-send" type="submit" aria-label="Gửi tin nhắn">
           ${iconMarkup('send', { size: 20 })}
         </button>
@@ -233,6 +262,20 @@ export function renderMessagesPage(): RoutePage {
   const attachMenu = page.querySelector<HTMLElement>('.messages-attach-menu')!;
   const preview = page.querySelector<HTMLElement>('.messages-photo-preview')!;
   const sendButton = page.querySelector<HTMLButtonElement>('.messages-send')!;
+  const stickerPicker = createChatStickerPicker({
+    onOpen: () => {
+      photoButton.setAttribute('aria-expanded', 'false');
+      attachMenu.hidden = true;
+      attachBackdrop.hidden = false;
+    },
+    onClose: () => {
+      if (attachMenu.hidden) {
+        attachBackdrop.hidden = true;
+      }
+    },
+  });
+  form.insertBefore(stickerPicker.popover, form.querySelector('.messages-composer-row'));
+  page.querySelector('.messages-sticker-button-slot')?.replaceWith(stickerPicker.button);
   const presence = page.querySelector<HTMLElement>('.messages-presence')!;
   const headerMenuButton = page.querySelector<HTMLButtonElement>('.messages-menu-button')!;
   const headerMenu = page.querySelector<HTMLElement>('.messages-header-menu')!;
@@ -609,10 +652,7 @@ export function renderMessagesPage(): RoutePage {
       thread.replaceChildren();
       ensureAnchors();
       if (response.data.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'messages-empty';
-        empty.textContent = 'Gửi một điều nhỏ đầu tiên cho người ấy nhé.';
-        thread.insertBefore(empty, typingIndicator.element);
+        thread.insertBefore(createMessagesEmptyState(), typingIndicator.element);
       } else {
         mergeMessages(response.data, 'initial');
       }
@@ -1114,7 +1154,7 @@ export function renderMessagesPage(): RoutePage {
   const onPageKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
     closeHeaderMenu();
-    closeAttachMenu();
+    closeComposerPopovers();
     if (pendingReply) clearPendingReply();
   };
   headerMenuButton.addEventListener('click', onHeaderMenuButtonClick);
@@ -1123,6 +1163,7 @@ export function renderMessagesPage(): RoutePage {
   page.addEventListener('keydown', onPageKeyDown);
 
   const openAttachMenu = () => {
+    stickerPicker.close();
     photoButton.setAttribute('aria-expanded', 'true');
     attachBackdrop.hidden = false;
     attachMenu.hidden = false;
@@ -1130,15 +1171,23 @@ export function renderMessagesPage(): RoutePage {
   };
   const closeAttachMenu = () => {
     photoButton.setAttribute('aria-expanded', 'false');
-    attachBackdrop.hidden = true;
     attachMenu.hidden = true;
+    if (!stickerPicker.isOpen()) {
+      attachBackdrop.hidden = true;
+    }
+  };
+  const closeComposerPopovers = () => {
+    stickerPicker.close();
+    photoButton.setAttribute('aria-expanded', 'false');
+    attachMenu.hidden = true;
+    attachBackdrop.hidden = true;
   };
 
   photoButton.addEventListener('click', () => {
     if (attachMenu.hidden) openAttachMenu();
     else closeAttachMenu();
   });
-  attachBackdrop.addEventListener('click', closeAttachMenu);
+  attachBackdrop.addEventListener('click', closeComposerPopovers);
 
   preview.addEventListener('click', (event) => {
     const target = event.target as HTMLElement | null;
@@ -1213,6 +1262,7 @@ export function renderMessagesPage(): RoutePage {
     deactivate: () => {
       active = false;
       stopPolling();
+      closeComposerPopovers();
       typingIndicator.setPartnerTyping(false);
       if (typingTimer !== null) window.clearTimeout(typingTimer);
       if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
@@ -1223,6 +1273,8 @@ export function renderMessagesPage(): RoutePage {
     destroy: () => {
       active = false;
       stopPolling();
+      closeComposerPopovers();
+      stickerPicker.destroy();
       typingIndicator.destroy();
       window.removeEventListener('lovecheck:realtime-event', handleRealtimeEvent);
       window.removeEventListener('lovecheck:chat-paste-photo', handlePastedPhotoEvent);
