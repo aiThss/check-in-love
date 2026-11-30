@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import fs from 'node:fs';
+import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { VN_DISHES } from '../../data/vn-assets';
 import { MOCK_PREVIEW_TOKEN, seedMockPreviewData } from '../../dev/mock-data';
@@ -83,7 +85,16 @@ describe('Chat "Món ngon" Seal Sticker Picker & Empty State Illustration', () =
     const stamps = Array.from(popover.querySelectorAll<HTMLButtonElement>('.messages-sticker-stamp'));
     expect(stamps).toHaveLength(36);
     expect(stamps.length).toBe(VN_DISHES.length);
-    expect(stamps[0]?.querySelector('img')?.getAttribute('src')).toBe('/vn/dishes/pho-bo-seal.svg');
+    const firstImg = stamps[0]?.querySelector('img');
+    expect(firstImg?.getAttribute('src')).toBe('/vn/dishes/pho-bo-seal.svg');
+    expect(firstImg?.getAttribute('loading')).toBeNull();
+    expect(stamps.every((btn) => btn.querySelector('img')?.getAttribute('loading') === null)).toBe(true);
+
+    const panel = popover.querySelector<HTMLElement>('.messages-sticker-panel')!;
+    const grid = popover.querySelector<HTMLElement>('.messages-sticker-grid')!;
+    const emptyMsg = popover.querySelector<HTMLElement>('.messages-sticker-empty')!;
+    expect(grid.hidden).toBe(false);
+    expect(panel.classList.contains('is-empty')).toBe(false);
 
     // Filter by hometown "Huế" (accent-insensitive)
     const searchInput = popover.querySelector<HTMLInputElement>('.messages-sticker-search-input')!;
@@ -94,10 +105,21 @@ describe('Chat "Món ngon" Seal Sticker Picker & Empty State Illustration', () =
     expect(visibleHue).toContain('bun-bo-hue');
     expect(visibleHue).toContain('com-hen');
     expect(visibleHue).not.toContain('pho-bo');
+    expect(grid.hidden).toBe(false);
+
+    // Empty filter hides grid cleanly and marks panel.is-empty
+    searchInput.value = 'zzzz-khong-co-mon-nay';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(grid.hidden).toBe(true);
+    expect(panel.classList.contains('is-empty')).toBe(true);
+    expect(emptyMsg.hidden).toBe(false);
 
     // Clear search and filter by Southern region ("Nam")
     popover.querySelector<HTMLButtonElement>('.messages-sticker-search-clear')!.click();
     expect(stamps.filter((btn) => !btn.hidden)).toHaveLength(36);
+    expect(grid.hidden).toBe(false);
+    expect(panel.classList.contains('is-empty')).toBe(false);
+    expect(emptyMsg.hidden).toBe(true);
 
     const namBtn = popover.querySelector<HTMLButtonElement>('[data-region-filter="nam"]')!;
     namBtn.click();
@@ -239,5 +261,17 @@ describe('Chat "Món ngon" Seal Sticker Picker & Empty State Illustration', () =
     expect(afterItems.length).toBe(beforeCount + 1);
     const lastBubble = afterItems[afterItems.length - 1];
     expect(lastBubble?.classList.contains('chat-sticker-message')).toBe(true);
+  });
+
+  it('guards .messages-sticker-grid against mobile WebView vh/dvh height collapse', () => {
+    const cssPath = path.resolve(__dirname, '../../styles/20-pages/chat-menus.css');
+    const css = fs.readFileSync(cssPath, 'utf8');
+    const gridBlockMatch = css.match(/\.messages-sticker-grid\s*\{([^}]*)\}/);
+    expect(gridBlockMatch).not.toBeNull();
+    const gridRules = gridBlockMatch![1]!;
+    expect(gridRules).not.toMatch(/\b\d+(?:\.\d+)?d?vh\b/i);
+    expect(gridRules).toContain('height: 236px');
+    expect(gridRules).toContain('min-height: 220px');
+    expect(css).toContain('.messages-sticker-grid[hidden]');
   });
 });

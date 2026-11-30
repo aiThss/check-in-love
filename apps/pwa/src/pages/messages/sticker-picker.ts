@@ -158,9 +158,8 @@ export function createChatStickerPicker(
     img.className = 'messages-sticker-stamp-img';
     img.src = dish.sealUrl;
     img.alt = `${dish.name} · ${dish.place}`;
-    img.width = 60;
-    img.height = 60;
-    img.loading = 'lazy';
+    img.width = 56;
+    img.height = 56;
     img.decoding = 'async';
 
     const nameEl = document.createElement('span');
@@ -208,7 +207,10 @@ export function createChatStickerPicker(
       if (show) visibleCount += 1;
     }
 
-    emptyState.hidden = visibleCount > 0;
+    const isEmpty = visibleCount === 0;
+    grid.hidden = isEmpty;
+    panel.classList.toggle('is-empty', isEmpty);
+    emptyState.hidden = !isEmpty;
     dishTabCount.textContent = String(visibleCount);
   }
 

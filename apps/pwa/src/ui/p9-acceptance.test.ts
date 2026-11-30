@@ -114,7 +114,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
     expect(publicRootFiles.filter((name) => name.startsWith('icons8-'))).toEqual([]);
   });
 
-  it('verifies PWA manifest, offline fallback, Service Worker v11, and vnlogos asset hygiene', () => {
+  it('verifies PWA manifest, offline fallback, Service Worker v12, and vnlogos asset hygiene', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(PUBLIC_ROOT, 'manifest.webmanifest'), 'utf8')) as {
       id: string;
       start_url: string;
@@ -142,7 +142,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
     expect(offlineHtml).toContain('lovecheck_ui_v2_theme');
 
     const sw = fs.readFileSync(path.join(PUBLIC_ROOT, 'sw.js'), 'utf8');
-    expect(sw).toContain("const CACHE_NAME = 'lovecheck-v11'");
+    expect(sw).toContain("const CACHE_NAME = 'lovecheck-v12'");
     expect(sw).toContain("url.pathname.startsWith('/api/')");
     expect(sw).toContain("url.pathname.startsWith('/vn/')");
     expect(sw).toContain('networkOnly(request)');
