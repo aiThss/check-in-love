@@ -1,6 +1,7 @@
 import { showToast } from './toast';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
+import { enhanceDownloadButton } from '../ui/download-pill';
 
 let activeClose: (() => void) | null = null;
 
@@ -110,9 +111,14 @@ export function openMessageImageViewer(
 
   const downloadButton = document.createElement('button');
   downloadButton.type = 'button';
-  downloadButton.className = 'message-image-viewer-btn message-image-viewer-btn--primary message-image-viewer-download';
+  downloadButton.className = 'message-image-viewer-download';
   downloadButton.setAttribute('aria-label', 'Tải ảnh về máy');
-  downloadButton.innerHTML = iconMarkup('download', { size: 20 });
+  const downloadCtrl = enhanceDownloadButton(downloadButton, {
+    label: 'Tải ảnh về máy',
+    doneLabel: 'Đã lưu',
+    variant: 'compact',
+    autoResetMs: 1800,
+  });
 
   topBar.append(closeButton, downloadButton);
 
@@ -197,7 +203,7 @@ export function openMessageImageViewer(
   downloadButton.addEventListener('click', (event) => {
     event.stopPropagation();
     triggerHaptic('tap');
-    void downloadViewerImage(gallery[currentIndex] ?? imageUrl);
+    void downloadCtrl.run(() => downloadViewerImage(gallery[currentIndex] ?? imageUrl)).catch(() => {});
   });
 
   backdrop.addEventListener('click', (event) => {

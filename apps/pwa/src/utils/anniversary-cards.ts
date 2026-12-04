@@ -10,6 +10,7 @@ import { navigate } from '../router';
 import { store } from '../store/index';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup, type IconName } from '../ui/icons/icons';
+import { enhanceDownloadButton } from '../ui/download-pill';
 import {
   OCCASION_CATALOG,
   VIETNAM_TIMEZONE,
@@ -1020,9 +1021,7 @@ export function openOccasionCardModal(card: OccasionCard, options: OpenOccasionC
       </div>
     </section>
     <div class="occasion-actions">
-      <button type="button" class="occasion-action-btn" data-card-action="download">
-        ${iconMarkup('download', { size: 16 })}<span>Lưu ảnh kỷ niệm</span>
-      </button>
+      <button type="button" data-card-action="download" aria-label="Lưu ảnh kỷ niệm"></button>
       ${options.isDraftPreview ? '' : `
         <button type="button" class="occasion-action-btn occasion-action-btn--primary" data-card-action="reply">
           ${iconMarkup('send', { size: 16 })}<span>Nhắn lời thương</span>
@@ -1063,10 +1062,18 @@ export function openOccasionCardModal(card: OccasionCard, options: OpenOccasionC
   });
   window.addEventListener('keydown', onKey);
 
-  overlay.querySelector('[data-card-action="download"]')?.addEventListener('click', () => {
-    triggerHaptic('tap');
-    void exportOccasionCardPng(card);
-  });
+  const cardDownloadBtn = overlay.querySelector<HTMLButtonElement>('[data-card-action="download"]');
+  if (cardDownloadBtn) {
+    const cardDlCtrl = enhanceDownloadButton(cardDownloadBtn, {
+      label: 'Lưu ảnh kỷ niệm',
+      doneLabel: 'Đã lưu',
+      variant: 'pill',
+    });
+    cardDownloadBtn.addEventListener('click', () => {
+      triggerHaptic('tap');
+      void cardDlCtrl.run(() => exportOccasionCardPng(card)).catch(() => {});
+    });
+  }
   overlay.querySelector('[data-card-action="reply"]')?.addEventListener('click', () => {
     triggerHaptic('tap');
     close();

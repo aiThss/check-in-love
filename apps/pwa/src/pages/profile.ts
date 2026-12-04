@@ -10,6 +10,7 @@ import { openCamera, openGallery, type CameraResult } from '../components/camera
 import { isAndroidApp } from '../api/push';
 import { iconMarkup } from '../ui/icons/icons';
 import { createButton, getInitials } from '../ui/primitives';
+import { enhanceDownloadButton, type DownloadPillController } from '../ui/download-pill';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
 import { createListGroup, createListRow, createSkeleton } from '../ui/feedback';
 import { openSheet } from '../ui/overlays';
@@ -91,11 +92,13 @@ async function checkApkUpdate(
   statusEl: HTMLElement,
   checkButton: HTMLButtonElement,
   downloadButton: HTMLButtonElement,
+  downloadCtrl: DownloadPillController,
 ): Promise<void> {
   const previousLabel = checkButton.textContent || 'Kiểm tra';
   checkButton.disabled = true;
   checkButton.textContent = 'Đang quét...';
   downloadButton.style.display = 'none';
+  downloadCtrl.reset();
   statusEl.textContent = 'Đang kiểm tra bản phát hành Android mới nhất...';
 
   try {
@@ -112,7 +115,7 @@ async function checkApkUpdate(
     const currentVersion = getCurrentAndroidVersion();
 
     downloadButton.dataset.updateUrl = updateUrl;
-    downloadButton.textContent = apkAsset ? 'Tải APK mới' : 'Mở trang phát hành';
+    downloadCtrl.setLabel(apkAsset ? 'Tải APK mới' : 'Mở bản phát hành');
     downloadButton.style.display = 'inline-flex';
 
     if (!latestVersion) {
@@ -135,7 +138,7 @@ async function checkApkUpdate(
   } catch (err) {
     statusEl.textContent = `Chưa kiểm tra được: ${(err as Error).message || 'lỗi mạng'}.`;
     downloadButton.dataset.updateUrl = GITHUB_RELEASES_PAGE;
-    downloadButton.textContent = 'Mở trang phát hành';
+    downloadCtrl.setLabel('Mở bản phát hành');
     downloadButton.style.display = 'inline-flex';
   } finally {
     checkButton.disabled = false;
@@ -159,15 +162,24 @@ function buildApkCard(): HTMLElement {
       </div>
       <button type="button" id="check-apk-update-btn" class="c-btn c-btn--secondary c-btn--sm c-btn--pill">Kiểm tra</button>
     </div>
-    <button type="button" id="download-apk-update-btn" class="c-btn c-btn--primary c-btn--sm c-btn--pill c-btn--block" style="display:none;">Tải APK mới</button>
+    <div style="display:flex;justify-content:center;">
+      <button type="button" id="download-apk-update-btn" style="display:none;" aria-label="Tải APK mới"></button>
+    </div>
   `;
   const statusEl = apkCard.querySelector<HTMLElement>('#apk-update-status');
   const checkBtn = apkCard.querySelector<HTMLButtonElement>('#check-apk-update-btn');
   const downloadBtn = apkCard.querySelector<HTMLButtonElement>('#download-apk-update-btn');
   if (statusEl && checkBtn && downloadBtn) {
-    checkBtn.addEventListener('click', () => void checkApkUpdate(statusEl, checkBtn, downloadBtn));
+    const downloadCtrl = enhanceDownloadButton(downloadBtn, {
+      label: 'Tải APK mới',
+      doneLabel: 'Mở tải về',
+      variant: 'pill',
+    });
+    checkBtn.addEventListener('click', () => void checkApkUpdate(statusEl, checkBtn, downloadBtn, downloadCtrl));
     downloadBtn.addEventListener('click', () => {
-      window.location.href = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
+      void downloadCtrl.run(() => {
+        window.location.href = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
+      });
     });
   }
   return apkCard;

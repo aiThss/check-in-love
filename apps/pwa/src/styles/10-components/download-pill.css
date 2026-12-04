@@ -1,0 +1,264 @@
+/* ============================================================
+   10-components/download-pill.css — Animated Download Pill (Brand Tone)
+   From Uiverse.io by nazar-gavrylyk - https://uiverse.io/nazar-gavrylyk/evil-dragon-24
+   MIT License, Copyright (c) nazar-gavrylyk (Nazar)
+   ============================================================ */
+
+@layer components {
+  .c-dl-pill {
+    --dl-w: 176px;
+    --dl-done-w: 148px;
+    --dl-h: 50px;
+    --dl-circle: 38px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: var(--dl-w);
+    height: var(--dl-h);
+    padding: 4px;
+    border-radius: 999px;
+    border: 2px solid var(--accent-600);
+    background-color: var(--surface-paper);
+    color: var(--ink-1);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition:
+      width 400ms var(--ease-standard),
+      border-color 360ms var(--ease-standard),
+      background-color 300ms var(--ease-standard),
+      transform var(--duration-instant) var(--ease-standard);
+  }
+
+  .c-dl-pill:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .c-dl-pill:focus-visible {
+    outline: 3px solid var(--accent-600);
+    outline-offset: 2px;
+  }
+
+  .c-dl-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--gold-bg);
+    box-shadow: 0 0 8px var(--gold-bg);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .c-dl-pill__circle {
+    position: relative;
+    width: var(--dl-circle);
+    height: var(--dl-circle);
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--accent-600);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0);
+    transition:
+      transform 400ms var(--ease-standard),
+      opacity 220ms var(--ease-standard),
+      background-color 300ms var(--ease-standard);
+  }
+
+  .c-dl-pill__circle::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 0%;
+    background-color: var(--accent-800);
+    transition: height 320ms ease-out;
+  }
+
+  .c-dl-pill__icon {
+    position: relative;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    color: var(--accent-on-solid);
+    display: block;
+    transition: opacity 220ms ease, visibility 220ms ease;
+  }
+
+  .c-dl-pill__square {
+    position: absolute;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background-color: var(--gold-bg);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 220ms ease, visibility 220ms ease;
+  }
+
+  .c-dl-pill__check {
+    position: absolute;
+    z-index: 1;
+    width: 20px;
+    height: 20px;
+    color: #ffffff;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 220ms ease, visibility 220ms ease;
+  }
+
+  .c-dl-pill__title,
+  .c-dl-pill__done {
+    position: absolute;
+    left: 48px;
+    right: 14px;
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: opacity 260ms ease, visibility 260ms ease;
+    pointer-events: none;
+  }
+
+  .c-dl-pill__done {
+    left: 12px;
+    right: 12px;
+    color: var(--color-success);
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* Running state: collapses to circle, orbits dot, fills water, shows stop square */
+  .c-dl-pill.is-running {
+    width: var(--dl-h);
+  }
+
+  .c-dl-pill.is-running::before {
+    animation: c-dl-orbit 1.4s ease-in-out infinite;
+  }
+
+  .c-dl-pill.is-running .c-dl-pill__circle {
+    transform: rotate(180deg);
+    animation: c-dl-pulse 950ms ease forwards;
+  }
+
+  .c-dl-pill.is-running .c-dl-pill__circle::before {
+    animation: c-dl-fill 1.4s ease-out forwards;
+  }
+
+  .c-dl-pill.is-running .c-dl-pill__icon,
+  .c-dl-pill.is-running .c-dl-pill__title {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .c-dl-pill.is-running .c-dl-pill__square {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Done state: expands pill with green border + done label */
+  .c-dl-pill.is-done {
+    width: var(--dl-done-w);
+    border-color: var(--color-success);
+  }
+
+  .c-dl-pill.is-done .c-dl-pill__circle {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .c-dl-pill.is-done .c-dl-pill__title {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .c-dl-pill.is-done .c-dl-pill__done {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Compact circular variant (Message Image Viewer) */
+  .c-dl-pill--compact {
+    --dl-w: 44px;
+    --dl-done-w: 44px;
+    --dl-h: 44px;
+    --dl-circle: 34px;
+    justify-content: center;
+    padding: 3px;
+  }
+
+  .c-dl-pill--compact .c-dl-pill__title,
+  .c-dl-pill--compact .c-dl-pill__done {
+    display: none;
+  }
+
+  .c-dl-pill--compact.is-done .c-dl-pill__circle {
+    opacity: 1;
+    visibility: visible;
+    background-color: var(--color-success);
+  }
+
+  .c-dl-pill--compact.is-done .c-dl-pill__icon,
+  .c-dl-pill--compact.is-done .c-dl-pill__square {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .c-dl-pill--compact.is-done .c-dl-pill__check {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  @keyframes c-dl-pulse {
+    0% {
+      transform: rotate(180deg) scale(0.95);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-500) 65%, transparent);
+    }
+    70% {
+      transform: rotate(180deg) scale(1);
+      box-shadow: 0 0 0 14px color-mix(in srgb, var(--accent-500) 0%, transparent);
+    }
+    100% {
+      transform: rotate(180deg) scale(0.98);
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent-500) 0%, transparent);
+    }
+  }
+
+  @keyframes c-dl-fill {
+    from { height: 0%; }
+    to { height: 92%; }
+  }
+
+  @keyframes c-dl-orbit {
+    0% {
+      transform: rotate(-90deg) translate(25px) rotate(0deg);
+      opacity: 1;
+      visibility: visible;
+    }
+    100% {
+      transform: rotate(270deg) translate(25px) rotate(270deg);
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+
+  [data-reduced-motion='on'] .c-dl-pill,
+  [data-reduced-motion='on'] .c-dl-pill::before,
+  [data-reduced-motion='on'] .c-dl-pill__circle,
+  [data-reduced-motion='on'] .c-dl-pill__circle::before {
+    animation-duration: 0.01ms;
+    transition-duration: 0.01ms;
+  }
+}
