@@ -377,3 +377,17 @@ Mẫu mỗi mục:
 - Kiểm: lint ✅ (0 lỗi, 0 cảnh báo) · test ✅ (**44 file / 213 test pass**) · `vnlogos:check` ✅ · build API & PWA ✅ · kiểm tra kiến trúc/pháp lý & thị giác 390×844 Light/Dark qua 2 verifier độc lập ✅ · D1 migration `0004_checkin_venues.sql` + deploy Worker API & Cloudflare Pages ✅.
 - Dở: không có.
 - Bước tiếp: hậu kiểm thực tế trên `couple.io.vn` và APK `v0.0.51`.
+
+
+## 2026-12-05 01:38 — Phase C: Đợt nâng cấp UI từ Uiverse / Lucian, Dark Mode phân tầng & APK v0.0.52 (Gemini)
+- Làm:
+  - **C1 — Nền Dark phân tầng kiểu `lucianlabs.dev`** (`00-tokens.css`, `color-math.ts`, `theme/index.ts`, `index.html`, `offline.html`, `polaroid-cover.css`, `chat-menus.css`, Android `values-night*`): thay tông tím mận bằng 5 tầng trung tính `#07080D → #0D0E14 → #13141C → #1A1B25 → #252632` và chữ `#F4F0E8 / #CFCBD6 / #A8A5B3`, giữ nguyên accent hồng thương hiệu & chuẩn WCAG AA `>= 4.5:1`.
+  - **C2 — Heart Toggle Switch & Thu gọn màu nhấn tự do** (`forms.css`, `forms.ts`, `color-picker.ts`, `color-picker.css`): thay `.c-switch` bằng công tắc trái tim; giữ 8 ô màu gợi ý luôn hiện và ẩn phần pad/hue/hex tự do sau nút `Tự chọn màu` (`aria-expanded`, `inert` khi đóng).
+  - **C3 — Nút đổi nhanh Sáng/Tối** (`ui/theme-switch.ts`, `theme-switch.css`, `theme-toggle.ts`, `home.ts`): hiệu ứng trăng/mặt trời xoay 360° (Uiverse `Creatlydev/massive-quail-70`, MIT).
+  - **C4 — Nút Gửi máy bay giấy** (`ui/send-button.ts`, `send-button.css`, `messages/index.ts`, `home.ts`, `memories.ts`, `replies.ts`): hiệu ứng Lucian #005 (MIT) tông hồng thương hiệu, bay theo Promise thật (kèm quỹ đạo bay ở Chat), tick xanh khi xong, rung khi rỗng/lỗi.
+  - **C5 — Nút Download viên thuốc** (`ui/download-pill.ts`, `download-pill.css`, `profile.ts`, `anniversary-cards.ts`, `message-image-viewer.ts`): hiệu ứng Uiverse `nazar-gavrylyk/evil-dragon-24` (MIT) tông hồng-vàng cho Tải APK mới, Lưu ảnh kỷ niệm & Tải ảnh chat (biến thể compact), không báo xong giả khi lỗi.
+  - **C6 — Login vi-tương-tác** (`login.ts`, `onboarding.ts`, `auth-motion.css`): thích nghi Lucian #062 (MIT) với halo focus accent, mắt chớp mi + vạch chéo vẽ/xoá, cảnh báo Caps Lock, nút submit thu gọn thành spinner → tick xanh, rung thẻ + lỗi inline mở mượt, giữ nguyên luồng Email + OTP & Google.
+  - **C7 — Khắc phục Polaroid giật cục** (`polaroid-skeleton.css`, `home.ts`, `memories.ts`): skeleton dùng đúng cấu trúc thẻ thật (ảnh 1:1 + thanh caption + khung nhắn tin), preload `img.decode()` và cross-fade opacity không nhảy chiều cao.
+  - **C8 — 4 chỉnh sửa nhỏ** (`icons.ts`, `profile.ts`, `profile-copyright.ts`, `cards-studio.ts`, `MainActivity.kt`): đổi icon `attach` thành kẹp giấy nét mảnh, bỏ dòng ghi chú dưới nút Đăng xuất, đổi email hỗ trợ thành `support@aiths.cloud` dạng `mailto:` có hiệu ứng động (+ `ACTION_SENDTO` trên Android WebView), thay `<input type="date">` & `<select>` trong Xưởng thiệp bằng `createDateField` + `createSegmentedControl` kèm `formatIsoDateLocal()`.
+  - **C9 — Pháp lý, Tài liệu & Phát hành APK `v0.0.52` (`versionCode = 64`)**: cập nhật `THIRD_PARTY_LICENSES.md`, `HANDOFF.md`, `PROGRESS.md`, đóng gói `app-release.apk` (`11.8 MB`).
+- Kiểm: lint ✅ (0 lỗi) · test ✅ (**45 file / 222 test pass**) · build PWA ✅ · build Android Release APK `v0.0.52` ✅.

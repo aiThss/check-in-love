@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-11-30 23:44 bởi Gemini (Antigravity)
+Updated: 2026-12-05 01:38 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -54,27 +54,24 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - **Ẩm thực Việt trong Hộp bất ngờ & Chat Sticker (`apps/api/src/constants.ts`, `routes/random.ts`, `pages/random.ts`, `pages/messages/sticker-picker.ts`, `styles/20-pages/chat-menus.css`)**: tích hợp trọn bộ **36 món ngon Việt Nam** có minh hoạ + nhãn `"Quê: ..."` trong Hộp bất ngờ `"Ăn gì hôm nay?"`; thêm tab sticker **"Món ngon"** (36 con dấu tròn, lọc `Tất cả / Bắc / Trung / Nam` + tìm kiếm, header gọn 1 hàng trên màn hình 360px, chiều cao lưới cố định `236px` bằng px thuần chống sập `vh`/`dvh` trên Android WebView + gỡ `loading="lazy"` trên con dấu SVG) tự vẽ ra PNG `512×512` gửi qua luồng `POST /messages/sticker` sẵn có.
   - **Gắn thẻ địa điểm Check-in & Trạng thái trống (`0004_checkin_venues.sql`, `services/checkin-venues.ts`, `routes/checkins.ts`, `pages/checkin.ts`, `home.ts`, `memories.ts`, `polaroid-cover.ts`, `router.ts`)**: bộ chọn `"Đang ở đâu?"` tự gợi ý thương hiệu từ caption kèm tìm kiếm/danh mục trên cả Check-in ảnh & chữ; lưu bảng phụ `checkin_venues` theo cơ chế best-effort (`saveCheckinVenueBestEffort`, chia chunk `80` tham số D1, lỗi phụ không bao giờ làm hỏng check-in); huy hiệu địa điểm tuân thủ nhãn hiệu kích thước **`20–24px` (`<= 24px`)** có fallback chữ tắt màu sắc; bổ sung minh hoạ trạng thái trống (Hành trình yêu, Tin nhắn, Kỷ niệm, Album trống) và loader chuyển trang bát phở nảy (`pho-bo`, tự tắt khi bật `reduced-motion`).
 
-- [ ] **Phase C — Đợt UI từ Uiverse/Lucian (yêu cầu nguyên văn của user 2026-12-05; ĐANG CHỜ DUYỆT KẾ HOẠCH, chưa sửa mã)**. Kế hoạch: `implementation_plan_phase_c.md` trong thư mục artifact của hội thoại 96eda30c (bản sao ở `docs/redesign-v2/PHASE_C_PLAN.md` sau khi duyệt). Quyết định đã chốt với user: Download = APK + Lưu ảnh thiệp + Tải ảnh chat; Màu nhấn tự do ẩn sau nút (giữ 8 ô gợi ý); icon ghim = kẹp giấy nét mảnh vẽ lại; Chu kỳ = segmented 2 nút.
-  - [ ] "cái này ổn đấy" → Heart Toggle Switch thay `.c-switch` (`forms.css`, `forms.ts`)
-  - [ ] "nút download thì sử dụng tông màu đặc trưng còn hiệu ứng thì dùng của" Uiverse `nazar-gavrylyk/evil-dragon-24` (kèm credit MIT ở đầu code)
-  - [ ] "nút đổi nhanh sáng tối thì dùng" Uiverse `Creatlydev/massive-quail-70` (kèm credit MIT)
-  - [ ] "nút gửi thì tối ưu lại tông màu và sử dụng hiệu ứng của" Lucian UX/UI Prompt #005 (kèm credit MIT)
-  - [ ] "phần login tôi nghĩ có thể sử dụng" Lucian UX/UI Prompt #062 (kèm credit MIT)
-  - [ ] "phần polaroid (ảnh 1) bị hiệu ứng thị giác xấu do thiếu loading chiều dài thật của cả khung ảnh + phần nhắn tin ... trông bị giật cục"
-  - [ ] "cái phần tự custom màu nhấn riêng, tôi cần bạn để riêng vào một button đóng, chỉ mở ra khi được bấm"
-  - [ ] "màu nền mặc định ở darkmode trông như màu mắm tôm rất là xấu ... giống như web lucianlabs.dev ở darkmode, chia rất rõ nền dưới cùng màu đen đậm, xám đen, xám, xám trắng,... custom thêm màu đặc trưng của web ta"
-  - [ ] "messages đổi icon cái ghim khác, ghim hiện tại trông rất xấu"
-  - [ ] "xóa notes của đăng xuất khỏi thiết bị này"
-  - [ ] "email support ... đổi thành support@aiths.cloud và thêm hiệu ứng động kèm mailto"
-  - [ ] "xưởng thiệp ... cả 2 bộ chọn thời gian đều đang dùng form mặc định web ... làm tương tự với chọn chu kỳ" (`cards-studio.ts` L382-398)
+- [x] **Phase C — Đợt nâng cấp UI từ Uiverse / Lucian + dọn lỗi hiển thị (hoàn thành 100%, APK `v0.0.52` `versionCode 64`)**:
+  - [x] **Nền Dark phân tầng kiểu `lucianlabs.dev`** (`00-tokens.css`, `color-math.ts`, `theme/index.ts`, `index.html`, `offline.html`, `polaroid-cover.css`, `chat-menus.css`, Android `values-night*`): thay toàn bộ tông tím mận sang 5 tầng trung tính `#07080D → #0D0E14 → #13141C → #1A1B25 → #252632` + chữ `#F4F0E8 / #CFCBD6 / #A8A5B3`, giữ nguyên màu nhấn hồng đặc trưng & tương phản WCAG AA `>= 4.5:1`.
+  - [x] **Heart Toggle Switch** (`forms.css`, `forms.ts`): công tắc gạt có trái tim trong núm trượt lò xo, giữ `role="switch"` và vùng chạm `>= 44px`.
+  - [x] **Thu gọn bộ chọn màu nhấn tự do** (`color-picker.ts`, `color-picker.css`): giữ 8 ô màu gợi ý luôn hiện, ẩn ô kéo màu/hue/hex sau nút `Tự chọn màu` (`aria-expanded`, `inert` khi đóng) chống chạm nhầm khi cuộn trang.
+  - [x] **Nút đổi nhanh Sáng/Tối** (`ui/theme-switch.ts`, `theme-switch.css`, `theme-toggle.ts`, `home.ts`): hiệu ứng trăng/mặt trời xoay 360° (Uiverse `Creatlydev/massive-quail-70`, MIT).
+  - [x] **Nút Gửi máy bay giấy** (`ui/send-button.ts`, `send-button.css`, `messages/index.ts`, `home.ts`, `memories.ts`, `replies.ts`): hiệu ứng Lucian #005 (MIT) chuyển sang tông hồng thương hiệu, bay theo Promise thật, tick xanh khi xong, rung ô soạn khi rỗng/lỗi.
+  - [x] **Nút Download viên thuốc** (`ui/download-pill.ts`, `download-pill.css`, `profile.ts`, `anniversary-cards.ts`, `message-image-viewer.ts`): hiệu ứng Uiverse `nazar-gavrylyk/evil-dragon-24` (MIT) tông hồng-vàng cho Tải APK mới, Lưu ảnh thiệp & Tải ảnh chat (compact), lỗi tự hồi không báo xong giả.
+  - [x] **Login vi-tương-tác** (`login.ts`, `onboarding.ts`, `styles/20-pages/auth-motion.css`): thích nghi Lucian #062 (MIT) với halo focus accent, mắt chớp mi + vạch chéo vẽ/xoá, cảnh báo Caps Lock, nút submit thu gọn thành vòng tròn spinner → tick xanh, rung thẻ + lỗi inline mở mượt; giữ nguyên luồng Email + OTP & Google.
+  - [x] **Khắc phục Polaroid giật cục** (`polaroid-skeleton.css`, `home.ts`, `memories.ts`): khung chờ dùng đúng cấu trúc thẻ thật (ảnh 1:1 + caption + thanh nhắn tin), preload `img.decode()` và cross-fade opacity mượt, không nhảy chiều cao.
+  - [x] **4 chỉnh sửa nhỏ**: vẽ lại icon `attach` thành kẹp giấy nét mảnh (`icons.ts`), xoá dòng ghi chú dưới *Đăng xuất khỏi thiết bị này* (`profile.ts`), đổi email hỗ trợ sang `support@aiths.cloud` dạng `mailto:` có hiệu ứng động + hỗ trợ `ACTION_SENDTO` trong `MainActivity.kt`, và thay `<input type="date">` / `<select>` trong Xưởng thiệp (`cards-studio.ts`) bằng `createDateField` + `createSegmentedControl` kèm sửa múi giờ `formatIsoDateLocal()`.
 
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, hệ thống Hộp thiệp bí mật hai chiều (`v0.0.51`), Phase A và Phase B (`vnlogos` integration) đã hoàn thành 100%, vượt qua đầy đủ các vòng kiểm chứng độc lập, triển khai lên `main`, Cloudflare D1 (`0003_albums.sql`, `0004_checkin_venues.sql`) + Worker API (`api.couple.io.vn`) và Cloudflare Pages (`couple.io.vn`).**
+- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), và Phase C (12 hạng mục UI Uiverse/Lucian + Dark Mode phân tầng + Polaroid skeleton + APK `v0.0.52`) đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **44 file / 213 test pass** (có cưỡng chế giới hạn 100 tham số bind D1 trong `sqlite-test-d1.ts`).
-  - `npm run vnlogos:check`, `npm run build --workspace=apps/api` & `npm run build --workspace=apps/pwa`: xanh 100%.
-  - Android Release APK hiện hành: `v0.0.51` (`versionCode = 63`), đã ký release tại `app-release.apk`.
+  - `npm test`: **45 file / 222 test pass**.
+  - `npm run build --workspace=apps/pwa`: xanh 100%.
+  - Android Release APK hiện hành: `v0.0.52` (`versionCode = 64`), đã ký release tại `app-release.apk`.
 
 ## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
 1. Hậu kiểm thực tế các tính năng Phase A & Phase B (Album ảnh & icon địa danh `vnlogos`, Hộp bất ngờ 36 món Việt, sticker `"Món ngon"` trong Chat, huy hiệu `"Đang ở đâu?"` khi Check-in) trên `couple.io.vn` và APK `v0.0.51`.

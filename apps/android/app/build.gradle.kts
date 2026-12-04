@@ -12,8 +12,8 @@ android {
         applicationId = "com.example.lovecheck"
         minSdk = 24
         targetSdk = 36
-        versionCode = 63
-        versionName = "0.0.51"
+        versionCode = 64
+        versionName = "0.0.52"
     }
 
     signingConfigs {

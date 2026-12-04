@@ -53,3 +53,17 @@ SOFTWARE.
   3. Check IN Love is not affiliated with, endorsed by, or sponsored by any listed merchant brand.
   4. Bank logos (`logos/banks/`) and paid Pro previews (`site/pro/`) from `vnlogos` are **strictly excluded** and never copied into this repository.
 - If a trademark owner requests modification or removal of a brand tile, removing its ID from `apps/pwa/vn-manifest.json` and running `npm run vnlogos:sync` deletes the asset cleanly while preserving historical check-in display names via plain text/initial fallback badges.
+
+---
+
+## 3. Interactive UI Micro-Interactions & Controls (MIT License)
+
+- **Animated Download Pill** (`apps/pwa/src/ui/download-pill.ts`, `apps/pwa/src/styles/10-components/download-pill.css`):
+  - From Uiverse.io by `nazar-gavrylyk` — <https://uiverse.io/nazar-gavrylyk/evil-dragon-24>
+  - MIT License, Copyright (c) nazar-gavrylyk (Nazar)
+- **Animated Sun/Moon Theme Switch** (`apps/pwa/src/ui/theme-switch.ts`, `apps/pwa/src/styles/10-components/theme-switch.css`):
+  - From Uiverse.io by `Creatlydev` — <https://uiverse.io/Creatlydev/massive-quail-70>
+  - MIT License, Copyright (c) Creatlydev (Samir Yangua Ruiz)
+- **Paper-Plane Send Button & Login Micro-Interactions** (`apps/pwa/src/ui/send-button.ts`, `apps/pwa/src/styles/10-components/send-button.css`, `apps/pwa/src/styles/20-pages/auth-motion.css`):
+  - Adapted from Lucian UX/UI Prompt #005 (<https://lucianlabs.dev/uxui-prompt/#005>) & Prompt #062 (<https://lucianlabs.dev/uxui-prompt/#062>)
+  - MIT License, Copyright (c) 2026 Seokwoooo
