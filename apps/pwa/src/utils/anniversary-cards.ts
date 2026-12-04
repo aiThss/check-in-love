@@ -533,10 +533,18 @@ function ensureStyles(): void {
     }
     .occasion-shell.is-revealed .occasion-hint { opacity: 0; }
     .occasion-actions {
-      display: none; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+      display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
       width: min(390px, 100%);
     }
     .occasion-overlay.is-card-revealed .occasion-actions { display: flex; }
+    .occasion-actions__download-row {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; min-height: 52px;
+    }
+    .occasion-actions__secondary-row {
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px;
+      width: 100%;
+    }
     .occasion-action-btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       min-height: 40px; padding: 8px 14px; border-radius: 999px;
@@ -1021,17 +1029,23 @@ export function openOccasionCardModal(card: OccasionCard, options: OpenOccasionC
       </div>
     </section>
     <div class="occasion-actions">
-      <button type="button" data-card-action="download" aria-label="Lưu ảnh kỷ niệm"></button>
-      ${options.isDraftPreview ? '' : `
-        <button type="button" class="occasion-action-btn occasion-action-btn--primary" data-card-action="reply">
-          ${iconMarkup('send', { size: 16 })}<span>Nhắn lời thương</span>
-        </button>
+      <div class="occasion-actions__download-row">
+        <button type="button" data-card-action="download" aria-label="Lưu ảnh kỷ niệm"></button>
+      </div>
+      ${options.isDraftPreview && !options.skipScratch ? '' : `
+        <div class="occasion-actions__secondary-row">
+          ${options.isDraftPreview ? '' : `
+            <button type="button" class="occasion-action-btn occasion-action-btn--primary" data-card-action="reply">
+              ${iconMarkup('send', { size: 16 })}<span>Nhắn lời thương</span>
+            </button>
+          `}
+          ${options.skipScratch ? `
+            <button type="button" class="occasion-action-btn" data-card-action="rescratch">
+              ${iconMarkup('scratch-card', { size: 16 })}<span>Cào lại</span>
+            </button>
+          ` : ''}
+        </div>
       `}
-      ${options.skipScratch ? `
-        <button type="button" class="occasion-action-btn" data-card-action="rescratch">
-          ${iconMarkup('scratch-card', { size: 16 })}<span>Cào lại</span>
-        </button>
-      ` : ''}
     </div>
   `;
 

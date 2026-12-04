@@ -48,9 +48,9 @@ describe('Design System v2 (P1 Foundation)', () => {
     expect(meetsWcagAA('#6e4b57', '#f8e2e7')).toBe(true);
 
     // Base text hierarchy on dark plum surface
-    expect(meetsWcagAA('#F4F0E8', '#1A1B25')).toBe(true);
-    expect(meetsWcagAA('#CFCBD6', '#1A1B25')).toBe(true);
-    expect(meetsWcagAA('#A8A5B3', '#1A1B25')).toBe(true);
+    expect(meetsWcagAA('#FFFFFF', '#262A3A')).toBe(true);
+    expect(meetsWcagAA('#E6E8F0', '#262A3A')).toBe(true);
+    expect(meetsWcagAA('#BFC3D4', '#262A3A')).toBe(true);
 
     // Gold sticker badges (light & dark)
     expect(meetsWcagAA('#1f0f15', '#ffeaa7')).toBe(true);

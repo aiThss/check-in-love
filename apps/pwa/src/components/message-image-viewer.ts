@@ -32,7 +32,7 @@ function openNativePhotoViewer(imageUrl: string, alt: string): boolean {
   }
 }
 
-async function downloadViewerImage(url: string): Promise<void> {
+async function downloadViewerImage(url: string, imgEl?: HTMLImageElement | null): Promise<void> {
   const fileName = `check-in-love-${Date.now()}.jpg`;
   const nativeBridge = window.LoveCheckAndroid as {
     downloadFile?: (url: string, fileName: string) => void;
@@ -43,10 +43,7 @@ async function downloadViewerImage(url: string): Promise<void> {
     return;
   }
 
-  try {
-    const response = await fetch(url, { mode: 'cors' });
-    if (!response.ok) throw new Error('Download failed');
-    const blob = await response.blob();
+  const triggerBlobDownload = (blob: Blob): void => {
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = blobUrl;
@@ -56,16 +53,44 @@ async function downloadViewerImage(url: string): Promise<void> {
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2_000);
     showToast('Đã lưu ảnh về thiết bị!', 'success');
+  };
+
+  try {
+    const response = await fetch(url, { mode: 'cors' });
+    if (!response.ok) throw new Error('Download failed');
+    const blob = await response.blob();
+    triggerBlobDownload(blob);
+    return;
   } catch {
+    // Fallback 1: rasterize displayed image via canvas if CORS-clean
+    if (imgEl && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = imgEl.naturalWidth;
+        canvas.height = imgEl.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(imgEl, 0, 0);
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.94));
+          if (blob) {
+            triggerBlobDownload(blob);
+            return;
+          }
+        }
+      } catch {
+        // Canvas tainted — fall through to same-tab download attribute
+      }
+    }
+
+    // Fallback 2: anchor with download attribute (no target=_blank jump so user sees animation)
     const link = document.createElement('a');
     link.href = url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
     link.download = fileName;
+    link.rel = 'noopener noreferrer';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    showToast('Đã mở ảnh để lưu về máy', 'info');
+    showToast('Đã bắt đầu tải ảnh về máy!', 'success');
   }
 }
 
@@ -111,13 +136,13 @@ export function openMessageImageViewer(
 
   const downloadButton = document.createElement('button');
   downloadButton.type = 'button';
-  downloadButton.className = 'message-image-viewer-download';
+  downloadButton.className = 'message-image-viewer-download c-dl-pill--viewer';
   downloadButton.setAttribute('aria-label', 'Tải ảnh về máy');
   const downloadCtrl = enhanceDownloadButton(downloadButton, {
-    label: 'Tải ảnh về máy',
+    label: 'Tải ảnh',
     doneLabel: 'Đã lưu',
-    variant: 'compact',
-    autoResetMs: 1800,
+    variant: 'pill',
+    autoResetMs: 2200,
   });
 
   topBar.append(closeButton, downloadButton);
@@ -203,7 +228,7 @@ export function openMessageImageViewer(
   downloadButton.addEventListener('click', (event) => {
     event.stopPropagation();
     triggerHaptic('tap');
-    void downloadCtrl.run(() => downloadViewerImage(gallery[currentIndex] ?? imageUrl)).catch(() => {});
+    void downloadCtrl.run(() => downloadViewerImage(gallery[currentIndex] ?? imageUrl, image)).catch(() => {});
   });
 
   backdrop.addEventListener('click', (event) => {

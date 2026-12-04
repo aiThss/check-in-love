@@ -8,8 +8,12 @@ import android.os.Environment
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -20,7 +24,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -29,6 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -99,13 +110,13 @@ fun PhotoViewerScreen(
     val backdrop = rememberBackdrop()
 
     val bgBrush = if (isDark) {
-        Brush.verticalGradient(colors = listOf(Color(0xFF3A2230), Color(0xFF261824)))
+        Brush.verticalGradient(colors = listOf(Color(0xFF1D202E), Color(0xFF07080D)))
     } else {
         Brush.verticalGradient(colors = listOf(Color(0xFFFFF4F7), Color(0xFFF8E2E7)))
     }
-    val primaryInk = if (isDark) Color(0xFFFFF0F5) else Color(0xFF2A101D)
-    val secondaryInk = if (isDark) Color(0xFFE5B8CE) else Color(0xFF6F4B5B)
-    val borderTint = if (isDark) Color(0x66FFAACD) else Color(0x442A101D)
+    val primaryInk = if (isDark) Color(0xFFFFFFFF) else Color(0xFF2A101D)
+    val secondaryInk = if (isDark) Color(0xFFBFC3D4) else Color(0xFF6F4B5B)
+    val borderTint = if (isDark) Color(0x3DFFFFFF) else Color(0x442A101D)
     val photoShape = RoundedCornerShape(18.dp)
 
     Box(
@@ -255,27 +266,154 @@ fun PhotoViewerScreen(
                 Text("✕", color = primaryInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             }
 
-            IconButton(
-                onClick = onDownload,
-                modifier = Modifier
-                    .size(46.dp)
-                    .liquidGlass(
-                        backdrop = backdrop,
-                        shape = CircleShape,
-                        isInteractive = true,
-                        tintColor = Color(0xFFFF5C93),
-                        surfaceAlpha = if (isDark) 0.46f else 0.88f,
-                        maxScale = 1.28f,
-                    )
-                    .border(1.dp, Color(0x88FFD2E8), CircleShape),
-            ) {
-                Text(
-                    text       = "↓",
-                    color      = Color.White,
-                    fontSize   = 20.sp,
-                    fontWeight = FontWeight.Bold,
+            AnimatedDownloadPill(
+                isDark = isDark,
+                onDownload = onDownload,
+            )
+        }
+    }
+}
+
+private enum class DownloadPillPhase { IDLE, RUNNING, DONE }
+
+/**
+ * Animated Download Pill matching Uiverse nazar-gavrylyk/evil-dragon-24 (MIT) in Check IN Love rose/gold tones.
+ */
+@Composable
+private fun AnimatedDownloadPill(
+    isDark: Boolean,
+    onDownload: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    var phase by remember { mutableStateOf(DownloadPillPhase.IDLE) }
+
+    val pillWidth by animateDpAsState(
+        targetValue = when (phase) {
+            DownloadPillPhase.IDLE -> 128.dp
+            DownloadPillPhase.RUNNING -> 46.dp
+            DownloadPillPhase.DONE -> 114.dp
+        },
+        animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
+        label = "dl_pill_w",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (phase == DownloadPillPhase.DONE) Color(0xFF4ADE80) else Color(0xFFE0246A),
+        animationSpec = tween(durationMillis = 320),
+        label = "dl_pill_border",
+    )
+    val circleRotation by animateFloatAsState(
+        targetValue = if (phase == DownloadPillPhase.RUNNING) 180f else 0f,
+        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        label = "dl_circle_rot",
+    )
+    val fillProgress by animateFloatAsState(
+        targetValue = if (phase == DownloadPillPhase.RUNNING) 1f else 0f,
+        animationSpec = tween(durationMillis = if (phase == DownloadPillPhase.RUNNING) 1400 else 10, easing = FastOutSlowInEasing),
+        label = "dl_fill",
+    )
+    val infiniteTransition = rememberInfiniteTransition(label = "dl_orbit_inf")
+    val orbitDeg by infiniteTransition.animateFloat(
+        initialValue = -90f,
+        targetValue = 270f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 1350, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "dl_orbit_deg",
+    )
+
+    val pillBg = if (isDark) Color(0xE6262A3A) else Color(0xF2FFF8F4)
+    val idleInk = if (isDark) Color.White else Color(0xFF1F0F15)
+
+    Box(
+        modifier = Modifier
+            .width(pillWidth)
+            .height(46.dp)
+            .clip(CircleShape)
+            .background(pillBg)
+            .border(2.dp, borderColor, CircleShape)
+            .clickable(enabled = phase == DownloadPillPhase.IDLE) {
+                if (phase != DownloadPillPhase.IDLE) return@clickable
+                phase = DownloadPillPhase.RUNNING
+                onDownload()
+                scope.launch {
+                    delay(1500)
+                    phase = DownloadPillPhase.DONE
+                    delay(2200)
+                    phase = DownloadPillPhase.IDLE
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        if (phase == DownloadPillPhase.RUNNING) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val rad = Math.toRadians(orbitDeg.toDouble())
+                val r = size.minDimension / 2f - 4.dp.toPx()
+                val cx = size.width / 2f + (cos(rad) * r).toFloat()
+                val cy = size.height / 2f + (sin(rad) * r).toFloat()
+                drawCircle(
+                    color = Color(0xFFFFE58F),
+                    radius = 3.5.dp.toPx(),
+                    center = Offset(cx, cy),
                 )
             }
+        }
+
+        if (phase != DownloadPillPhase.DONE) {
+            Box(
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(Color(0xFFE0246A))
+                    .rotate(circleRotation),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (phase == DownloadPillPhase.RUNNING) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .fillMaxHeight(fillProgress)
+                            .background(Color(0xFF8F0D3B)),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(11.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(Color(0xFFFFE58F)),
+                    )
+                } else {
+                    Text(
+                        text = "↓",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+        }
+
+        if (phase == DownloadPillPhase.IDLE) {
+            Text(
+                text = "Tải ảnh",
+                color = idleInk,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 40.dp, end = 10.dp),
+                textAlign = TextAlign.Center,
+            )
+        } else if (phase == DownloadPillPhase.DONE) {
+            Text(
+                text = "✓ Đã lưu",
+                color = Color(0xFF4ADE80),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.fillMaxWidth(),
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

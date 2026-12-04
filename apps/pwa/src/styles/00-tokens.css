@@ -205,75 +205,75 @@
     --ease: var(--ease-standard);
   }
 
-  /* ── Dark Theme (Layered Ink: #07080D → #252632, accent giữ hồng) ── */
+  /* ── Dark Theme (Clean Layered Charcoal: #07080D canvas → luminous slate cards) ── */
   [data-theme='dark'] {
     color-scheme: dark;
 
     --neutral-1: #07080D;
-    --neutral-2: #0D0E14;
-    --neutral-3: #13141C;
-    --neutral-4: #1A1B25;
-    --neutral-5: #252632;
-    --neutral-6: #343646;
-    --neutral-7: #4E5064;
-    --neutral-8: #7A7C90;
-    --neutral-9: #A8A5B3;
-    --neutral-10: #CFCBD6;
-    --neutral-11: #E9E5EC;
-    --neutral-12: #F4F0E8;
+    --neutral-2: #13151F;
+    --neutral-3: #1D202E;
+    --neutral-4: #262A3A;
+    --neutral-5: #32374B;
+    --neutral-6: #444A62;
+    --neutral-7: #5D647E;
+    --neutral-8: #868DA6;
+    --neutral-9: #B5B9C9;
+    --neutral-10: #D9DCE6;
+    --neutral-11: #EFF1F6;
+    --neutral-12: #FFFFFF;
 
-    --accent-50: color-mix(in srgb, var(--accent-500) 14%, #07080D);
-    --accent-100: color-mix(in srgb, var(--accent-500) 22%, #0D0E14);
-    --accent-200: color-mix(in srgb, var(--accent-500) 34%, #13141C);
+    --accent-50: color-mix(in srgb, var(--accent-500) 20%, #262A3A);
+    --accent-100: color-mix(in srgb, var(--accent-500) 30%, #262A3A);
+    --accent-200: color-mix(in srgb, var(--accent-500) 42%, #32374B);
     --accent-600: #e0246a; /* >= 4.54:1 with #ffffff */
-    --accent-700: #ff8fb6; /* >= 6.40:1 on #1A1B25 */
+    --accent-700: #ff8fb6; /* >= 6.68:1 on #262A3A */
     --accent-on-solid: #ffffff;
 
     --bg-canvas: #07080D;
     --bg-canvas-gradient:
-      radial-gradient(circle at 88% 4%, rgba(255, 59, 127, 0.10), transparent 34%),
-      linear-gradient(180deg, #07080D 0%, #0A0B11 100%);
-    --surface-paper: #1A1B25;
-    --surface-elevated: #252632;
-    --surface-subtle: #13141C;
-    --surface-sunken: #0D0E14;
-    --overlay-scrim: rgba(2, 3, 6, 0.68);
+      radial-gradient(circle at 88% 4%, rgba(255, 59, 127, 0.13), transparent 36%),
+      linear-gradient(180deg, #07080D 0%, #0C0E16 100%);
+    --surface-paper: #262A3A;
+    --surface-elevated: #32374B;
+    --surface-subtle: #1D202E;
+    --surface-sunken: #13151F;
+    --overlay-scrim: rgba(4, 6, 12, 0.64);
 
-    --ink-1: #F4F0E8;
-    --ink-2: #CFCBD6;
-    --ink-3: #A8A5B3; /* >= 6.5:1 on #1A1B25 */
+    --ink-1: #FFFFFF;
+    --ink-2: #E6E8F0;
+    --ink-3: #BFC3D4; /* >= 8.12:1 on #262A3A */
     --ink-inverse: #07080D;
 
-    --border-subtle: rgba(255, 255, 255, 0.08);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --ink-stroke-color: #ffb3d1;
+    --border-subtle: rgba(255, 255, 255, 0.14);
+    --border-strong: rgba(255, 255, 255, 0.26);
+    --ink-stroke-color: #ffb8d4;
 
-    --gold-bg: #543700;
-    --gold-ink: #ffd875; /* >= 7.8:1 on #543700 */
-    --gold-border: #ffd875;
+    --gold-bg: #4b3b13;
+    --gold-ink: #ffe58f; /* >= 8.5:1 on #4b3b13 */
+    --gold-border: #ffe58f;
 
-    --bubble-them-bg: #252632;
+    --bubble-them-bg: #32374B;
     --bubble-them-ink: #ffffff;
-    --bubble-seen: #ffd875;
+    --bubble-seen: #ffe58f;
 
     --color-success: #4ade80;
-    --color-success-soft: rgba(34, 197, 94, 0.18);
+    --color-success-soft: rgba(34, 197, 94, 0.22);
     --color-warning: #fbbf24;
-    --color-warning-soft: rgba(245, 158, 11, 0.2);
+    --color-warning-soft: rgba(245, 158, 11, 0.24);
     --color-danger: #ff8a93;
-    --color-danger-soft: rgba(244, 63, 94, 0.22);
+    --color-danger-soft: rgba(244, 63, 94, 0.24);
     --color-info: #93c5fd;
-    --color-info-soft: rgba(59, 130, 246, 0.22);
+    --color-info-soft: rgba(59, 130, 246, 0.24);
 
-    --glass-nav-bg: rgba(19, 20, 28, 0.84);
-    --glass-nav-border: rgba(255, 255, 255, 0.10);
-    --glass-sheet-bg: rgba(19, 20, 28, 0.95);
-    --glass-composer-bg: rgba(19, 20, 28, 0.88);
+    --glass-nav-bg: rgba(34, 38, 52, 0.78);
+    --glass-nav-border: rgba(255, 255, 255, 0.18);
+    --glass-sheet-bg: rgba(38, 42, 58, 0.90);
+    --glass-composer-bg: rgba(34, 38, 52, 0.84);
 
-    --elev-1: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-    --elev-2: 0 12px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-    --elev-3: 0 18px 42px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.09);
-    --elev-4: 0 26px 56px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --elev-1: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --elev-2: 0 12px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+    --elev-3: 0 18px 42px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    --elev-4: 0 26px 56px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   /* ── 8 Young, Fresh Quick-Pick Presets + Legacy Presets (WCAG AA) ── */
@@ -450,7 +450,7 @@
     --accent-600: var(--accent-custom-dark-solid-bg, #e0246a);
     --accent-700: var(--accent-custom-dark-ink-on-paper, #ff8fb6);
     --accent-on-solid: var(--accent-custom-dark-on-solid, #ffffff);
-    --accent-paper-bg: var(--accent-custom-dark-paper-bg, #1A1B25);
+    --accent-paper-bg: var(--accent-custom-dark-paper-bg, #262A3A);
     --surface-subtle: color-mix(in srgb, var(--accent-500) 10%, var(--accent-paper-bg));
   }
 
@@ -487,9 +487,9 @@
       --glass-composer-bg: #fff8f4;
     }
     [data-theme='dark'] {
-      --glass-nav-bg: #13141C;
-      --glass-sheet-bg: #13141C;
-      --glass-composer-bg: #13141C;
+      --glass-nav-bg: #222634;
+      --glass-sheet-bg: #262A3A;
+      --glass-composer-bg: #222634;
     }
   }
 }

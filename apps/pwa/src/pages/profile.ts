@@ -177,8 +177,31 @@ function buildApkCard(): HTMLElement {
     });
     checkBtn.addEventListener('click', () => void checkApkUpdate(statusEl, checkBtn, downloadBtn, downloadCtrl));
     downloadBtn.addEventListener('click', () => {
-      void downloadCtrl.run(() => {
-        window.location.href = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
+      const targetUrl = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
+      const isApkFile = targetUrl.toLowerCase().endsWith('.apk');
+      const nativeBridge = window.LoveCheckAndroid as {
+        downloadFile?: (url: string, fileName: string) => void;
+      } | undefined;
+      void downloadCtrl.run(async () => {
+        if (isApkFile && nativeBridge?.downloadFile) {
+          nativeBridge.downloadFile(targetUrl, 'check-in-love-latest.apk');
+          showToast('Đang tải bản cập nhật APK...', 'success');
+          return;
+        }
+        // Let the download pill animation complete before triggering download/navigation
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 1450));
+        if (isApkFile) {
+          const link = document.createElement('a');
+          link.href = targetUrl;
+          link.download = 'check-in-love-latest.apk';
+          link.rel = 'noopener noreferrer';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          showToast('Đã bắt đầu tải APK mới!', 'success');
+        } else {
+          window.open(targetUrl, '_blank', 'noopener,noreferrer');
+        }
       });
     });
   }

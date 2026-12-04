@@ -189,7 +189,21 @@
     visibility: visible;
   }
 
-  /* Compact circular variant (Message Image Viewer) */
+  /* Compact pill variant for top bars (Chat Image Viewer) */
+  .c-dl-pill--viewer {
+    --dl-w: 132px;
+    --dl-done-w: 118px;
+    --dl-h: 46px;
+    --dl-circle: 34px;
+  }
+
+  .c-dl-pill--viewer .c-dl-pill__title {
+    left: 42px;
+    right: 12px;
+    font-size: 13px;
+  }
+
+  /* Compact circular variant */
   .c-dl-pill--compact {
     --dl-w: 44px;
     --dl-done-w: 44px;

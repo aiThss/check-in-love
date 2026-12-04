@@ -95,7 +95,7 @@ export function enhanceDownloadButton(
     button.classList.add('is-running');
 
     const startedAt = Date.now();
-    const minSpinMs = isReducedOrTest() ? 0 : 950;
+    const minSpinMs = isReducedOrTest() ? 0 : 1550;
 
     try {
       await task();
