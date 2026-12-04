@@ -21,6 +21,7 @@ import { createReplyToggle, getReplyPagePath } from '../components/reply-toggle'
 import { createMessage } from '../api/messages';
 import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createAvatarPair, createButton } from '../ui/primitives';
+import { createThemeSwitch } from '../ui/theme-switch';
 import { attachPullToRefresh, createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
 import { createVnVenueChip } from '../ui/vn-icon';
@@ -737,29 +738,23 @@ export function renderHomePage(): HTMLElement {
   const rightActions = document.createElement('div');
   rightActions.className = 'p-home-actions';
 
-  const syncQuickThemeButton = (pref: UiThemePreference): void => {
-    const iconName = getThemeIconName(pref);
-    const isDark = iconName === 'sun';
-    themeBtn.innerHTML = iconMarkup(iconName, { size: 20 });
-    const label = isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
-    themeBtn.setAttribute('aria-label', label);
-    themeBtn.setAttribute('aria-pressed', String(isDark));
-    themeBtn.title = label;
-  };
-
-  const themeBtn = document.createElement('button');
-  themeBtn.type = 'button';
-  themeBtn.className = 'c-icon-btn';
-  syncQuickThemeButton(state.theme);
-  themeBtn.addEventListener('click', () => {
-    const isDark = getResolvedTheme(store.get().theme) === 'dark';
-    const next: 'light' | 'dark' = isDark ? 'light' : 'dark';
-    triggerHaptic('select');
-    store.set({ theme: next });
-    applyTheme(next);
-    setUiTheme(next);
-    syncQuickThemeButton(next);
+  const themeSwitch = createThemeSwitch({
+    isDark: getThemeIconName(state.theme) === 'sun',
+    className: 'c-icon-btn',
+    onToggle: () => {
+      const isDark = getResolvedTheme(store.get().theme) === 'dark';
+      const next: 'light' | 'dark' = isDark ? 'light' : 'dark';
+      triggerHaptic('select');
+      store.set({ theme: next });
+      applyTheme(next);
+      setUiTheme(next);
+      themeSwitch.sync(next === 'dark');
+    },
   });
+  const themeBtn = themeSwitch.element;
+  const syncQuickThemeButton = (pref: UiThemePreference): void => {
+    themeSwitch.sync(getThemeIconName(pref) === 'sun');
+  };
 
   const refreshBtn = document.createElement('button');
   refreshBtn.type = 'button';

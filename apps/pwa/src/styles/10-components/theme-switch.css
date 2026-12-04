@@ -1,0 +1,92 @@
+/* ============================================================
+   10-components/theme-switch.css — Animated Sun/Moon Theme Switch
+   From Uiverse.io by Creatlydev - https://uiverse.io/Creatlydev/massive-quail-70
+   MIT License, Copyright (c) Creatlydev (Samir Yangua Ruiz)
+   ============================================================ */
+
+@layer components {
+  .c-theme-switch {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--surface-elevated);
+    box-shadow: var(--elev-1);
+    cursor: pointer;
+    line-height: 1;
+    overflow: hidden;
+    touch-action: manipulation;
+    transition:
+      transform var(--duration-instant) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-theme-switch:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  .c-theme-switch:focus-visible {
+    outline: 3px solid var(--accent-600);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .c-theme-switch:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      box-shadow: var(--elev-2);
+    }
+  }
+
+  .c-theme-switch__icon {
+    grid-column: 1 / 1;
+    grid-row: 1 / 1;
+    display: grid;
+    place-items: center;
+    line-height: 0.1;
+    transition: transform 500ms var(--ease-standard);
+    pointer-events: none;
+  }
+
+  .c-theme-switch__icon svg {
+    width: 22px;
+    height: 22px;
+    display: block;
+  }
+
+  .c-theme-switch__icon--moon {
+    color: var(--accent-600);
+    transition-delay: 200ms;
+    transform: rotate(0deg) scale(1);
+  }
+
+  .c-theme-switch__icon--sun {
+    color: var(--gold-ink);
+    transition-delay: 0ms;
+    transform: scale(0) rotate(0deg);
+  }
+
+  .c-theme-switch.is-dark .c-theme-switch__icon--moon,
+  .c-theme-switch[aria-checked='true'] .c-theme-switch__icon--moon {
+    transition-delay: 0ms;
+    transform: rotate(360deg) scale(0);
+  }
+
+  .c-theme-switch.is-dark .c-theme-switch__icon--sun,
+  .c-theme-switch[aria-checked='true'] .c-theme-switch__icon--sun {
+    transition-delay: 200ms;
+    transform: scale(1) rotate(360deg);
+  }
+
+  [data-reduced-motion='on'] .c-theme-switch__icon {
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+  }
+}
