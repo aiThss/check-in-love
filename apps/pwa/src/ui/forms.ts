@@ -146,6 +146,8 @@ export function createSwitch(options: SwitchOptions): SwitchController {
   track.setAttribute('aria-hidden', 'true');
   const thumb = document.createElement('span');
   thumb.className = 'c-switch__thumb';
+  thumb.innerHTML =
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-9.6-9.2C.9 8.6 2.8 5 6.4 5c2 0 3.7 1 4.6 2.5C11.9 6 13.6 5 15.6 5c3.6 0 5.5 3.6 4 6.8C19.5 16.3 12 21 12 21Z"/></svg>';
   track.appendChild(thumb);
   btn.appendChild(track);
 

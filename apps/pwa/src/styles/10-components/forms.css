@@ -104,25 +104,40 @@
     touch-action: manipulation;
   }
 
+  /* Heart Toggle Switch: n\u00fam tr\u01b0\u1ee3t c\u00f3 tr\u00e1i tim, b\u1eadt = n\u1ec1n accent */
   .c-switch__track {
     position: relative;
-    width: 50px;
-    height: 30px;
+    width: 56px;
+    height: 32px;
     border-radius: var(--radius-pill);
     background-color: var(--surface-sunken);
-    border: 1.5px solid var(--border-strong);
-    transition: background-color var(--duration-fast) var(--ease-standard);
+    border: 2px solid var(--border-strong);
+    transition:
+      background-color var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard);
   }
 
   .c-switch__thumb {
     position: absolute;
     top: 2px;
     left: 2px;
-    width: 23px;
-    height: 23px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
     background-color: #ffffff;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.24);
+    color: #8c8497;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    transition:
+      transform var(--duration-base) var(--ease-spring),
+      color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-switch__thumb svg {
+    width: 13px;
+    height: 13px;
+    display: block;
     transition: transform var(--duration-base) var(--ease-spring);
   }
 
@@ -132,7 +147,12 @@
   }
 
   .c-switch[aria-checked='true'] .c-switch__thumb {
-    transform: translateX(20px);
+    transform: translateX(24px);
+    color: var(--accent-600);
+  }
+
+  .c-switch[aria-checked='true'] .c-switch__thumb svg {
+    transform: scale(1.15);
   }
 
   .c-switch:disabled {

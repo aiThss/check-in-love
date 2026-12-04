@@ -263,6 +263,88 @@
     text-overflow: ellipsis;
   }
 
+  /* ── Free picker thu g\u1ecdn sau n\u00fat (m\u1eb7c \u0111\u1ecbnh \u0111\u00f3ng) ─────────────── */
+  .c-accent-picker__toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-subtle);
+    color: var(--ink-1);
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-accent-picker__toggle:focus-visible {
+    outline: 3px solid var(--accent-600);
+    outline-offset: 2px;
+  }
+
+  .c-accent-picker__toggle-dot {
+    width: 22px;
+    height: 22px;
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(#ff3b7f, #ffb347, #7ee08a, #4aa8ff, #a56bff, #ff3b7f);
+    border: 2px solid var(--border-strong);
+  }
+
+  .c-accent-picker.is-custom .c-accent-picker__toggle-dot {
+    background: var(--cp-current-hex, #ff2e6c);
+  }
+
+  .c-accent-picker__toggle-label {
+    flex: 1;
+    text-align: left;
+  }
+
+  .c-accent-picker__toggle-chevron {
+    display: grid;
+    place-items: center;
+    color: var(--ink-3);
+    transition: transform var(--duration-base) var(--ease-spring);
+  }
+
+  .c-accent-picker.is-free-open .c-accent-picker__toggle-chevron {
+    transform: rotate(180deg);
+  }
+
+  .c-accent-picker__free {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--duration-base) var(--ease-standard),
+      visibility 0s linear var(--duration-base);
+  }
+
+  .c-accent-picker.is-free-open .c-accent-picker__free {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--duration-base) var(--ease-standard),
+      visibility 0s;
+  }
+
+  .c-accent-picker__free-inner {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .c-accent-picker.is-free-open .c-accent-picker__free-inner {
+    padding-top: var(--space-1);
+  }
+
   /* ── Wide-Gamut Display-P3 Enhancements ────────────────────── */
   @media (color-gamut: p3) {
     .c-accent-picker__pad {

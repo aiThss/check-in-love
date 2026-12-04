@@ -187,6 +187,26 @@ describe('Free Accent Colour Engine & Tactile Picker', () => {
     expect(document.documentElement.style.getPropertyValue('--accent-custom-500')).toBe('#38a3ff');
   });
 
+  it('keeps the free colour picker collapsed behind a toggle until tapped', () => {
+    const picker = createAccentPicker();
+    document.body.appendChild(picker.element);
+
+    const toggle = picker.element.querySelector<HTMLButtonElement>('.c-accent-picker__toggle')!;
+    const free = picker.element.querySelector<HTMLElement>('.c-accent-picker__free')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(free.id);
+    expect(free.hasAttribute('inert')).toBe(true);
+    expect(picker.element.classList.contains('is-free-open')).toBe(false);
+
+    toggle.click();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(free.hasAttribute('inert')).toBe(false);
+    expect(picker.element.classList.contains('is-free-open')).toBe(true);
+
+    toggle.click();
+    expect(free.hasAttribute('inert')).toBe(true);
+  });
+
   it('renders accessible custom Accent Picker (pad, hue, hex, 8 swatches, zero native input[type=color])', () => {
     const onChange = vi.fn();
     const picker = createAccentPicker({ onChange });

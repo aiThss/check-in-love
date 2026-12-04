@@ -200,7 +200,34 @@ export function createAccentPicker(options: AccentPickerOptions = {}): AccentPic
     swatchesWrap.appendChild(btn);
   }
 
-  root.append(pad, hueBar, bar, swatchesWrap);
+  // 5. Free picker (pad + hue + hex) ẩn sau nút, mặc định đóng để không chạm nhầm khi cuộn trang
+  const freeId = `cp-free-${Math.random().toString(36).slice(2, 8)}`;
+  const toggleBtn = document.createElement('button');
+  toggleBtn.type = 'button';
+  toggleBtn.className = 'c-accent-picker__toggle';
+  toggleBtn.setAttribute('aria-expanded', 'false');
+  toggleBtn.setAttribute('aria-controls', freeId);
+  toggleBtn.innerHTML = `<span class="c-accent-picker__toggle-dot" aria-hidden="true"></span><span class="c-accent-picker__toggle-label">Tự chọn màu</span><span class="c-accent-picker__toggle-chevron" aria-hidden="true">${iconMarkup('chevron-down', { size: 16 })}</span>`;
+
+  const free = document.createElement('div');
+  free.className = 'c-accent-picker__free';
+  free.id = freeId;
+  free.setAttribute('inert', '');
+  const freeInner = document.createElement('div');
+  freeInner.className = 'c-accent-picker__free-inner';
+  freeInner.append(pad, hueBar, bar);
+  free.appendChild(freeInner);
+
+  const onToggleFree = (): void => {
+    const open = toggleBtn.getAttribute('aria-expanded') !== 'true';
+    toggleBtn.setAttribute('aria-expanded', String(open));
+    root.classList.toggle('is-free-open', open);
+    if (open) free.removeAttribute('inert');
+    else free.setAttribute('inert', '');
+  };
+  toggleBtn.addEventListener('click', onToggleFree);
+
+  root.append(swatchesWrap, toggleBtn, free);
 
   function getActiveLabel(): string {
     if (currentAccentId !== 'custom') {
@@ -216,6 +243,7 @@ export function createAccentPicker(options: AccentPickerOptions = {}): AccentPic
     const isDark = getResolvedTheme() === 'dark';
     const activePal = isDark ? derived.dark : derived.light;
 
+    root.classList.toggle('is-custom', currentAccentId === 'custom');
     root.style.setProperty('--cp-pure-hue', pureHex);
     root.style.setProperty('--cp-pure-hue-p3', pureHueP3(hsv.h));
     root.style.setProperty('--cp-current-hex', currentHex);
