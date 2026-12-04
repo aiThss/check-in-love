@@ -67,6 +67,12 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), và Phase C (12 hạng mục UI Uiverse/Lucian + Dark Mode phân tầng + Polaroid skeleton + APK `v0.0.52`) đã hoàn thành 100%.**
+- **5 HTML Demo đổi nền Dark Mode mới (`design/darkmode-demos/`)** đã dựng sẵn đủ **10 pages chi tiết** mỗi bản (kèm Hub `index.html`, nút đối chiếu trực tiếp nền cũ `#07080D / #262A3A`, đổi live 8 màu nhấn và kiểm định WCAG AA/AAA), chờ user chọn phương án để áp dụng vào `00-tokens.css` & Android `values-night*`:
+  1. `demo-1-velvet-espresso.html` — Velvet Espresso (Cà Phê Nhung Ấm `#120E0D → #261F1C`)
+  2. `demo-2-obsidian-graphite.html` — Obsidian Graphite (Than Chì Tinh Gọn `#0F0F12 → #212127`)
+  3. `demo-3-twilight-plum.html` — Twilight Plum (Mận Chiều Hoàng Hôn `#151018 → #2A2030`)
+  4. `demo-4-nordic-twilight.html` — Nordic Twilight (Đêm Bắc Âu Dịu `#111620 → #222A3C`)
+  5. `demo-5-matcha-midnight.html` — Matcha Midnight (Rừng Đêm Đom Đóm `#0F1513 → #202D28`)
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
   - `npm test`: **45 file / 222 test pass**.

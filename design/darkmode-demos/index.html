@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Check IN Love — 5 Demo Dark Mode Mới (10 Pages Chi Tiết)</title>
+<style>
+
+@font-face {
+  font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../../apps/pwa/public/fonts/be-vietnam-pro-vietnamese-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../../apps/pwa/public/fonts/be-vietnam-pro-vietnamese-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../../apps/pwa/public/fonts/be-vietnam-pro-vietnamese-600-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Be Vietnam Pro'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../../apps/pwa/public/fonts/be-vietnam-pro-vietnamese-700-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces Variable'; font-style: normal; font-weight: 300 900; font-display: swap;
+  src: url('../../apps/pwa/public/fonts/fraunces-vietnamese-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces Variable'; font-style: italic; font-weight: 300 900; font-display: swap;
+  src: url('../../apps/pwa/public/fonts/fraunces-vietnamese-wght-italic.woff2') format('woff2');
+}
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Be Vietnam Pro',system-ui,sans-serif;background:#0a0a0d;color:#f5f5f7;padding:28px 20px 64px;line-height:1.45}
+.wrap{max-width:1380px;margin:0 auto}
+.hero{margin-bottom:26px;padding:26px 28px;border-radius:26px;background:linear-gradient(135deg,#17151b,#1e1924);border:1px solid rgba(255,255,255,0.12)}
+.hero span{font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#ff94b8}
+.hero h1{font-family:'Fraunces Variable',Georgia,serif;font-size:clamp(26px,3.2vw,38px);font-weight:600;margin:6px 0 8px}
+.hero h1 em{font-style:italic;color:#ff94b8}
+.hero p{color:#cfc9d6;max-width:78ch;font-size:14.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:20px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+.hub-card{border-radius:24px;padding:18px;background:var(--c-paper);border:1.5px solid var(--c-bstrong);box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:14px}
+.hub-card.is-current-ref{border-style:dashed;opacity:.92}
+.hub-card__top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hub-badge{display:inline-block;font-size:10.5px;font-weight:800;letter-spacing:.06em;padding:3px 9px;border-radius:999px;background:var(--c-gold-bg);color:var(--c-gold-ink);margin-bottom:5px}
+.hub-badge.is-ref{background:rgba(255,255,255,.12);color:#d8dce8}
+.hub-card h2{font-family:'Fraunces Variable',Georgia,serif;font-size:21px;color:var(--c-ink1);line-height:1.2}
+.hub-card h2 em{font-style:italic;color:var(--c-acc7)}
+.hub-sub{font-size:12.5px;color:var(--c-ink3);margin-top:3px}
+.hub-open{flex:none;text-decoration:none;padding:9px 15px;border-radius:999px;background:var(--c-acc6);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap}
+.hub-open:hover{filter:brightness(1.1)}
+.hub-ref-pill{flex:none;padding:7px 12px;border-radius:999px;background:var(--c-elev);color:var(--c-ink3);font-size:11.5px;font-weight:700}
+.hub-preview{display:grid;grid-template-columns:228px 1fr;gap:16px;align-items:stretch}
+@media(max-width:560px){.hub-preview{grid-template-columns:1fr}}
+.mini-phone{border-radius:22px;padding:11px;background:var(--c-grad);border:1.5px solid var(--c-bstrong);display:flex;flex-direction:column;gap:8px}
+.mini-top{display:flex;justify-content:space-between;align-items:center}
+.mini-streak{font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--c-gold-bg);color:var(--c-gold-ink);border:1.5px solid var(--c-stroke)}
+.mini-days{font-size:10px;color:var(--c-ink2);font-style:italic}
+.mini-hero{padding:9px;border-radius:14px;background:var(--c-paper);border:1px solid var(--c-border);display:flex;justify-content:space-between;align-items:center}
+.mini-hero small{display:block;font-size:8.5px;text-transform:uppercase;color:var(--c-acc7);font-weight:700}
+.mini-hero strong{font-family:'Fraunces Variable',Georgia,serif;font-size:15px;color:var(--c-ink1)}
+.mini-hero em{color:var(--c-acc7);font-style:italic}
+.mini-cta{padding:4px 9px;border-radius:999px;background:var(--c-acc6);color:#fff;font-size:9.5px;font-weight:700}
+.mini-polaroid{display:flex;gap:8px;padding:7px;border-radius:14px;background:var(--c-paper);border:1.5px solid var(--c-stroke);box-shadow:2px 2px 0 var(--c-sh);align-items:center}
+.mini-polaroid img{width:46px;height:46px;border-radius:9px;object-fit:cover;flex:none}
+.mini-polaroid b{display:block;font-size:10.5px;color:var(--c-ink1);line-height:1.25}
+.mini-polaroid span{display:block;font-size:9px;color:var(--c-ink3);margin-top:2px}
+.mini-chat{display:flex;flex-direction:column;gap:5px}
+.mc-them{align-self:flex-start;padding:5px 9px;border-radius:12px 12px 12px 4px;background:var(--c-them);color:var(--c-ink1);border:1.5px solid var(--c-stroke);font-size:10px}
+.mc-me{align-self:flex-end;padding:5px 9px;border-radius:12px 12px 4px 12px;background:var(--c-acc6);color:#fff;border:1.5px solid var(--c-stroke);font-size:10px}
+.mini-nav{margin-top:auto;display:grid;grid-template-columns:1fr 1fr 28px 1fr 1fr;align-items:center;padding:5px 8px;border-radius:14px;background:var(--c-nav);border:1px solid var(--c-border)}
+.mini-nav i{height:6px;width:18px;border-radius:99px;background:var(--c-ink3);opacity:.45;margin:0 auto;display:block}
+.mini-nav i.on{background:var(--c-acc7);opacity:1}
+.mini-nav .fab{width:24px;height:24px;border-radius:50%;background:var(--c-acc6);color:#fff;display:grid;place-items:center;font-size:14px;margin:0 auto}
+.hub-meta{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.hub-desc{font-size:12.5px;color:var(--c-ink2);line-height:1.48}
+.hub-strip{display:grid;grid-template-columns:repeat(5,1fr);height:32px;border-radius:11px;overflow:hidden;border:1px solid var(--c-bstrong)}
+.hub-codes{display:flex;flex-wrap:wrap;gap:6px}
+.hub-codes span{font-size:11px;color:var(--c-ink3);padding:3px 8px;border-radius:8px;background:var(--c-subtle);border:1px solid var(--c-border)}
+.hub-codes code{color:var(--c-ink1);font-family:ui-monospace,Consolas,monospace;font-weight:700;margin-left:3px}
+.hub-wcag{display:flex;flex-wrap:wrap;gap:10px;font-size:11.5px;color:var(--c-ink3)}
+.hub-wcag b{color:#4ade80}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <span>Check IN Love · Dark Mode Exploration</span>
+    <h1>5 Phương án Nền Tối Mới — <em>Chi tiết đủ 10 Pages</em></h1>
+    <p>Mỗi bản demo bên dưới dựng đầy đủ cả 10 màn hình thực tế của Check IN Love (Home, Kỷ niệm &amp; Album, Check-in, Tin nhắn MIX, Hành trình yêu, Hộp bất ngờ, Hộp thiệp bí mật, Hồ sơ, Đăng nhập/Date Wheel, Phản hồi &amp; Bottom Sheet). Bên trong từng demo đều có nút <strong>So sánh nền cũ (#07080D)</strong> và bộ đổi <strong>8 màu nhấn</strong> trực tiếp để bạn thẩm định kỹ trước khi chốt triển khai.</p>
+  </header>
+
+  <main class="grid">
+    <article class="hub-card is-current-ref" style="
+        --c-canvas:#07080D;--c-grad:radial-gradient(circle at 88% 4%, rgba(255, 59, 127, 0.13), transparent 36%), linear-gradient(180deg, #07080D 0%, #0C0E16 100%);--c-sunken:#13151F;
+        --c-subtle:#1D202E;--c-paper:#262A3A;--c-elev:#32374B;
+        --c-ink1:#FFFFFF;--c-ink2:#E6E8F0;--c-ink3:#BFC3D4;--c-border:rgba(255, 255, 255, 0.14);
+        --c-bstrong:rgba(255, 255, 255, 0.26);--c-stroke:#FFB8D4;--c-sh:#04050A;
+        --c-gold-bg:#4B3B13;--c-gold-ink:#FFE58F;--c-nav:rgba(34, 38, 52, 0.78);--c-them:#32374B;
+        --c-acc6:#E0246A;--c-acc7:#FF8FB6;
+      ">
+        <div class="hub-card__top">
+          <div>
+            <span class="hub-badge is-ref">ĐANG DÙNG (V0.0.52)</span>
+            <h2>Hiện tại (Clean Charcoal)</h2>
+            <p class="hub-sub">Nền tối đang chạy ở bản v0.0.52 (để đối chiếu)</p>
+          </div>
+          <span class="hub-ref-pill">Đối chiếu</span>
+        </div>
+
+        <div class="hub-preview">
+          <div class="mini-phone">
+            <div class="mini-top">
+              <span class="mini-streak">🔥 14 ngày</span>
+              <span class="mini-days">428 ngày</span>
+            </div>
+            <div class="mini-hero">
+              <div>
+                <small>Không gian hai đứa</small>
+                <strong>Ngày thứ <em>428</em></strong>
+              </div>
+              <span class="mini-cta">Check-in</span>
+            </div>
+            <div class="mini-polaroid">
+              <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220.8%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b1f47%22%2F%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23a84367%22%2F%3E%20%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23f28b66%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffd59e%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22sun%22%20cx%3D%2268%25%22%20cy%3D%2232%25%22%20r%3D%2230%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.95%22%2F%3E%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23ffb877%22%20stop-opacity%3D%220.45%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ff8a65%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23s)%22%2F%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23sun)%22%2F%3E%20%3Ccircle%20cx%3D%22272%22%20cy%3D%22128%22%20r%3D%2234%22%20fill%3D%22%23fff3c9%22%20opacity%3D%220.92%22%2F%3E%20%3Cpath%20d%3D%22M0%20245%20Q90%20212%20180%20236%20T400%20220%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%232c1727%22%20opacity%3D%220.85%22%2F%3E%20%3Cpath%20d%3D%22M0%20288%20L400%20268%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%231c0f18%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22316%22%20rx%3D%2252%22%20ry%3D%2214%22%20fill%3D%22%233a202d%22%2F%3E%20%3Cpath%20d%3D%22M112%20246%20h66%20l-7%2066%20a12%2012%200%200%201-12%2010%20h-28%20a12%2012%200%200%201-12-10%20Z%22%20fill%3D%22%23f7e6d4%22%2F%3E%20%3Cpath%20d%3D%22M175%20262%20c18%200%2018%2028%200%2028%22%20fill%3D%22none%22%20stroke%3D%22%23f7e6d4%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22248%22%20rx%3D%2233%22%20ry%3D%228%22%20fill%3D%22%236b3e2e%22%2F%3E%20%3Cpath%20d%3D%22M135%20232%20q-8-14%204-24%20M153%20230%20q8-14-3-26%22%20fill%3D%22none%22%20stroke%3D%22%23ffe7cc%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%22328%22%20rx%3D%2244%22%20ry%3D%2211%22%20fill%3D%22%233a202d%22%2F%3E%20%3Crect%20x%3D%22242%22%20y%3D%22252%22%20width%3D%2252%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23ffd9a8%22%20opacity%3D%220.86%22%2F%3E%20%3Crect%20x%3D%22247%22%20y%3D%22274%22%20width%3D%2242%22%20height%3D%2245%22%20rx%3D%226%22%20fill%3D%22%23593224%22%2F%3E%20%3Cline%20x1%3D%22274%22%20y1%3D%22224%22%20x2%3D%22262%22%20y2%3D%22278%22%20stroke%3D%22%23ff5c97%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2286%22%20r%3D%2214%22%20fill%3D%22%23ffe7b3%22%20opacity%3D%220.22%22%2F%3E%20%3Ccircle%20cx%3D%22122%22%20cy%3D%2264%22%20r%3D%228%22%20fill%3D%22%23ffc4d6%22%20opacity%3D%220.26%22%2F%3E%20%3Ccircle%20cx%3D%22332%22%20cy%3D%22196%22%20r%3D%2218%22%20fill%3D%22%23ffd4a8%22%20opacity%3D%220.24%22%2F%3E%20%3C%2Fsvg%3E" alt=""/>
+              <div>
+                <b>Chiều nay trời đẹp quá ☕✨</b>
+                <span>Minh · 12 phút trước</span>
+              </div>
+            </div>
+            <div class="mini-chat">
+              <span class="mc-them">Tối nay đi ăn phở không?</span>
+              <span class="mc-me">Đi liền anh ơi 🥹</span>
+            </div>
+            <div class="mini-nav">
+              <i class="on"></i><i></i><b class="fab">+</b><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="hub-meta">
+            <p class="hub-desc">Canvas đen lạnh #07080D kết hợp card xanh xám #262A3A — độ chênh sáng lớn và thiên lạnh.</p>
+            <div class="hub-strip"><i style="background:#07080D" title="#07080D"></i><i style="background:#13151F" title="#13151F"></i><i style="background:#1D202E" title="#1D202E"></i><i style="background:#262A3A" title="#262A3A"></i><i style="background:#32374B" title="#32374B"></i></div>
+            <div class="hub-codes">
+              <span>Canvas <code>#07080D</code></span>
+              <span>Card <code>#262A3A</code></span>
+              <span>Elevated <code>#32374B</code></span>
+              <span>Stroke <code>#FFB8D4</code></span>
+            </div>
+            <div class="hub-wcag">
+              <span>Chữ chính: <b>14.24:1</b></span>
+              <span>Chữ mờ: <b>8.12:1</b></span>
+              <span>Phong cách: <b>Cold Slate · High Jump</b></span>
+            </div>
+          </div>
+        </div>
+      </article>
+<article class="hub-card" style="
+        --c-canvas:#120E0D;--c-grad:radial-gradient(circle at 86% 4%, rgba(255, 118, 152, 0.11), transparent 38%), radial-gradient(circle at 12% 88%, rgba(255, 196, 134, 0.07), transparent 42%), linear-gradient(180deg, #120E0D 0%, #171210 100%);--c-sunken:#181311;
+        --c-subtle:#1F1917;--c-paper:#261F1C;--c-elev:#312824;
+        --c-ink1:#FAF3EC;--c-ink2:#DDD0C6;--c-ink3:#B3A398;--c-border:rgba(255, 224, 206, 0.12);
+        --c-bstrong:rgba(255, 224, 206, 0.24);--c-stroke:#E3B8A6;--c-sh:#090605;
+        --c-gold-bg:#423114;--c-gold-ink:#FFE394;--c-nav:rgba(34, 27, 24, 0.84);--c-them:#2F2622;
+        --c-acc6:#E0246A;--c-acc7:#FF96B8;
+      ">
+        <div class="hub-card__top">
+          <div>
+            <span class="hub-badge">DEMO 01</span>
+            <h2>Velvet Espresso · <em>Cà Phê Nhung Ấm</em></h2>
+            <p class="hub-sub">Nâu cacao ấm áp & ánh nến Editorial — cực dịu mắt khi dùng đêm</p>
+          </div>
+          <a class="hub-open" href="demo-1-velvet-espresso.html">Mở 10 trang →</a>
+        </div>
+
+        <div class="hub-preview">
+          <div class="mini-phone">
+            <div class="mini-top">
+              <span class="mini-streak">🔥 14 ngày</span>
+              <span class="mini-days">428 ngày</span>
+            </div>
+            <div class="mini-hero">
+              <div>
+                <small>Không gian hai đứa</small>
+                <strong>Ngày thứ <em>428</em></strong>
+              </div>
+              <span class="mini-cta">Check-in</span>
+            </div>
+            <div class="mini-polaroid">
+              <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220.8%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b1f47%22%2F%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23a84367%22%2F%3E%20%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23f28b66%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffd59e%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22sun%22%20cx%3D%2268%25%22%20cy%3D%2232%25%22%20r%3D%2230%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.95%22%2F%3E%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23ffb877%22%20stop-opacity%3D%220.45%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ff8a65%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23s)%22%2F%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23sun)%22%2F%3E%20%3Ccircle%20cx%3D%22272%22%20cy%3D%22128%22%20r%3D%2234%22%20fill%3D%22%23fff3c9%22%20opacity%3D%220.92%22%2F%3E%20%3Cpath%20d%3D%22M0%20245%20Q90%20212%20180%20236%20T400%20220%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%232c1727%22%20opacity%3D%220.85%22%2F%3E%20%3Cpath%20d%3D%22M0%20288%20L400%20268%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%231c0f18%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22316%22%20rx%3D%2252%22%20ry%3D%2214%22%20fill%3D%22%233a202d%22%2F%3E%20%3Cpath%20d%3D%22M112%20246%20h66%20l-7%2066%20a12%2012%200%200%201-12%2010%20h-28%20a12%2012%200%200%201-12-10%20Z%22%20fill%3D%22%23f7e6d4%22%2F%3E%20%3Cpath%20d%3D%22M175%20262%20c18%200%2018%2028%200%2028%22%20fill%3D%22none%22%20stroke%3D%22%23f7e6d4%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22248%22%20rx%3D%2233%22%20ry%3D%228%22%20fill%3D%22%236b3e2e%22%2F%3E%20%3Cpath%20d%3D%22M135%20232%20q-8-14%204-24%20M153%20230%20q8-14-3-26%22%20fill%3D%22none%22%20stroke%3D%22%23ffe7cc%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%22328%22%20rx%3D%2244%22%20ry%3D%2211%22%20fill%3D%22%233a202d%22%2F%3E%20%3Crect%20x%3D%22242%22%20y%3D%22252%22%20width%3D%2252%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23ffd9a8%22%20opacity%3D%220.86%22%2F%3E%20%3Crect%20x%3D%22247%22%20y%3D%22274%22%20width%3D%2242%22%20height%3D%2245%22%20rx%3D%226%22%20fill%3D%22%23593224%22%2F%3E%20%3Cline%20x1%3D%22274%22%20y1%3D%22224%22%20x2%3D%22262%22%20y2%3D%22278%22%20stroke%3D%22%23ff5c97%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2286%22%20r%3D%2214%22%20fill%3D%22%23ffe7b3%22%20opacity%3D%220.22%22%2F%3E%20%3Ccircle%20cx%3D%22122%22%20cy%3D%2264%22%20r%3D%228%22%20fill%3D%22%23ffc4d6%22%20opacity%3D%220.26%22%2F%3E%20%3Ccircle%20cx%3D%22332%22%20cy%3D%22196%22%20r%3D%2218%22%20fill%3D%22%23ffd4a8%22%20opacity%3D%220.24%22%2F%3E%20%3C%2Fsvg%3E" alt=""/>
+              <div>
+                <b>Chiều nay trời đẹp quá ☕✨</b>
+                <span>Minh · 12 phút trước</span>
+              </div>
+            </div>
+            <div class="mini-chat">
+              <span class="mc-them">Tối nay đi ăn phở không?</span>
+              <span class="mc-me">Đi liền anh ơi 🥹</span>
+            </div>
+            <div class="mini-nav">
+              <i class="on"></i><i></i><b class="fab">+</b><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="hub-meta">
+            <p class="hub-desc">Chuyển hoàn toàn khỏi nền lạnh sang 5 tầng nâu espresso mịn, chữ kem ấm #FAF3EC, viền sticker champagne mềm. Cảm giác gần gũi như cuốn sổ tay kỷ niệm dưới ánh đèn vàng.</p>
+            <div class="hub-strip"><i style="background:#120E0D" title="#120E0D"></i><i style="background:#181311" title="#181311"></i><i style="background:#1F1917" title="#1F1917"></i><i style="background:#261F1C" title="#261F1C"></i><i style="background:#312824" title="#312824"></i></div>
+            <div class="hub-codes">
+              <span>Canvas <code>#120E0D</code></span>
+              <span>Card <code>#261F1C</code></span>
+              <span>Elevated <code>#312824</code></span>
+              <span>Stroke <code>#E3B8A6</code></span>
+            </div>
+            <div class="hub-wcag">
+              <span>Chữ chính: <b>14.74:1</b></span>
+              <span>Chữ mờ: <b>6.65:1</b></span>
+              <span>Phong cách: <b>Ấm áp · Lãng mạn · Chống mỏi mắt</b></span>
+            </div>
+          </div>
+        </div>
+      </article>
+<article class="hub-card" style="
+        --c-canvas:#0F0F12;--c-grad:radial-gradient(circle at 88% 4%, rgba(255, 59, 127, 0.09), transparent 36%), linear-gradient(180deg, #0F0F12 0%, #131317 100%);--c-sunken:#151519;
+        --c-subtle:#1B1B20;--c-paper:#212127;--c-elev:#2B2B33;
+        --c-ink1:#F7F7FA;--c-ink2:#D4D4DD;--c-ink3:#A6A6B3;--c-border:rgba(255, 255, 255, 0.11);
+        --c-bstrong:rgba(255, 255, 255, 0.22);--c-stroke:#DED7E0;--c-sh:#050507;
+        --c-gold-bg:#3E3213;--c-gold-ink:#FFE487;--c-nav:rgba(28, 28, 34, 0.84);--c-them:#292931;
+        --c-acc6:#E0246A;--c-acc7:#FF94B8;
+      ">
+        <div class="hub-card__top">
+          <div>
+            <span class="hub-badge">DEMO 02</span>
+            <h2>Obsidian Graphite · <em>Than Chì Tinh Gọn</em></h2>
+            <p class="hub-sub">Trung tính tuyệt đối kiểu Apple / Linear — tôn trọn 8 màu nhấn & ảnh chụp</p>
+          </div>
+          <a class="hub-open" href="demo-2-obsidian-graphite.html">Mở 10 trang →</a>
+        </div>
+
+        <div class="hub-preview">
+          <div class="mini-phone">
+            <div class="mini-top">
+              <span class="mini-streak">🔥 14 ngày</span>
+              <span class="mini-days">428 ngày</span>
+            </div>
+            <div class="mini-hero">
+              <div>
+                <small>Không gian hai đứa</small>
+                <strong>Ngày thứ <em>428</em></strong>
+              </div>
+              <span class="mini-cta">Check-in</span>
+            </div>
+            <div class="mini-polaroid">
+              <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220.8%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b1f47%22%2F%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23a84367%22%2F%3E%20%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23f28b66%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffd59e%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22sun%22%20cx%3D%2268%25%22%20cy%3D%2232%25%22%20r%3D%2230%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.95%22%2F%3E%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23ffb877%22%20stop-opacity%3D%220.45%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ff8a65%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23s)%22%2F%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23sun)%22%2F%3E%20%3Ccircle%20cx%3D%22272%22%20cy%3D%22128%22%20r%3D%2234%22%20fill%3D%22%23fff3c9%22%20opacity%3D%220.92%22%2F%3E%20%3Cpath%20d%3D%22M0%20245%20Q90%20212%20180%20236%20T400%20220%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%232c1727%22%20opacity%3D%220.85%22%2F%3E%20%3Cpath%20d%3D%22M0%20288%20L400%20268%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%231c0f18%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22316%22%20rx%3D%2252%22%20ry%3D%2214%22%20fill%3D%22%233a202d%22%2F%3E%20%3Cpath%20d%3D%22M112%20246%20h66%20l-7%2066%20a12%2012%200%200%201-12%2010%20h-28%20a12%2012%200%200%201-12-10%20Z%22%20fill%3D%22%23f7e6d4%22%2F%3E%20%3Cpath%20d%3D%22M175%20262%20c18%200%2018%2028%200%2028%22%20fill%3D%22none%22%20stroke%3D%22%23f7e6d4%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22248%22%20rx%3D%2233%22%20ry%3D%228%22%20fill%3D%22%236b3e2e%22%2F%3E%20%3Cpath%20d%3D%22M135%20232%20q-8-14%204-24%20M153%20230%20q8-14-3-26%22%20fill%3D%22none%22%20stroke%3D%22%23ffe7cc%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%22328%22%20rx%3D%2244%22%20ry%3D%2211%22%20fill%3D%22%233a202d%22%2F%3E%20%3Crect%20x%3D%22242%22%20y%3D%22252%22%20width%3D%2252%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23ffd9a8%22%20opacity%3D%220.86%22%2F%3E%20%3Crect%20x%3D%22247%22%20y%3D%22274%22%20width%3D%2242%22%20height%3D%2245%22%20rx%3D%226%22%20fill%3D%22%23593224%22%2F%3E%20%3Cline%20x1%3D%22274%22%20y1%3D%22224%22%20x2%3D%22262%22%20y2%3D%22278%22%20stroke%3D%22%23ff5c97%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2286%22%20r%3D%2214%22%20fill%3D%22%23ffe7b3%22%20opacity%3D%220.22%22%2F%3E%20%3Ccircle%20cx%3D%22122%22%20cy%3D%2264%22%20r%3D%228%22%20fill%3D%22%23ffc4d6%22%20opacity%3D%220.26%22%2F%3E%20%3Ccircle%20cx%3D%22332%22%20cy%3D%22196%22%20r%3D%2218%22%20fill%3D%22%23ffd4a8%22%20opacity%3D%220.24%22%2F%3E%20%3C%2Fsvg%3E" alt=""/>
+              <div>
+                <b>Chiều nay trời đẹp quá ☕✨</b>
+                <span>Minh · 12 phút trước</span>
+              </div>
+            </div>
+            <div class="mini-chat">
+              <span class="mc-them">Tối nay đi ăn phở không?</span>
+              <span class="mc-me">Đi liền anh ơi 🥹</span>
+            </div>
+            <div class="mini-nav">
+              <i class="on"></i><i></i><b class="fab">+</b><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="hub-meta">
+            <p class="hub-desc">Loại bỏ hoàn toàn sắc xanh lạnh lẫn ám tím. 5 bậc than chì mượt từ #0F0F12 đến #2B2B33 không nhảy bậc gắt, viền mực bạc ấm #DED7E0 ăn khớp hoàn hảo với cả 8 màu nhấn từ Hồng, Mint đến Xanh trời.</p>
+            <div class="hub-strip"><i style="background:#0F0F12" title="#0F0F12"></i><i style="background:#151519" title="#151519"></i><i style="background:#1B1B20" title="#1B1B20"></i><i style="background:#212127" title="#212127"></i><i style="background:#2B2B33" title="#2B2B33"></i></div>
+            <div class="hub-codes">
+              <span>Canvas <code>#0F0F12</code></span>
+              <span>Card <code>#212127</code></span>
+              <span>Elevated <code>#2B2B33</code></span>
+              <span>Stroke <code>#DED7E0</code></span>
+            </div>
+            <div class="hub-wcag">
+              <span>Chữ chính: <b>14.97:1</b></span>
+              <span>Chữ mờ: <b>6.65:1</b></span>
+              <span>Phong cách: <b>Tối giản · Cao cấp · Chuẩn màu ảnh</b></span>
+            </div>
+          </div>
+        </div>
+      </article>
+<article class="hub-card" style="
+        --c-canvas:#151018;--c-grad:radial-gradient(circle at 86% 5%, rgba(255, 92, 151, 0.14), transparent 40%), radial-gradient(circle at 10% 85%, rgba(167, 139, 250, 0.09), transparent 42%), linear-gradient(180deg, #151018 0%, #1B1320 100%);--c-sunken:#1C1520;
+        --c-subtle:#231B28;--c-paper:#2A2030;--c-elev:#35293D;
+        --c-ink1:#FDF5FA;--c-ink2:#E2D0DE;--c-ink3:#BCA5B8;--c-border:rgba(255, 198, 224, 0.14);
+        --c-bstrong:rgba(255, 198, 224, 0.26);--c-stroke:#E8AEC9;--c-sh:#0A060D;
+        --c-gold-bg:#463318;--c-gold-ink:#FFE596;--c-nav:rgba(38, 28, 44, 0.84);--c-them:#32263A;
+        --c-acc6:#E0246A;--c-acc7:#FF9AC0;
+      ">
+        <div class="hub-card__top">
+          <div>
+            <span class="hub-badge">DEMO 03</span>
+            <h2>Twilight Plum · <em>Mận Chiều Hoàng Hôn</em></h2>
+            <p class="hub-sub">Mận khói velvet nâng cấp — giữ hồn lãng mạn thương hiệu nhưng trong trẻo</p>
+          </div>
+          <a class="hub-open" href="demo-3-twilight-plum.html">Mở 10 trang →</a>
+        </div>
+
+        <div class="hub-preview">
+          <div class="mini-phone">
+            <div class="mini-top">
+              <span class="mini-streak">🔥 14 ngày</span>
+              <span class="mini-days">428 ngày</span>
+            </div>
+            <div class="mini-hero">
+              <div>
+                <small>Không gian hai đứa</small>
+                <strong>Ngày thứ <em>428</em></strong>
+              </div>
+              <span class="mini-cta">Check-in</span>
+            </div>
+            <div class="mini-polaroid">
+              <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220.8%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b1f47%22%2F%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23a84367%22%2F%3E%20%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23f28b66%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffd59e%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22sun%22%20cx%3D%2268%25%22%20cy%3D%2232%25%22%20r%3D%2230%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.95%22%2F%3E%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23ffb877%22%20stop-opacity%3D%220.45%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ff8a65%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23s)%22%2F%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23sun)%22%2F%3E%20%3Ccircle%20cx%3D%22272%22%20cy%3D%22128%22%20r%3D%2234%22%20fill%3D%22%23fff3c9%22%20opacity%3D%220.92%22%2F%3E%20%3Cpath%20d%3D%22M0%20245%20Q90%20212%20180%20236%20T400%20220%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%232c1727%22%20opacity%3D%220.85%22%2F%3E%20%3Cpath%20d%3D%22M0%20288%20L400%20268%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%231c0f18%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22316%22%20rx%3D%2252%22%20ry%3D%2214%22%20fill%3D%22%233a202d%22%2F%3E%20%3Cpath%20d%3D%22M112%20246%20h66%20l-7%2066%20a12%2012%200%200%201-12%2010%20h-28%20a12%2012%200%200%201-12-10%20Z%22%20fill%3D%22%23f7e6d4%22%2F%3E%20%3Cpath%20d%3D%22M175%20262%20c18%200%2018%2028%200%2028%22%20fill%3D%22none%22%20stroke%3D%22%23f7e6d4%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22248%22%20rx%3D%2233%22%20ry%3D%228%22%20fill%3D%22%236b3e2e%22%2F%3E%20%3Cpath%20d%3D%22M135%20232%20q-8-14%204-24%20M153%20230%20q8-14-3-26%22%20fill%3D%22none%22%20stroke%3D%22%23ffe7cc%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%22328%22%20rx%3D%2244%22%20ry%3D%2211%22%20fill%3D%22%233a202d%22%2F%3E%20%3Crect%20x%3D%22242%22%20y%3D%22252%22%20width%3D%2252%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23ffd9a8%22%20opacity%3D%220.86%22%2F%3E%20%3Crect%20x%3D%22247%22%20y%3D%22274%22%20width%3D%2242%22%20height%3D%2245%22%20rx%3D%226%22%20fill%3D%22%23593224%22%2F%3E%20%3Cline%20x1%3D%22274%22%20y1%3D%22224%22%20x2%3D%22262%22%20y2%3D%22278%22%20stroke%3D%22%23ff5c97%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2286%22%20r%3D%2214%22%20fill%3D%22%23ffe7b3%22%20opacity%3D%220.22%22%2F%3E%20%3Ccircle%20cx%3D%22122%22%20cy%3D%2264%22%20r%3D%228%22%20fill%3D%22%23ffc4d6%22%20opacity%3D%220.26%22%2F%3E%20%3Ccircle%20cx%3D%22332%22%20cy%3D%22196%22%20r%3D%2218%22%20fill%3D%22%23ffd4a8%22%20opacity%3D%220.24%22%2F%3E%20%3C%2Fsvg%3E" alt=""/>
+              <div>
+                <b>Chiều nay trời đẹp quá ☕✨</b>
+                <span>Minh · 12 phút trước</span>
+              </div>
+            </div>
+            <div class="mini-chat">
+              <span class="mc-them">Tối nay đi ăn phở không?</span>
+              <span class="mc-me">Đi liền anh ơi 🥹</span>
+            </div>
+            <div class="mini-nav">
+              <i class="on"></i><i></i><b class="fab">+</b><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="hub-meta">
+            <p class="hub-desc">Hồi sinh bản sắc hồng-mận đặc trưng của Check IN Love bằng hệ màu mận khói tinh chế (#151018 → #2A2030), khử hoàn toàn cảm giác bệt tối cũ, kết hợp ánh hồng hoàng hôn dịu và viền hồng phấn khói #E8AEC9.</p>
+            <div class="hub-strip"><i style="background:#151018" title="#151018"></i><i style="background:#1C1520" title="#1C1520"></i><i style="background:#231B28" title="#231B28"></i><i style="background:#2A2030" title="#2A2030"></i><i style="background:#35293D" title="#35293D"></i></div>
+            <div class="hub-codes">
+              <span>Canvas <code>#151018</code></span>
+              <span>Card <code>#2A2030</code></span>
+              <span>Elevated <code>#35293D</code></span>
+              <span>Stroke <code>#E8AEC9</code></span>
+            </div>
+            <div class="hub-wcag">
+              <span>Chữ chính: <b>14.56:1</b></span>
+              <span>Chữ mờ: <b>6.84:1</b></span>
+              <span>Phong cách: <b>Ngọt ngào · Đặc trưng · Nhung mịn</b></span>
+            </div>
+          </div>
+        </div>
+      </article>
+<article class="hub-card" style="
+        --c-canvas:#111620;--c-grad:radial-gradient(circle at 86% 4%, rgba(122, 189, 255, 0.11), transparent 38%), radial-gradient(circle at 12% 88%, rgba(255, 92, 151, 0.08), transparent 40%), linear-gradient(180deg, #111620 0%, #161C29 100%);--c-sunken:#161C29;
+        --c-subtle:#1C2333;--c-paper:#222A3C;--c-elev:#2B354B;
+        --c-ink1:#F5F8FD;--c-ink2:#D4DDEC;--c-ink3:#A4B2C9;--c-border:rgba(205, 222, 255, 0.13);
+        --c-bstrong:rgba(205, 222, 255, 0.25);--c-stroke:#BBD0EA;--c-sh:#070A12;
+        --c-gold-bg:#3E3419;--c-gold-ink:#FDE48F;--c-nav:rgba(30, 38, 54, 0.84);--c-them:#293247;
+        --c-acc6:#E0246A;--c-acc7:#FF9ABB;
+      ">
+        <div class="hub-card__top">
+          <div>
+            <span class="hub-badge">DEMO 04</span>
+            <h2>Nordic Twilight · <em>Đêm Bắc Âu Dịu</em></h2>
+            <p class="hub-sub">Xanh đêm sương mờ mượt bậc — tinh chỉnh lại tông xanh hiện tại cho hết gắt</p>
+          </div>
+          <a class="hub-open" href="demo-4-nordic-twilight.html">Mở 10 trang →</a>
+        </div>
+
+        <div class="hub-preview">
+          <div class="mini-phone">
+            <div class="mini-top">
+              <span class="mini-streak">🔥 14 ngày</span>
+              <span class="mini-days">428 ngày</span>
+            </div>
+            <div class="mini-hero">
+              <div>
+                <small>Không gian hai đứa</small>
+                <strong>Ngày thứ <em>428</em></strong>
+              </div>
+              <span class="mini-cta">Check-in</span>
+            </div>
+            <div class="mini-polaroid">
+              <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220.8%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b1f47%22%2F%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23a84367%22%2F%3E%20%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23f28b66%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffd59e%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22sun%22%20cx%3D%2268%25%22%20cy%3D%2232%25%22%20r%3D%2230%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.95%22%2F%3E%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23ffb877%22%20stop-opacity%3D%220.45%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ff8a65%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23s)%22%2F%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23sun)%22%2F%3E%20%3Ccircle%20cx%3D%22272%22%20cy%3D%22128%22%20r%3D%2234%22%20fill%3D%22%23fff3c9%22%20opacity%3D%220.92%22%2F%3E%20%3Cpath%20d%3D%22M0%20245%20Q90%20212%20180%20236%20T400%20220%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%232c1727%22%20opacity%3D%220.85%22%2F%3E%20%3Cpath%20d%3D%22M0%20288%20L400%20268%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%231c0f18%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22316%22%20rx%3D%2252%22%20ry%3D%2214%22%20fill%3D%22%233a202d%22%2F%3E%20%3Cpath%20d%3D%22M112%20246%20h66%20l-7%2066%20a12%2012%200%200%201-12%2010%20h-28%20a12%2012%200%200%201-12-10%20Z%22%20fill%3D%22%23f7e6d4%22%2F%3E%20%3Cpath%20d%3D%22M175%20262%20c18%200%2018%2028%200%2028%22%20fill%3D%22none%22%20stroke%3D%22%23f7e6d4%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22248%22%20rx%3D%2233%22%20ry%3D%228%22%20fill%3D%22%236b3e2e%22%2F%3E%20%3Cpath%20d%3D%22M135%20232%20q-8-14%204-24%20M153%20230%20q8-14-3-26%22%20fill%3D%22none%22%20stroke%3D%22%23ffe7cc%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%22328%22%20rx%3D%2244%22%20ry%3D%2211%22%20fill%3D%22%233a202d%22%2F%3E%20%3Crect%20x%3D%22242%22%20y%3D%22252%22%20width%3D%2252%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23ffd9a8%22%20opacity%3D%220.86%22%2F%3E%20%3Crect%20x%3D%22247%22%20y%3D%22274%22%20width%3D%2242%22%20height%3D%2245%22%20rx%3D%226%22%20fill%3D%22%23593224%22%2F%3E%20%3Cline%20x1%3D%22274%22%20y1%3D%22224%22%20x2%3D%22262%22%20y2%3D%22278%22%20stroke%3D%22%23ff5c97%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2286%22%20r%3D%2214%22%20fill%3D%22%23ffe7b3%22%20opacity%3D%220.22%22%2F%3E%20%3Ccircle%20cx%3D%22122%22%20cy%3D%2264%22%20r%3D%228%22%20fill%3D%22%23ffc4d6%22%20opacity%3D%220.26%22%2F%3E%20%3Ccircle%20cx%3D%22332%22%20cy%3D%22196%22%20r%3D%2218%22%20fill%3D%22%23ffd4a8%22%20opacity%3D%220.24%22%2F%3E%20%3C%2Fsvg%3E" alt=""/>
+              <div>
+                <b>Chiều nay trời đẹp quá ☕✨</b>
+                <span>Minh · 12 phút trước</span>
+              </div>
+            </div>
+            <div class="mini-chat">
+              <span class="mc-them">Tối nay đi ăn phở không?</span>
+              <span class="mc-me">Đi liền anh ơi 🥹</span>
+            </div>
+            <div class="mini-nav">
+              <i class="on"></i><i></i><b class="fab">+</b><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="hub-meta">
+            <p class="hub-desc">Giữ nét trong trẻo của tông đêm Bắc Âu nhưng nâng nền canvas từ #07080D lên #111620 và thu hẹp khoảng cách sáng sang card #222A3C. Không còn cảm giác "thẻ nổi bệch trên nền đen kịt", viền ánh bạc lam #BBD0EA cực sạch.</p>
+            <div class="hub-strip"><i style="background:#111620" title="#111620"></i><i style="background:#161C29" title="#161C29"></i><i style="background:#1C2333" title="#1C2333"></i><i style="background:#222A3C" title="#222A3C"></i><i style="background:#2B354B" title="#2B354B"></i></div>
+            <div class="hub-codes">
+              <span>Canvas <code>#111620</code></span>
+              <span>Card <code>#222A3C</code></span>
+              <span>Elevated <code>#2B354B</code></span>
+              <span>Stroke <code>#BBD0EA</code></span>
+            </div>
+            <div class="hub-wcag">
+              <span>Chữ chính: <b>13.47:1</b></span>
+              <span>Chữ mờ: <b>6.69:1</b></span>
+              <span>Phong cách: <b>Trong trẻo · Hiện đại · Cân bằng</b></span>
+            </div>
+          </div>
+        </div>
+      </article>
+<article class="hub-card" style="
+        --c-canvas:#0F1513;--c-grad:radial-gradient(circle at 84% 5%, rgba(255, 224, 138, 0.09), transparent 36%), radial-gradient(circle at 14% 86%, rgba(46, 211, 167, 0.08), transparent 42%), linear-gradient(180deg, #0F1513 0%, #141C19 100%);--c-sunken:#141D1A;
+        --c-subtle:#1A2521;--c-paper:#202D28;--c-elev:#293933;
+        --c-ink1:#F4F8F5;--c-ink2:#CFE0D7;--c-ink3:#A2B9AD;--c-border:rgba(208, 240, 224, 0.13);
+        --c-bstrong:rgba(208, 240, 224, 0.25);--c-stroke:#B2D4C3;--c-sh:#060A08;
+        --c-gold-bg:#3F3616;--c-gold-ink:#FFE591;--c-nav:rgba(28, 39, 35, 0.84);--c-them:#273630;
+        --c-acc6:#E0246A;--c-acc7:#FF9CBE;
+      ">
+        <div class="hub-card__top">
+          <div>
+            <span class="hub-badge">DEMO 05</span>
+            <h2>Matcha Midnight · <em>Rừng Đêm Đom Đóm</em></h2>
+            <p class="hub-sub">Xanh thông đêm sâu + đom đóm vàng & hồng hoa trà — độc bản, thư giãn tuyệt đối</p>
+          </div>
+          <a class="hub-open" href="demo-5-matcha-midnight.html">Mở 10 trang →</a>
+        </div>
+
+        <div class="hub-preview">
+          <div class="mini-phone">
+            <div class="mini-top">
+              <span class="mini-streak">🔥 14 ngày</span>
+              <span class="mini-days">428 ngày</span>
+            </div>
+            <div class="mini-hero">
+              <div>
+                <small>Không gian hai đứa</small>
+                <strong>Ngày thứ <em>428</em></strong>
+              </div>
+              <span class="mini-cta">Check-in</span>
+            </div>
+            <div class="mini-polaroid">
+              <img src="data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20400%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22s%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220.8%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%233b1f47%22%2F%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23a84367%22%2F%3E%20%3Cstop%20offset%3D%2276%25%22%20stop-color%3D%22%23f28b66%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ffd59e%22%2F%3E%20%3C%2FlinearGradient%3E%20%3CradialGradient%20id%3D%22sun%22%20cx%3D%2268%25%22%20cy%3D%2232%25%22%20r%3D%2230%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23fff4c4%22%20stop-opacity%3D%220.95%22%2F%3E%20%3Cstop%20offset%3D%2245%25%22%20stop-color%3D%22%23ffb877%22%20stop-opacity%3D%220.45%22%2F%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23ff8a65%22%20stop-opacity%3D%220%22%2F%3E%20%3C%2FradialGradient%3E%20%3C%2Fdefs%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23s)%22%2F%3E%20%3Crect%20width%3D%22400%22%20height%3D%22400%22%20fill%3D%22url(%23sun)%22%2F%3E%20%3Ccircle%20cx%3D%22272%22%20cy%3D%22128%22%20r%3D%2234%22%20fill%3D%22%23fff3c9%22%20opacity%3D%220.92%22%2F%3E%20%3Cpath%20d%3D%22M0%20245%20Q90%20212%20180%20236%20T400%20220%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%232c1727%22%20opacity%3D%220.85%22%2F%3E%20%3Cpath%20d%3D%22M0%20288%20L400%20268%20L400%20400%20L0%20400%20Z%22%20fill%3D%22%231c0f18%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22316%22%20rx%3D%2252%22%20ry%3D%2214%22%20fill%3D%22%233a202d%22%2F%3E%20%3Cpath%20d%3D%22M112%20246%20h66%20l-7%2066%20a12%2012%200%200%201-12%2010%20h-28%20a12%2012%200%200%201-12-10%20Z%22%20fill%3D%22%23f7e6d4%22%2F%3E%20%3Cpath%20d%3D%22M175%20262%20c18%200%2018%2028%200%2028%22%20fill%3D%22none%22%20stroke%3D%22%23f7e6d4%22%20stroke-width%3D%227%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Cellipse%20cx%3D%22145%22%20cy%3D%22248%22%20rx%3D%2233%22%20ry%3D%228%22%20fill%3D%22%236b3e2e%22%2F%3E%20%3Cpath%20d%3D%22M135%20232%20q-8-14%204-24%20M153%20230%20q8-14-3-26%22%20fill%3D%22none%22%20stroke%3D%22%23ffe7cc%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.65%22%2F%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%22328%22%20rx%3D%2244%22%20ry%3D%2211%22%20fill%3D%22%233a202d%22%2F%3E%20%3Crect%20x%3D%22242%22%20y%3D%22252%22%20width%3D%2252%22%20height%3D%2272%22%20rx%3D%2210%22%20fill%3D%22%23ffd9a8%22%20opacity%3D%220.86%22%2F%3E%20%3Crect%20x%3D%22247%22%20y%3D%22274%22%20width%3D%2242%22%20height%3D%2245%22%20rx%3D%226%22%20fill%3D%22%23593224%22%2F%3E%20%3Cline%20x1%3D%22274%22%20y1%3D%22224%22%20x2%3D%22262%22%20y2%3D%22278%22%20stroke%3D%22%23ff5c97%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%20%3Ccircle%20cx%3D%2272%22%20cy%3D%2286%22%20r%3D%2214%22%20fill%3D%22%23ffe7b3%22%20opacity%3D%220.22%22%2F%3E%20%3Ccircle%20cx%3D%22122%22%20cy%3D%2264%22%20r%3D%228%22%20fill%3D%22%23ffc4d6%22%20opacity%3D%220.26%22%2F%3E%20%3Ccircle%20cx%3D%22332%22%20cy%3D%22196%22%20r%3D%2218%22%20fill%3D%22%23ffd4a8%22%20opacity%3D%220.24%22%2F%3E%20%3C%2Fsvg%3E" alt=""/>
+              <div>
+                <b>Chiều nay trời đẹp quá ☕✨</b>
+                <span>Minh · 12 phút trước</span>
+              </div>
+            </div>
+            <div class="mini-chat">
+              <span class="mc-them">Tối nay đi ăn phở không?</span>
+              <span class="mc-me">Đi liền anh ơi 🥹</span>
+            </div>
+            <div class="mini-nav">
+              <i class="on"></i><i></i><b class="fab">+</b><i></i><i></i>
+            </div>
+          </div>
+
+          <div class="hub-meta">
+            <p class="hub-desc">Lấy cảm hứng từ khung cảnh đêm mùa hè êm dịu: 5 tầng xanh rêu trầm #0F1513 → #293933 cực thư giãn cho mắt, phối tương phản nghệ thuật với sắc hồng hoa trà #FF4D8D và vàng đom đóm #FFE591.</p>
+            <div class="hub-strip"><i style="background:#0F1513" title="#0F1513"></i><i style="background:#141D1A" title="#141D1A"></i><i style="background:#1A2521" title="#1A2521"></i><i style="background:#202D28" title="#202D28"></i><i style="background:#293933" title="#293933"></i></div>
+            <div class="hub-codes">
+              <span>Canvas <code>#0F1513</code></span>
+              <span>Card <code>#202D28</code></span>
+              <span>Elevated <code>#293933</code></span>
+              <span>Stroke <code>#B2D4C3</code></span>
+            </div>
+            <div class="hub-wcag">
+              <span>Chữ chính: <b>13.35:1</b></span>
+              <span>Chữ mờ: <b>6.87:1</b></span>
+              <span>Phong cách: <b>Thư giãn · Nghệ thuật · Không đụng hàng</b></span>
+            </div>
+          </div>
+        </div>
+      </article>
+  </main>
+</div>
+</body>
+</html>
