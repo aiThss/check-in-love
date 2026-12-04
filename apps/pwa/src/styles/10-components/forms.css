@@ -129,6 +129,7 @@
     display: grid;
     place-items: center;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    will-change: transform;
     transition:
       transform var(--duration-base) var(--ease-spring),
       color var(--duration-fast) var(--ease-standard);

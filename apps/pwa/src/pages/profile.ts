@@ -609,12 +609,18 @@ export function renderProfilePage(): HTMLElement {
         <span class="u-text-secondary" style="font-size:11px;">Đỡ giật, đỡ tốn pin</span>
       </div>
     `;
+    let motionApplyTimer: number | null = null;
     const motionSwitch = createSwitch({
       ariaLabel: 'Bớt hiệu ứng động',
       checked: getUiReducedMotion() === 'on',
       onChange: (on) => {
-        setUiReducedMotion(on ? 'on' : 'off');
         triggerHaptic('select');
+        if (motionApplyTimer !== null) window.clearTimeout(motionApplyTimer);
+        // Let the heart thumb finish its spring slide before toggling global reduced-motion on <html>
+        motionApplyTimer = window.setTimeout(() => {
+          motionApplyTimer = null;
+          setUiReducedMotion(on ? 'on' : 'off');
+        }, on ? 240 : 40);
       },
     });
     motionRow.appendChild(motionSwitch.element);
