@@ -4,10 +4,9 @@ import { openMessageImageViewer } from '../../components/message-image-viewer';
 import { showToast } from '../../components/toast';
 import { navigate } from '../../router';
 import { store } from '../../store/index';
-import { createField } from '../../ui/forms';
 import { triggerHaptic } from '../../ui/haptics';
-import { icon, type IconName } from '../../ui/icons/icons';
-import { openDialog } from '../../ui/overlays';
+import { icon, iconMarkup, type IconName } from '../../ui/icons/icons';
+import { openMessageActionSheet } from './action-sheet';
 import { formatMessageTime, isEmojiOnlyText, messageText } from './format';
 
 const SWIPE_INTENT_DISTANCE = 10;
@@ -362,18 +361,21 @@ export function createMessageView(
 
   const hasPhoto = Boolean(item.imageUrl);
   const isSticker = hasPhoto && isStickerMessage(item);
+  const isAiBoi = Boolean(item.isAi || item.senderId === 'system_bot_boi' || item.systemEvent?.kind === 'ai_boi');
   const text = messageText(item);
-  const emojiOnly = !hasPhoto && !item.replyTo && isEmojiOnlyText(text);
+  const emojiOnly = !hasPhoto && !item.replyTo && !isAiBoi && isEmojiOnlyText(text);
 
   const element = document.createElement(hasPhoto ? 'section' : 'article');
   element.className = [
     hasPhoto ? 'chat-checkin-group' : 'chat-text-message',
     isSticker ? 'chat-sticker-message' : '',
+    isAiBoi ? 'is-ai-boi' : '',
     item.isOwn ? 'own' : '',
     emojiOnly ? 'is-emoji-only' : '',
   ].filter(Boolean).join(' ');
   element.dataset.messageId = item.id;
   element.dataset.messageCreatedAt = item.createdAt;
+  if (isAiBoi) element.dataset.aiBoi = 'true';
 
   const primary = hasPhoto ? document.createElement('article') : element;
   if (hasPhoto) {
@@ -403,7 +405,13 @@ export function createMessageView(
   const bubble = document.createElement('div');
   bubble.className = hasPhoto
     ? `chat-bubble has-photo${isSticker ? ' is-sticker' : ''}`
-    : 'chat-text-bubble';
+    : `chat-text-bubble${isAiBoi ? ' is-ai-boi' : ''}`;
+  if (isAiBoi) {
+    const aiBadge = document.createElement('div');
+    aiBadge.className = 'chat-ai-badge';
+    aiBadge.innerHTML = `${iconMarkup('sparkle', { size: 16 })}<span>Boi · AI</span>`;
+    primary.appendChild(aiBadge);
+  }
   const quote = createQuote(item);
   if (quote) bubble.appendChild(quote);
   const referencedCheckin = createReferencedCheckin(item, ctx);
@@ -496,118 +504,44 @@ export function createMessageView(
       .catch(() => showToast('Chưa cập nhật được cảm xúc', 'error'));
   };
 
-  const openReactionPicker = (openedByLongPress = false): void => {
-    if (view.bubble.querySelector('.message-reaction-picker')) return;
-    triggerHaptic('select');
+  const openActionSheet = (openedByLongPress = false): void => {
     const pickerState = pickerStates.get(view) ?? { ignoreNextClick: false };
     pickerState.ignoreNextClick = openedByLongPress;
     pickerStates.set(view, pickerState);
 
-    const picker = document.createElement('div');
-    picker.className = 'message-reaction-picker';
-    picker.setAttribute('role', 'menu');
-
-    const reactionRow = document.createElement('div');
-    reactionRow.className = 'message-reaction-options';
-    picker.appendChild(reactionRow);
-
-    let removeOutsideListener: (() => void) | null = null;
-    const closePicker = () => {
-      pickerState.ignoreNextClick = false;
-      picker.remove();
-      removeOutsideListener?.();
-    };
-
-    for (const r of QUICK_REACTION_ITEMS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.setAttribute('aria-label', r.label);
-      btn.textContent = r.key;
-      btn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        closePicker();
-        triggerQuickReaction(r.key);
-      });
-      reactionRow.appendChild(btn);
-    }
-
-    if (view.item.isOwn) {
-      const actionRow = document.createElement('div');
-      actionRow.className = 'message-action-row';
-      if (view.item.type === 'text' || view.item.type === 'checkin_reply') {
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'message-action-button';
-        editBtn.textContent = 'Sửa';
-        editBtn.addEventListener('click', (event) => {
-          event.stopPropagation();
-          closePicker();
-          const field = createField({
-            label: 'Nội dung tin nhắn',
-            multiline: true,
-            rows: 3,
-            value: messageText(view.item),
-          });
-          openDialog({
-            title: 'Chỉnh sửa tin nhắn',
-            description: field.element,
-            confirmLabel: 'Lưu',
-            onConfirm: async () => {
-              const nextText = field.getValue().trim();
-              if (!nextText) return;
-              const editFn = optionalMessageApiFunction('editMessage');
-              if (!editFn) return;
-              const updated = (await editFn(view.item.id, nextText)) as ChatMessage;
-              ctx.messages.set(updated.id, updated);
-              patchView(view, updated, ctx);
-            },
-          });
-        });
-        actionRow.appendChild(editBtn);
-      }
-
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'message-action-button message-action-button--danger';
-      removeBtn.textContent = 'Thu hồi';
-      removeBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        closePicker();
-        openDialog({
-          title: 'Thu hồi tin nhắn?',
-          description: 'Tin nhắn này sẽ được thu hồi khỏi cuộc trò chuyện của hai đứa.',
-          confirmLabel: 'Thu hồi',
-          danger: true,
-          onConfirm: async () => {
-            const deleteFn = optionalMessageApiFunction('deleteMessage');
-            if (!deleteFn) return;
-            await deleteFn(view.item.id);
-            view.element.remove();
-            ctx.messageViews.delete(view.item.id);
-            ctx.messages.delete(view.item.id);
-          },
-        });
-      });
-      actionRow.appendChild(removeBtn);
-      picker.appendChild(actionRow);
-    }
-
-    view.bubble.appendChild(picker);
-    const onDocumentClick = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (pickerState.ignoreNextClick) {
-        pickerState.ignoreNextClick = false;
-        return;
-      }
-      if (!target || !picker.contains(target)) closePicker();
-    };
-    removeOutsideListener = () => document.removeEventListener('click', onDocumentClick, true);
-    document.addEventListener('click', onDocumentClick, true);
+    openMessageActionSheet({
+      item: view.item,
+      isSticker,
+      onReact: (emoji) => triggerQuickReaction(emoji),
+      onReply: () => ctx.beginReply(view.item),
+      onEdit: async (nextText) => {
+        const editFn = optionalMessageApiFunction('editMessage');
+        if (!editFn) return;
+        const updated = (await editFn(view.item.id, nextText)) as ChatMessage;
+        ctx.messages.set(updated.id, updated);
+        patchView(view, updated, ctx);
+      },
+      onDelete: async () => {
+        const deleteFn = optionalMessageApiFunction('deleteMessage');
+        if (!deleteFn) return;
+        await deleteFn(view.item.id);
+        view.element.remove();
+        ctx.messageViews.delete(view.item.id);
+        ctx.messages.delete(view.item.id);
+      },
+    });
   };
 
   let longPressTimer: number | null = null;
-  bubble.addEventListener('pointerdown', () => {
-    longPressTimer = window.setTimeout(() => openReactionPicker(true), 560);
+  let pressOriginX = 0;
+  let pressOriginY = 0;
+  bubble.addEventListener('pointerdown', (event) => {
+    pressOriginX = event.clientX;
+    pressOriginY = event.clientY;
+    longPressTimer = window.setTimeout(() => {
+      longPressTimer = null;
+      openActionSheet(true);
+    }, 480);
   }, { passive: true });
   const clearLongPress = () => {
     if (longPressTimer !== null) window.clearTimeout(longPressTimer);
@@ -615,10 +549,14 @@ export function createMessageView(
   };
   bubble.addEventListener('pointerup', clearLongPress, { passive: true });
   bubble.addEventListener('pointercancel', clearLongPress, { passive: true });
-  bubble.addEventListener('pointermove', clearLongPress, { passive: true });
+  bubble.addEventListener('pointermove', (event) => {
+    if (longPressTimer !== null && Math.hypot(event.clientX - pressOriginX, event.clientY - pressOriginY) > 10) {
+      clearLongPress();
+    }
+  }, { passive: true });
   bubble.addEventListener('contextmenu', (event) => {
     event.preventDefault();
-    openReactionPicker();
+    openActionSheet();
   });
   bubble.addEventListener('dblclick', (event) => {
     if (hasPhoto) return;

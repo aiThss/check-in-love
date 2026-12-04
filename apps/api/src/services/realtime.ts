@@ -1,4 +1,5 @@
-import type { WorkerEnv } from '../config/env';
+import { resolveConfig, type WorkerEnv } from '../config/env';
+import { buildMediaScope, signMediaUrl } from './media-signing';
 
 export interface RealtimeEventPayload {
   type: string;
@@ -18,6 +19,7 @@ export interface RealtimeEventPayload {
   partnerAvatarUrl?: string;
   isTyping?: boolean;
   online?: boolean;
+  lastSeenAt?: string | null;
   chatBackground?: Record<string, unknown>;
   journey?: {
     places: unknown[];
@@ -35,9 +37,20 @@ export async function emitRealtimeEvent(
 ): Promise<void> {
   if (!env?.REALTIME_HUB || !userId) return;
   try {
+    const config = resolveConfig(env);
+    const scope = buildMediaScope(null, userId);
+    const signedAvatar = event.senderAvatar ? await signMediaUrl(event.senderAvatar, scope, config) : undefined;
+    const signedPhoto = event.photoUrl ? await signMediaUrl(event.photoUrl, scope, config) : undefined;
+    const signedPartnerAvatar = event.partnerAvatarUrl
+      ? await signMediaUrl(event.partnerAvatarUrl, scope, config)
+      : undefined;
+
     const resolvedTargetUrl = event.targetUrl ?? event.url;
     const normalized: RealtimeEventPayload = {
       ...event,
+      ...(signedAvatar ? { senderAvatar: signedAvatar } : {}),
+      ...(signedPhoto ? { photoUrl: signedPhoto } : {}),
+      ...(signedPartnerAvatar ? { partnerAvatarUrl: signedPartnerAvatar } : {}),
       ...(resolvedTargetUrl ? { targetUrl: resolvedTargetUrl, url: resolvedTargetUrl } : {}),
       timestamp: event.timestamp ?? Date.now(),
     };

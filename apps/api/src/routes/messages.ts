@@ -24,6 +24,7 @@ import {
 } from '../services/checkin-reply-message-sync';
 import { sendPushToUser } from '../services/push';
 import { emitRealtimeEvent } from '../services/realtime';
+import { BOI_BOT_USER_ID, handleBoiReply, shouldInvokeBoi } from '../services/gemini-boi';
 import { isUploadedFile, saveUploadedImage } from '../services/storage';
 import type { HonoAppEnv } from '../types/hono';
 import { AppError } from '../utils/errors';
@@ -33,6 +34,16 @@ export const messageRoutes = new Hono<HonoAppEnv>();
 
 function snippet(message: { text?: string | null; imageUrl?: string | null }): string {
   return (message.text?.replace(/\s+/g, ' ').trim() || (message.imageUrl ? 'Ảnh' : 'Tin nhắn')).slice(0, 160);
+}
+
+function normalizeVietnameseSearch(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 async function hydrateLiveCheckins(
@@ -140,6 +151,181 @@ messageRoutes.get('/messages', authenticate, async (c) => {
       limit,
     },
   });
+});
+
+messageRoutes.get('/messages/search', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) {
+    throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+  }
+
+  const rawQuery = (c.req.query('q') ?? '').trim();
+  const limit = Math.min(50, Math.max(1, Number.parseInt(c.req.query('limit') || '30', 10) || 30));
+  if (!rawQuery) {
+    return c.json({ results: [], query: '' });
+  }
+
+  const normalizedQuery = normalizeVietnameseSearch(rawQuery);
+  const likePattern = `%${rawQuery.toLowerCase()}%`;
+
+  // Direct SQL match for accented / ASCII queries plus recent-window scan for Vietnamese diacritic-insensitive matching
+  const [directMatches, recentWindow] = await Promise.all([
+    queryAll<ChatMessageRow>(
+      c.env.DB,
+      `SELECT * FROM chat_messages
+       WHERE couple_id = ? AND deleted_at IS NULL AND text IS NOT NULL
+         AND LOWER(text) LIKE ?
+       ORDER BY id DESC LIMIT ?`,
+      [auth.coupleId, likePattern, limit],
+    ),
+    queryAll<ChatMessageRow>(
+      c.env.DB,
+      `SELECT * FROM chat_messages
+       WHERE couple_id = ? AND deleted_at IS NULL AND text IS NOT NULL
+       ORDER BY id DESC LIMIT 400`,
+      [auth.coupleId],
+    ),
+  ]);
+
+  const seen = new Set<string>();
+  const matched: ChatMessageRow[] = [];
+  for (const row of directMatches) {
+    if (seen.has(row.id)) continue;
+    seen.add(row.id);
+    matched.push(row);
+  }
+  if (normalizedQuery && matched.length < limit) {
+    for (const row of recentWindow) {
+      if (seen.has(row.id)) continue;
+      if (normalizeVietnameseSearch(row.text ?? '').includes(normalizedQuery)) {
+        seen.add(row.id);
+        matched.push(row);
+        if (matched.length >= limit) break;
+      }
+    }
+  }
+
+  matched.sort((a, b) => (a.id < b.id ? 1 : a.id > b.id ? -1 : 0));
+  const results = matched.slice(0, limit).map((row) => {
+    const dto = toMessageDto(row);
+    return {
+      id: dto.id,
+      senderId: dto.senderId,
+      senderName: dto.senderName,
+      isAi: dto.isAi,
+      text: dto.text ?? '',
+      imageUrl: dto.imageUrl,
+      createdAt: dto.createdAt,
+    };
+  });
+
+  return c.json({ results, query: rawQuery });
+});
+
+messageRoutes.get('/messages/presence', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) {
+    return c.json({ online: false, lastSeenAt: null });
+  }
+
+  const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
+  if (!partner) {
+    return c.json({ online: false, lastSeenAt: null });
+  }
+
+  if (c.env.REALTIME_HUB) {
+    try {
+      const stub = c.env.REALTIME_HUB.get(c.env.REALTIME_HUB.idFromName(partner.id));
+      const res = await stub.fetch('https://realtime/status', { method: 'GET' });
+      if (res.ok) {
+        const data = (await res.json()) as { online?: boolean; lastSeenAt?: string | null };
+        return c.json({
+          online: Boolean(data.online),
+          lastSeenAt: data.lastSeenAt ?? null,
+          partnerId: partner.id,
+          partnerName: partner.display_name,
+        });
+      }
+    } catch {
+      // Fall through to KV fallback
+    }
+  }
+
+  const kv = await queryOne<{ value: string }>(
+    c.env.DB,
+    'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
+    [`presence:${partner.id}`],
+  );
+  const fallback = parseJsonSafe<{ online?: boolean; lastSeenAt?: string | null }>(kv?.value, {});
+  return c.json({
+    online: Boolean(fallback.online),
+    lastSeenAt: fallback.lastSeenAt ?? null,
+    partnerId: partner.id,
+    partnerName: partner.display_name,
+  });
+});
+
+messageRoutes.post('/messages/:id/ensure-checkin', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) {
+    throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+  }
+
+  const messageId = c.req.param('id');
+  const row = await queryOne<ChatMessageRow>(
+    c.env.DB,
+    'SELECT * FROM chat_messages WHERE id = ? AND couple_id = ? AND deleted_at IS NULL LIMIT 1',
+    [messageId, auth.coupleId],
+  );
+  if (!row) {
+    throw new AppError('Không tìm thấy tin nhắn', 404, 'MESSAGE_NOT_FOUND');
+  }
+  if (!row.image_url) {
+    throw new AppError('Tin nhắn này không có ảnh để thêm vào album', 400, 'NOT_A_PHOTO_MESSAGE');
+  }
+  if (row.referenced_checkin_id) {
+    return c.json({ checkinId: row.referenced_checkin_id, created: false });
+  }
+
+  const checkinId = generateId();
+  const nowIso = row.created_at || new Date().toISOString();
+  await execute(
+    c.env.DB,
+    `INSERT INTO checkins (
+      id, couple_id, owner_id, owner_name, type, image_url, storage_path,
+      caption, include_scratch, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, 'photo', ?, ?, ?, 0, ?, ?)`,
+    [
+      checkinId,
+      auth.coupleId,
+      row.sender_id,
+      row.sender_name,
+      row.image_url,
+      row.storage_path,
+      row.text ?? null,
+      nowIso,
+      new Date().toISOString(),
+    ],
+  );
+
+  const snapshot: ReferencedCheckinSnapshot = {
+    checkinId,
+    ownerId: row.sender_id,
+    ownerName: row.sender_name,
+    type: 'photo',
+    caption: row.text ?? undefined,
+    imageUrl: row.image_url,
+    createdAt: nowIso,
+  };
+  await execute(
+    c.env.DB,
+    `UPDATE chat_messages
+     SET referenced_checkin_id = ?, referenced_checkin_json = ?, updated_at = ?
+     WHERE id = ?`,
+    [checkinId, JSON.stringify(snapshot), new Date().toISOString(), row.id],
+  );
+
+  return c.json({ checkinId, created: true });
 });
 
 messageRoutes.post('/messages', authenticate, async (c) => {
@@ -339,6 +525,28 @@ messageRoutes.post('/messages', authenticate, async (c) => {
         createdAt: nowIso,
       }),
     ]);
+  }
+
+  if (shouldInvokeBoi(text, replyTo?.senderId)) {
+    const boiTask = handleBoiReply({
+      env: c.env,
+      config,
+      coupleId: auth.coupleId,
+      triggerMessage: createdRow,
+      triggerUser: user,
+      partner,
+    }).catch(() => null);
+
+    let scheduled = false;
+    try {
+      c.executionCtx.waitUntil(boiTask);
+      scheduled = true;
+    } catch {
+      // No Cloudflare ExecutionContext in local Node/Vitest environment
+    }
+    if (!scheduled && config.NODE_ENV === 'test') {
+      await boiTask;
+    }
   }
 
   return c.json({ message: toMessageDto(createdRow) }, 201);
@@ -606,6 +814,16 @@ messageRoutes.post('/messages/presence', authenticate, async (c) => {
 
   const body = (await c.req.json().catch(() => null)) as { online?: boolean } | null;
   const online = body?.online !== false;
+  const nowIso = new Date().toISOString();
+
+  await execute(
+    c.env.DB,
+    `INSERT INTO system_kv (key, value, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [`presence:${auth.id}`, JSON.stringify({ online, lastSeenAt: nowIso }), nowIso],
+  );
+
   const [partner, user] = await Promise.all([
     findPartnerUser(c.env.DB, auth.coupleId, auth.id),
     findUserById(c.env.DB, auth.id),
@@ -616,12 +834,13 @@ messageRoutes.post('/messages/presence', authenticate, async (c) => {
       senderId: auth.id,
       senderName: user?.display_name,
       online,
+      lastSeenAt: nowIso,
       title: '',
       body: '',
       targetUrl: '/app/messages',
     });
   }
-  return c.json({ ok: true, success: true });
+  return c.json({ ok: true, success: true, online, lastSeenAt: nowIso });
 });
 
 messageRoutes.delete('/messages/:id', authenticate, async (c) => {
@@ -639,7 +858,7 @@ messageRoutes.delete('/messages/:id', authenticate, async (c) => {
   if (!row) {
     throw new AppError('Không tìm thấy tin nhắn', 404, 'MESSAGE_NOT_FOUND');
   }
-  if (row.sender_id !== auth.id) {
+  if (row.sender_id !== auth.id && row.sender_id !== BOI_BOT_USER_ID) {
     throw new AppError('Bạn chỉ có thể thu hồi tin nhắn của chính mình', 403, 'FORBIDDEN');
   }
 

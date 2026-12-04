@@ -377,9 +377,9 @@ export function deriveAccentPalette(input: string): DerivedAccentTheme {
       ? '#1f0f15'
       : '#ffffff';
 
-  // Subtle editorial paper backgrounds harmonized with user hue (or neutral if grey)
+  // Subtle editorial paper backgrounds harmonized with user hue (or neutral Obsidian Graphite)
   const lightPaperBg = c < 0.015 ? '#fff8f4' : oklchToHex(0.982, Math.min(c * 0.08, 0.012), h);
-  const darkPaperBg = c < 0.015 ? '#262A3A' : oklchToHex(0.285, Math.min(c * 0.12, 0.024), h);
+  const darkPaperBg = c < 0.015 ? '#212127' : oklchToHex(0.255, Math.min(c * 0.09, 0.018), h);
 
   // Light solid button: keep rich chroma, ensure >= 4.65:1 with #ffffff AND readable on paper
   const lightSolidChroma = c < 0.018 ? c : Math.max(c, Math.min(0.16, c * 1.15));
@@ -407,7 +407,7 @@ export function deriveAccentPalette(input: string): DerivedAccentTheme {
   if (l >= 0.72) {
     darkOnSolid = '#1f0f15';
     const targetL = clamp(l, 0.74, 0.9);
-    darkSolid = lightenUntilContrast(targetL, c, h, ['#1f0f15', darkPaperBg, '#07080D'], 4.65);
+    darkSolid = lightenUntilContrast(targetL, c, h, ['#1f0f15', darkPaperBg, '#0F0F12'], 4.65);
   } else {
     darkOnSolid = '#ffffff';
     const targetL = Math.max(l, 0.48);
@@ -415,14 +415,14 @@ export function deriveAccentPalette(input: string): DerivedAccentTheme {
   }
   const darkSolidHue = darkOnSolid === '#ffffff' ? adjustHueForDarkYellow(h, darkSolid.l, darkSolidChroma) : h;
 
-  // Dark ink on dark slate paper (#262A3A) & dark canvas (#07080D)
+  // Dark ink on Obsidian Graphite paper (#212127) & canvas (#0F0F12)
   const darkInkChroma = c < 0.018 ? c : Math.min(Math.max(c * 0.82, 0.09), 0.16);
   const darkInkStartL = clamp(Math.max(l, 0.78), 0.74, 0.9);
   const darkInk = lightenUntilContrast(
     darkInkStartL,
     darkInkChroma,
     h,
-    [darkPaperBg, '#262A3A', '#07080D'],
+    [darkPaperBg, '#212127', '#0F0F12'],
     4.6,
   );
 

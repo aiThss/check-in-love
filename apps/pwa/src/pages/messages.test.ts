@@ -7,6 +7,13 @@ const mocks = vi.hoisted(() => ({
   createMessage: vi.fn(),
   createCheckin: vi.fn(),
   getMessageContext: vi.fn(),
+  getPartnerPresence: vi.fn(),
+  searchMessages: vi.fn(),
+  ensureMessageCheckin: vi.fn(),
+  listAlbums: vi.fn(),
+  addAlbumItems: vi.fn(),
+  createAlbum: vi.fn(),
+  downloadPrivateMedia: vi.fn(),
   showToast: vi.fn(),
   navigate: vi.fn(),
   processImage: vi.fn(),
@@ -25,6 +32,17 @@ vi.mock('../api/messages', () => ({
   getMessages: mocks.getMessages,
   createMessage: mocks.createMessage,
   getMessageContext: mocks.getMessageContext,
+  getPartnerPresence: mocks.getPartnerPresence,
+  searchMessages: mocks.searchMessages,
+  ensureMessageCheckin: mocks.ensureMessageCheckin,
+}));
+vi.mock('../api/albums', () => ({
+  listAlbums: mocks.listAlbums,
+  addAlbumItems: mocks.addAlbumItems,
+  createAlbum: mocks.createAlbum,
+}));
+vi.mock('../utils/media-download', () => ({
+  downloadPrivateMedia: mocks.downloadPrivateMedia,
 }));
 vi.mock('../api/checkins', () => ({ createCheckin: mocks.createCheckin }));
 vi.mock('../components/camera', () => ({
@@ -101,6 +119,13 @@ describe('Messages scroll and reply behavior', () => {
     mocks.createMessage.mockReset();
     mocks.createCheckin.mockReset();
     mocks.getMessageContext.mockReset();
+    mocks.getPartnerPresence.mockReset().mockResolvedValue({ online: false, lastSeenAt: null, partnerName: 'Partner' });
+    mocks.searchMessages.mockReset().mockResolvedValue([]);
+    mocks.ensureMessageCheckin.mockReset().mockResolvedValue({ checkinId: 'chk_auto_1' });
+    mocks.listAlbums.mockReset().mockResolvedValue([]);
+    mocks.addAlbumItems.mockReset().mockResolvedValue({});
+    mocks.createAlbum.mockReset();
+    mocks.downloadPrivateMedia.mockReset().mockResolvedValue(undefined);
     mocks.showToast.mockReset();
     mocks.navigate.mockReset();
     mocks.processImage.mockReset();
@@ -121,24 +146,31 @@ describe('Messages scroll and reply behavior', () => {
     expect(formatMessageTime('2026-08-07T07:25:00.000Z', now)).toMatch(/07\/08\/2026 14:25$/);
   });
 
-  it('keeps a compact couple-only header and exposes the chat options menu', async () => {
+  it('renders the partner header with live presence, palette, and search actions (no back button)', async () => {
+    mocks.getPartnerPresence.mockResolvedValue({ online: true, lastSeenAt: '2026-07-17T10:00:00.000Z', partnerName: 'Partner' });
     const routePage = await mount([]);
+    await flush();
 
-    expect(routePage.element.querySelector('.messages-eyebrow')?.textContent).toBe('Hai đứa mình');
+    expect(routePage.element.querySelector('.messages-eyebrow')?.textContent).toBe('Người ấy');
     expect(routePage.element.querySelector('h1')).toBeNull();
     expect(routePage.element.querySelector('.messages-refresh-button')).toBeNull();
+    expect(routePage.element.querySelector('.messages-header-back')).toBeNull();
 
-    const menu = routePage.element.querySelector<HTMLElement>('.messages-header-menu')!;
-    const menuButton = routePage.element.querySelector<HTMLButtonElement>('.messages-menu-button')!;
-    expect(menu.hidden).toBe(true);
-    menuButton.click();
-    expect(menu.hidden).toBe(false);
-    expect(menu.textContent).toContain('Đổi nền chat');
+    const bgBtn = routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="background"]')!;
+    const searchBtn = routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="search"]')!;
+    expect(bgBtn).not.toBeNull();
+    expect(searchBtn).not.toBeNull();
+
+    const presenceEl = routePage.element.querySelector<HTMLElement>('.messages-presence')!;
+    expect(presenceEl.textContent).toBe('Đang hoạt động');
+    expect(presenceEl.classList.contains('is-online')).toBe(true);
+    const presenceDot = routePage.element.querySelector<HTMLElement>('.c-avatar__presence')!;
+    expect(presenceDot.hidden).toBe(false);
+    expect(presenceDot.classList.contains('c-avatar__presence--online')).toBe(true);
   });
 
   it('renders a stable two-column wallpaper list with bundled photo previews', async () => {
     const routePage = await mount([]);
-    routePage.element.querySelector<HTMLButtonElement>('.messages-menu-button')?.click();
     routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="background"]')?.click();
 
     const options = document.querySelectorAll<HTMLButtonElement>('.messages-wallpaper-option');
@@ -151,7 +183,6 @@ describe('Messages scroll and reply behavior', () => {
 
   it('leaves the album button background to theme CSS instead of an inline light gradient', async () => {
     const routePage = await mount([]);
-    routePage.element.querySelector<HTMLButtonElement>('.messages-menu-button')?.click();
     routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="background"]')?.click();
 
     const customButton = document.querySelector<HTMLButtonElement>('.messages-wallpaper-custom')!;
@@ -161,7 +192,6 @@ describe('Messages scroll and reply behavior', () => {
 
   it('applies a selected preset immediately and persists it for the active chat page', async () => {
     const routePage = await mount([]);
-    routePage.element.querySelector<HTMLButtonElement>('.messages-menu-button')?.click();
     routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="background"]')?.click();
 
     const option = document.querySelectorAll<HTMLButtonElement>('.messages-wallpaper-option')[2];
@@ -183,7 +213,6 @@ describe('Messages scroll and reply behavior', () => {
 
   it('still applies a preset when device storage is unavailable', async () => {
     const routePage = await mount([]);
-    routePage.element.querySelector<HTMLButtonElement>('.messages-menu-button')?.click();
     routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="background"]')?.click();
 
     const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
@@ -536,21 +565,24 @@ describe('Messages scroll and reply behavior', () => {
     expect(routePage.element.querySelector('.messages-reply-preview')?.hasAttribute('hidden')).toBe(true);
   });
 
-  it('shows edit and recall actions separately from reactions on own messages', async () => {
+  it('opens the Glass Bottom Sheet with 6 reactions and contextual actions on long press', async () => {
     const routePage = await mount([message('own-message', true, 'Tin nhắn của mình')]);
     const bubble = routePage.element.querySelector<HTMLElement>('.chat-text-bubble')!;
 
     bubble.dispatchEvent(pointer('pointerdown', 80, 100));
-    await vi.advanceTimersByTimeAsync(600);
+    await vi.advanceTimersByTimeAsync(520);
 
-    const picker = routePage.element.querySelector('.message-reaction-picker')!;
-    expect(picker.querySelector('.message-reaction-options')).not.toBeNull();
-    expect(picker.querySelector('.message-action-row')?.textContent).toContain('Sửa');
-    expect(picker.querySelector('.message-action-row')?.textContent).toContain('Thu hồi');
+    const sheet = document.querySelector('.c-msg-action-sheet')!;
+    expect(sheet).not.toBeNull();
+    expect(sheet.querySelectorAll('.c-msg-sheet-react-btn')).toHaveLength(6);
+    expect(sheet.querySelector('[data-msg-action="reply"]')?.textContent).toContain('Trả lời tin nhắn');
+    expect(sheet.querySelector('[data-msg-action="copy"]')?.textContent).toContain('Sao chép tin nhắn');
+    expect(sheet.querySelector('[data-msg-action="edit"]')?.textContent).toContain('Chỉnh sửa tin nhắn');
+    expect(sheet.querySelector('[data-msg-action="delete"]')?.textContent).toContain('Thu hồi tin nhắn');
 
     bubble.dispatchEvent(pointer('pointerup', 80, 100));
     bubble.click();
-    expect(routePage.element.querySelector('.message-reaction-picker')).not.toBeNull();
+    expect(document.querySelector('.c-msg-action-sheet')).not.toBeNull();
   });
 
   it('shows an edited tag and reveals the previous text history on demand', async () => {
@@ -700,9 +732,9 @@ describe('Messages scroll and reply behavior', () => {
 
     const bubble = routePage.element.querySelector<HTMLElement>('[data-message-id="g1"] .chat-text-bubble')!;
     bubble.dispatchEvent(pointer('pointerdown', 80, 100));
-    await vi.advanceTimersByTimeAsync(600);
-    const reactionButtons = routePage.element.querySelectorAll('.message-reaction-options button');
-    expect(reactionButtons.length).toBeGreaterThanOrEqual(6);
+    await vi.advanceTimersByTimeAsync(520);
+    const reactionButtons = document.querySelectorAll('.c-msg-action-sheet .c-msg-sheet-react-btn');
+    expect(reactionButtons.length).toBe(6);
 
     const typingBubble = routePage.element.querySelector<HTMLElement>('.messages-typing-bubble')!;
     expect(typingBubble.hidden).toBe(true);
@@ -758,5 +790,89 @@ describe('Messages scroll and reply behavior', () => {
     expect(liveRow).not.toBeNull();
     expect(liveRow.classList.contains('chat-sticker-message')).toBe(true);
     expect(liveRow.querySelector('.chat-bubble.is-sticker')).not.toBeNull();
+  });
+
+  it('toggles collapsible message search, queries backend, and jumps to selected match', async () => {
+    const targetMsg = message('m-found', false, 'Hẹn nhau ở Hồ Tây lúc 7 giờ');
+    const routePage = await mount([message('m-1', true, 'Chào em'), targetMsg]);
+    mocks.searchMessages.mockResolvedValue([
+      {
+        id: targetMsg.id,
+        senderId: targetMsg.senderId,
+        senderName: targetMsg.senderName,
+        text: targetMsg.text ?? '',
+        createdAt: targetMsg.createdAt,
+      },
+    ]);
+
+    const searchBtn = routePage.element.querySelector<HTMLButtonElement>('[data-messages-action="search"]')!;
+    const searchBar = routePage.element.querySelector<HTMLElement>('.messages-search-bar')!;
+    const searchInput = routePage.element.querySelector<HTMLInputElement>('.messages-search-input')!;
+
+    expect(searchBar.hidden).toBe(true);
+    searchBtn.click();
+    expect(searchBar.hidden).toBe(false);
+
+    searchInput.value = 'hồ tây';
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    await vi.advanceTimersByTimeAsync(320);
+    await flush();
+
+    expect(mocks.searchMessages).toHaveBeenCalledWith('hồ tây', 30);
+    const resultBtn = routePage.element.querySelector<HTMLButtonElement>('.messages-search-item')!;
+    expect(resultBtn).not.toBeNull();
+    expect(resultBtn.textContent).toContain('Hồ Tây');
+
+    const thread = routePage.element.querySelector<HTMLElement>('.messages-thread')!;
+    thread.scrollTo = vi.fn();
+    resultBtn.click();
+    expect(searchBar.hidden).toBe(true);
+  });
+
+  it('shows @boi badge on AI replies, suggests @boi chip on @, and offers photo album/download actions in Glass Bottom Sheet', async () => {
+    const aiReply: ChatMessage = {
+      ...message('ai-1', false, 'Hai đứa đi ăn lẩu bò đi nha!'),
+      senderId: 'system_bot_boi',
+      senderName: 'Boi',
+      isAi: true,
+    };
+    const photoMsg: ChatMessage = {
+      ...message('photo-2', false, ''),
+      type: 'image',
+      imageUrl: 'https://api.couple.io.vn/api/media/s/1999999999/abc/messages/2026-12/pic.jpg?sc=c%3Acouple',
+    };
+    const routePage = await mount([aiReply, photoMsg]);
+
+    // @boi bubble badge
+    const aiRow = routePage.element.querySelector<HTMLElement>('[data-message-id="ai-1"]')!;
+    expect(aiRow.classList.contains('is-ai-boi')).toBe(true);
+    expect(aiRow.querySelector('.chat-ai-badge')?.textContent).toContain('Boi · AI');
+
+    // @ mention quick-insert chip
+    const input = routePage.element.querySelector<HTMLTextAreaElement>('#message-input')!;
+    const boiSuggest = routePage.element.querySelector<HTMLElement>('.messages-boi-suggest')!;
+    expect(boiSuggest.hidden).toBe(true);
+    input.value = '@b';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(boiSuggest.hidden).toBe(false);
+    routePage.element.querySelector<HTMLButtonElement>('[data-insert-boi]')!.click();
+    expect(input.value).toBe('@boi ');
+    expect(boiSuggest.hidden).toBe(true);
+
+    // Photo long-press sheet has "Thêm vào Album chung" + "Lưu ảnh chất lượng gốc"
+    const photoFrame = routePage.element.querySelector<HTMLElement>('[data-message-id="photo-2"] .chat-bubble.has-photo')!;
+    photoFrame.dispatchEvent(pointer('pointerdown', 60, 60));
+    await vi.advanceTimersByTimeAsync(520);
+
+    const sheet = document.querySelector('.c-msg-action-sheet')!;
+    expect(sheet.querySelector('[data-msg-action="album"]')?.textContent).toContain('Thêm vào Album chung');
+    const downloadRow = sheet.querySelector<HTMLButtonElement>('[data-msg-action="download"]')!;
+    expect(downloadRow.textContent).toContain('Lưu ảnh chất lượng gốc');
+    downloadRow.click();
+    await flush();
+    expect(mocks.downloadPrivateMedia).toHaveBeenCalledWith(
+      photoMsg.imageUrl,
+      expect.objectContaining({ fileName: expect.stringContaining('.jpg') }),
+    );
   });
 });

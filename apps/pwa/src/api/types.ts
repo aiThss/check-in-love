@@ -123,19 +123,26 @@ export interface ReferencedCheckin {
   createdAt: string;
 }
 
-export interface ChatSystemEvent {
-  kind: 'background_changed';
-  backgroundKind: ChatBackgroundKind;
-  backgroundId?: string;
-  backgroundLabel: string;
-  backgroundImageUrl?: string;
-}
+export type ChatSystemEvent =
+  | {
+      kind: 'background_changed';
+      backgroundKind: ChatBackgroundKind;
+      backgroundId?: string;
+      backgroundLabel: string;
+      backgroundImageUrl?: string;
+    }
+  | {
+      kind: 'ai_boi';
+      model?: string;
+      triggeredByUserId?: string;
+    };
 
 export interface ChatMessage {
   id: string;
   coupleId: string;
   senderId: string;
   senderName: string;
+  isAi?: boolean;
   type: ChatMessageType;
   text?: string;
   imageUrl?: string;

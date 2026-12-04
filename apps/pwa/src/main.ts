@@ -150,6 +150,7 @@ initRouter({
   '/app/cards': () => import('./pages/cards-studio').then(({ renderCardsStudioPage }) => renderCardsStudioPage()),
   '/test-mail': () => import('./pages/test-mail').then(({ renderTestMailPage }) => renderTestMailPage()),
   '/install': () => import('./pages/install').then(({ renderInstallPage }) => renderInstallPage()),
+  '/privacy': () => import('./pages/privacy').then(({ renderPrivacyPage }) => renderPrivacyPage()),
   '/login': () => import('./pages/login').then(({ renderLoginPage }) => renderLoginPage()),
   '/onboarding': () => import('./pages/onboarding').then(({ renderOnboardingPage }) => renderOnboardingPage()),
   '/app/onboarding': () => import('./pages/onboarding').then(({ renderOnboardingPage }) => renderOnboardingPage()),

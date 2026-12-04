@@ -16,7 +16,7 @@
   }
 
   [data-theme='dark'] {
-    --cil-enamel-stroke: #ffe0ec;
+    --cil-enamel-stroke: #F2ECF4;
     --cil-enamel-rose: rgba(255, 92, 151, 0.44);
     --cil-enamel-rose-active: var(--accent-500, #ff4788);
     --cil-enamel-gold: #ffd479;

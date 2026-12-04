@@ -15,6 +15,7 @@ export interface RawMessage {
   coupleId?: string;
   senderId?: string;
   senderName: string;
+  isAi?: boolean;
   type: ChatMessageType;
   text?: string;
   imageUrl?: string;
@@ -43,9 +44,10 @@ export function mapChatMessage(raw: RawMessage): ChatMessage {
   const senderId = String(raw.senderId ?? '');
   const currentUserId = store.get().user?.id;
   const imageUrl = raw.imageUrl ?? raw.attachments?.[0]?.url;
+  const isAi = Boolean(raw.isAi || senderId === 'system_bot_boi' || raw.systemEvent?.kind === 'ai_boi');
   return {
     id: String(raw._id ?? raw.id), coupleId: String(raw.coupleId ?? ''), senderId,
-    senderName: raw.senderName, type: raw.type, text: raw.text, imageUrl,
+    senderName: raw.senderName, isAi, type: raw.type, text: raw.text, imageUrl,
     attachments: raw.attachments,
     replyTo: raw.replyTo, referencedCheckin: raw.referencedCheckin,
     systemEvent: raw.systemEvent,
@@ -101,6 +103,64 @@ export async function setMessageTyping(isTyping: boolean): Promise<void> {
 
 export async function setMessagePresence(online: boolean): Promise<void> {
   await apiFetch('/messages/presence', { method: 'POST', body: JSON.stringify({ online }) });
+}
+
+export interface PartnerPresenceState {
+  online: boolean;
+  lastSeenAt: string | null;
+  partnerId?: string;
+  partnerName?: string;
+}
+
+export async function getPartnerPresence(): Promise<PartnerPresenceState> {
+  if (isMockPreviewMode()) {
+    return { online: true, lastSeenAt: new Date().toISOString() };
+  }
+  return apiFetch<PartnerPresenceState>('/messages/presence', { method: 'GET' });
+}
+
+export interface MessageSearchResult {
+  id: string;
+  senderId: string;
+  senderName: string;
+  isAi?: boolean;
+  text: string;
+  imageUrl?: string;
+  createdAt: string;
+}
+
+export async function searchMessages(query: string, limit = 30): Promise<MessageSearchResult[]> {
+  const cleaned = query.trim();
+  if (!cleaned) return [];
+  if (isMockPreviewMode()) {
+    const norm = (v: string) =>
+      v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+    const needle = norm(cleaned);
+    return loadMockPreviewData().messages
+      .filter((m) => m.text && norm(m.text).includes(needle))
+      .slice(-limit)
+      .reverse()
+      .map((m) => ({
+        id: m.id,
+        senderId: m.senderId,
+        senderName: m.senderName,
+        isAi: m.isAi,
+        text: m.text ?? '',
+        imageUrl: m.imageUrl,
+        createdAt: m.createdAt,
+      }));
+  }
+  const params = new URLSearchParams({ q: cleaned, limit: String(limit) });
+  const response = await apiFetch<{ results: MessageSearchResult[] }>(`/messages/search?${params.toString()}`);
+  return response.results ?? [];
+}
+
+export async function ensureMessageCheckin(messageId: string): Promise<{ checkinId: string; created: boolean }> {
+  const response = await apiFetch<{ checkinId: string; created: boolean }>(
+    `/messages/${encodeURIComponent(messageId)}/ensure-checkin`,
+    { method: 'POST' },
+  );
+  return response;
 }
 
 export async function getMessages(options: { limit?: number; before?: string; after?: string; force?: boolean } = {}): Promise<MessagePage> {

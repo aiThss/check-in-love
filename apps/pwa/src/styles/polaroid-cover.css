@@ -17,7 +17,7 @@
 }
 
 [data-theme='dark'] .polaroid-modal-backdrop {
-  background: color-mix(in srgb, var(--bg-canvas, #07080D) 92%, rgba(8, 4, 10, 0.45));
+  background: color-mix(in srgb, var(--bg-canvas, #0F0F12) 92%, rgba(6, 6, 9, 0.45));
 }
 
 .polaroid-modal-container {

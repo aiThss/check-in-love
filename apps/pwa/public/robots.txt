@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /privacy
+Disallow: /app/
+Disallow: /api/
+Disallow: /uploads/
+Disallow: /preview/
+Disallow: /test-mail

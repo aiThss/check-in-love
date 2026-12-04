@@ -5,40 +5,6 @@
 @layer legacy, tokens, base, components, utilities;
 
 @layer components {
-  .messages-header-menu {
-    position: absolute;
-    top: calc(100% + 8px);
-    right: 0;
-    z-index: var(--z-modal);
-    width: min(78vw, 256px);
-    padding: 6px;
-    border-radius: var(--radius-md);
-    border: var(--ink-border-thin);
-    background-color: var(--surface-elevated);
-    box-shadow: var(--sticker-shadow);
-  }
-  .messages-header-menu[hidden] { display: none; }
-
-  .messages-header-menu-item {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 48px;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: transparent;
-    color: var(--ink-1);
-    text-align: left;
-    cursor: pointer;
-  }
-  .messages-header-menu-item:hover,
-  .messages-header-menu-item:active { background-color: var(--accent-100); }
-  .messages-header-menu-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  .messages-header-menu-item strong { font-size: var(--text-sm); font-weight: var(--font-weight-semibold); }
-  .messages-header-menu-item small { font-size: 11px; color: var(--ink-3); }
-
   .messages-attach-backdrop { position: fixed; inset: 0; z-index: 38; }
 
   .messages-attach-menu {
@@ -263,54 +229,6 @@
   }
   .message-reaction.reacted { background-color: var(--gold-bg); color: var(--gold-ink); }
 
-  .message-reaction-picker {
-    position: absolute;
-    z-index: var(--z-modal);
-    bottom: calc(100% + 8px);
-    left: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 6px 8px;
-    border-radius: 22px;
-    border: var(--ink-border);
-    background-color: var(--surface-elevated);
-    box-shadow: var(--sticker-shadow);
-    animation: cil-icon-pop var(--duration-fast) var(--ease-spring);
-  }
-  .own .message-reaction-picker { left: auto; right: 0; }
-  .message-reaction-options { display: flex; align-items: center; gap: 4px; }
-  .message-reaction-options button {
-    display: grid;
-    place-items: center;
-    width: 38px;
-    height: 38px;
-    border: 0;
-    border-radius: 50%;
-    background: transparent;
-    color: var(--accent-600);
-    font-size: 21px;
-    line-height: 1;
-    cursor: pointer;
-    transition: transform var(--duration-instant) var(--ease-spring);
-  }
-  .message-reaction-options button:active { transform: scale(1.22); }
-  .message-action-row { display: flex; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
-
-  .message-action-button {
-    flex: 1;
-    min-height: 34px;
-    padding: 4px 10px;
-    border-radius: var(--radius-xs);
-    border: 1px solid var(--border-strong);
-    background-color: var(--surface-subtle);
-    color: var(--ink-1);
-    font-size: var(--text-xs);
-    font-weight: var(--font-weight-semibold);
-    cursor: pointer;
-  }
-  .message-action-button--danger { color: var(--color-danger); }
-
   /* ── Wallpaper Picker Modal ────────────────────────────────── */
   .messages-wallpaper-picker { display: grid; gap: 12px; }
   .messages-wallpaper-description { margin: 0; font-size: var(--text-xs); color: var(--ink-2); }
@@ -352,6 +270,128 @@
     cursor: pointer;
   }
   [data-theme='dark'] .messages-wallpaper-custom {
-    --wallpaper-custom-overlay: linear-gradient(135deg, rgba(26, 27, 37, 0.95), rgba(13, 14, 20, 0.95));
+    --wallpaper-custom-overlay: linear-gradient(135deg, rgba(33, 33, 39, 0.95), rgba(15, 15, 18, 0.95));
+  }
+
+  /* ── Long-Press Message Glass Action Sheet (Image 1) ───────── */
+  .c-msg-sheet-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 4px;
+  }
+
+  .c-msg-sheet-reacts {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: var(--radius-pill);
+    background-color: var(--surface-elevated);
+    border: 2px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+
+  .c-msg-sheet-react-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    font-size: 22px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--duration-fast) var(--ease-spring), background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-msg-sheet-react-btn:active { transform: scale(1.18); }
+  .c-msg-sheet-react-btn.is-selected { background-color: var(--accent-100); }
+
+  .c-msg-sheet-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .c-msg-sheet-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 12px 6px;
+    border: 0;
+    background: transparent;
+    color: var(--ink-1);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  .c-msg-sheet-row + .c-msg-sheet-row {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .c-msg-sheet-row:hover,
+  .c-msg-sheet-row:active {
+    background-color: var(--accent-50);
+    border-radius: var(--radius-sm);
+  }
+
+  .c-msg-sheet-row.is-danger {
+    color: var(--color-danger);
+  }
+
+  .c-msg-sheet-row__icon {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .c-msg-sheet-row__label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .c-msg-album-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .c-msg-album-picker__hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+    text-align: center;
+    padding: 8px 0;
+  }
+
+  .c-msg-album-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .c-msg-album-count {
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .c-msg-album-create {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
   }
 }

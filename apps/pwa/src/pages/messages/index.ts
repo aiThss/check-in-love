@@ -4,7 +4,14 @@ import '../../styles/20-pages/chat-menus.css';
 import { getSharedChatBackground, updateSharedChatBackground } from '../../api/chat-background';
 import { createCheckin } from '../../api/checkins';
 import { enqueueMessage, flushMessageOutbox, type QueuedMessage } from '../../api/message-outbox';
-import { createMessage, getMessageContext, getMessages, mapChatMessage } from '../../api/messages';
+import {
+  createMessage,
+  getMessageContext,
+  getMessages,
+  mapChatMessage,
+  type MessageSearchResult,
+  type PartnerPresenceState,
+} from '../../api/messages';
 import type { ChatBackgroundSnapshot, ChatMessage } from '../../api/types';
 import { openCamera, processImage, revokePreviewUrl } from '../../components/camera';
 import { openMessageImageViewer } from '../../components/message-image-viewer';
@@ -82,6 +89,20 @@ function createMessagesEmptyState(): HTMLElement {
 
 const NEAR_BOTTOM_DISTANCE = 80;
 const POLL_INTERVAL = 10_000;
+
+function formatLastSeenLabel(lastSeenAt: string | null): string {
+  if (!lastSeenAt) return '';
+  const ts = Date.parse(lastSeenAt);
+  if (Number.isNaN(ts)) return '';
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60_000));
+  if (diffMin < 1) return 'Vừa mới hoạt động';
+  if (diffMin < 60) return `Hoạt động ${diffMin} phút trước`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `Hoạt động ${diffHours} giờ trước`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return 'Hoạt động hôm qua';
+  return `Hoạt động ${diffDays} ngày trước`;
+}
 
 interface PendingReply {
   messageId: string;
@@ -169,35 +190,60 @@ export function renderMessagesPage(): RoutePage {
       <div class="messages-header-identity">
         <span class="messages-partner-avatar-slot"></span>
         <div class="messages-header-copy">
-          <span class="messages-eyebrow">Hai đứa mình</span>
+          <strong class="messages-eyebrow">${escapeHtml(partnerName)}</strong>
           <span class="messages-presence" aria-live="polite"></span>
         </div>
       </div>
-      <div class="messages-header-menu-wrap">
+      <div class="messages-header-actions">
         <button
-          class="messages-menu-button"
+          class="messages-header-action-btn"
           type="button"
-          aria-label="Tùy chọn cuộc trò chuyện"
-          aria-haspopup="menu"
-          aria-expanded="false"
+          data-messages-action="background"
+          aria-label="Đổi nền chat"
+          title="Đổi nền chat"
         >
-          ${iconMarkup('more', { size: 20 })}
+          ${iconMarkup('palette', { size: 20 })}
         </button>
-        <div class="messages-header-menu" role="menu" hidden>
-          <button class="messages-header-menu-item" type="button" role="menuitem" data-messages-action="background">
-            ${iconMarkup('palette', { size: 20 })}
-            <span>
-              <strong>Đổi nền chat</strong>
-              <small>Nền mẫu hoặc ảnh trong album</small>
-            </span>
-          </button>
-        </div>
+        <button
+          class="messages-header-action-btn"
+          type="button"
+          data-messages-action="search"
+          aria-label="Tìm kiếm tin nhắn"
+          aria-expanded="false"
+          title="Tìm kiếm tin nhắn"
+        >
+          ${iconMarkup('search', { size: 20 })}
+        </button>
       </div>
     </header>
+    <div class="messages-search-bar" hidden role="search" aria-label="Tìm kiếm trong cuộc trò chuyện">
+      <div class="messages-search-input-wrap">
+        <span class="messages-search-icon" aria-hidden="true">${iconMarkup('search', { size: 16 })}</span>
+        <input
+          type="search"
+          class="messages-search-input"
+          placeholder="Tìm tin nhắn..."
+          aria-label="Từ khóa tìm kiếm tin nhắn"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <span class="messages-search-count" hidden></span>
+        <button type="button" class="messages-search-close" aria-label="Đóng tìm kiếm">
+          ${iconMarkup('close', { size: 16 })}
+        </button>
+      </div>
+      <div class="messages-search-results" hidden role="listbox" aria-label="Kết quả tìm kiếm tin nhắn"></div>
+    </div>
     <main class="messages-thread" aria-live="polite" aria-label="Cuộc trò chuyện"></main>
     <button class="messages-new-indicator" type="button" hidden aria-live="polite" aria-label="Đến tin nhắn mới nhất"></button>
     <div class="messages-attach-backdrop" hidden></div>
     <form class="messages-composer" autocomplete="off">
+      <div class="messages-boi-suggest" hidden>
+        <button type="button" class="messages-boi-chip" data-insert-boi>
+          ${iconMarkup('sparkle', { size: 16 })}
+          <span><strong>@boi</strong> — Hỏi trợ lý AI của hai đứa</span>
+        </button>
+      </div>
       <div class="messages-reply-preview" hidden></div>
       <div class="messages-attach-menu" hidden role="dialog" aria-label="Tùy chọn đính kèm">
         <button type="button" class="messages-attach-item" data-attach="camera">
@@ -244,13 +290,15 @@ export function renderMessagesPage(): RoutePage {
   `;
 
   const avatarSlot = page.querySelector<HTMLElement>('.messages-partner-avatar-slot')!;
-  avatarSlot.replaceWith(
-    createAvatar({
-      name: partnerName,
-      src: stateUser?.partnerAvatarUrl ?? null,
-      size: 'sm',
-    }),
-  );
+  const partnerAvatarEl = createAvatar({
+    name: partnerName,
+    src: stateUser?.partnerAvatarUrl ?? null,
+    size: 'sm',
+    presence: 'offline',
+  });
+  const partnerPresenceDot = partnerAvatarEl.querySelector<HTMLElement>('.c-avatar__presence');
+  if (partnerPresenceDot) partnerPresenceDot.hidden = true;
+  avatarSlot.replaceWith(partnerAvatarEl);
 
   const thread = page.querySelector<HTMLElement>('.messages-thread')!;
   const indicator = page.querySelector<HTMLButtonElement>('.messages-new-indicator')!;
@@ -283,9 +331,15 @@ export function renderMessagesPage(): RoutePage {
   form.insertBefore(stickerPicker.popover, form.querySelector('.messages-composer-row'));
   page.querySelector('.messages-sticker-button-slot')?.replaceWith(stickerPicker.button);
   const presence = page.querySelector<HTMLElement>('.messages-presence')!;
-  const headerMenuButton = page.querySelector<HTMLButtonElement>('.messages-menu-button')!;
-  const headerMenu = page.querySelector<HTMLElement>('.messages-header-menu')!;
-  const backgroundMenuItem = page.querySelector<HTMLButtonElement>('[data-messages-action="background"]')!;
+  const backgroundActionButton = page.querySelector<HTMLButtonElement>('[data-messages-action="background"]')!;
+  const searchActionButton = page.querySelector<HTMLButtonElement>('[data-messages-action="search"]')!;
+  const searchBar = page.querySelector<HTMLElement>('.messages-search-bar')!;
+  const searchInput = page.querySelector<HTMLInputElement>('.messages-search-input')!;
+  const searchCount = page.querySelector<HTMLElement>('.messages-search-count')!;
+  const searchCloseButton = page.querySelector<HTMLButtonElement>('.messages-search-close')!;
+  const searchResults = page.querySelector<HTMLElement>('.messages-search-results')!;
+  const boiSuggestWrap = page.querySelector<HTMLElement>('.messages-boi-suggest')!;
+  const boiInsertButton = page.querySelector<HTMLButtonElement>('[data-insert-boi]')!;
 
   applyChatBackground(page, readChatBackground());
 
@@ -318,10 +372,50 @@ export function renderMessagesPage(): RoutePage {
   let typingStopTimer: number | null = null;
   let lastReadMessageId: string | null = null;
   let partnerOnline = false;
+  let partnerLastSeenAt: string | null = null;
+  let activeTypingLabel: string | null = null;
+  let presenceRefreshTimer: number | null = null;
+  let searchDebounceTimer: number | null = null;
+  let searchSeq = 0;
   let latestRefreshInFlight: Promise<void> | null = null;
   let refreshInFlight: Promise<void> | null = null;
   let indicatorContent = '';
   let sharedBackgroundSyncInFlight: Promise<void> | null = null;
+
+  function renderPresenceUi(): void {
+    if (partnerPresenceDot) {
+      partnerPresenceDot.hidden = !partnerOnline;
+      partnerPresenceDot.classList.toggle('c-avatar__presence--online', partnerOnline);
+    }
+    if (activeTypingLabel) {
+      presence.textContent = activeTypingLabel;
+      presence.classList.add('typing');
+      presence.classList.remove('is-online');
+      return;
+    }
+    presence.classList.remove('typing');
+    if (partnerOnline) {
+      presence.textContent = 'Đang hoạt động';
+      presence.classList.add('is-online');
+    } else {
+      presence.textContent = formatLastSeenLabel(partnerLastSeenAt);
+      presence.classList.remove('is-online');
+    }
+  }
+
+  async function syncPartnerPresence(): Promise<void> {
+    const fetchPresence = optionalMessageApiFunction('getPartnerPresence');
+    if (!fetchPresence) return;
+    try {
+      const state = (await fetchPresence()) as PartnerPresenceState | undefined;
+      if (!active || !state) return;
+      partnerOnline = Boolean(state.online);
+      partnerLastSeenAt = state.lastSeenAt ?? partnerLastSeenAt;
+      renderPresenceUi();
+    } catch {
+      // Keep current presence state
+    }
+  }
 
   const isReducedMotion = (): boolean => (
     isReducedMotionActive() || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false)
@@ -796,6 +890,8 @@ export function renderMessagesPage(): RoutePage {
       type?: string;
       isTyping?: boolean;
       online?: boolean;
+      lastSeenAt?: string | null;
+      senderId?: string;
       senderName?: string;
       messageId?: string;
       deleted?: boolean;
@@ -805,16 +901,20 @@ export function renderMessagesPage(): RoutePage {
 
     if (data.type === 'message.typing') {
       const typing = Boolean(data.isTyping);
-      presence.textContent = typing ? `${data.senderName || partnerName} đang nhập...` : (partnerOnline ? 'Đang hoạt động' : '');
-      presence.classList.toggle('typing', typing);
+      const isBoiTyping = data.senderId === 'system_bot_boi' || data.senderName === 'Boi';
+      activeTypingLabel = typing
+        ? (isBoiTyping ? 'Boi đang suy nghĩ...' : `${data.senderName || partnerName} đang nhập...`)
+        : null;
+      renderPresenceUi();
       typingIndicator.setPartnerTyping(typing);
       if (typing && scrollState.isNearBottom) scrollToBottom('follow');
       return;
     }
     if (data.type === 'message.presence') {
       partnerOnline = Boolean(data.online);
-      presence.textContent = partnerOnline ? 'Đang hoạt động' : 'Đã offline';
-      presence.classList.toggle('typing', false);
+      if (data.lastSeenAt) partnerLastSeenAt = data.lastSeenAt;
+      else if (!partnerOnline) partnerLastSeenAt = new Date().toISOString();
+      renderPresenceUi();
       return;
     }
     if (data.type === 'chat.background.updated') {
@@ -953,16 +1053,15 @@ export function renderMessagesPage(): RoutePage {
     }
   }
 
-  async function onQuoteClick(event: MouseEvent): Promise<void> {
-    const quote = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-reply-to-message-id]');
-    if (!quote) return;
-    const replyToMessageId = quote.dataset.replyToMessageId ?? '';
-    let target = messageViews.get(replyToMessageId);
+  async function jumpToMessageById(targetId: string): Promise<void> {
+    let target = messageViews.get(targetId);
     if (!target) {
       try {
-        mergeMessages(await getMessageContext(replyToMessageId), 'older');
-        target = messageViews.get(replyToMessageId);
-      } catch {}
+        mergeMessages(await getMessageContext(targetId), 'older');
+        target = messageViews.get(targetId);
+      } catch {
+        // Ignore fetch errors
+      }
     }
     if (!target) {
       showToast('Tin nhắn gốc chưa được tải', 'info');
@@ -971,6 +1070,13 @@ export function renderMessagesPage(): RoutePage {
     scrollToMessage(target.element);
     target.element.classList.add('message-highlight');
     window.setTimeout(() => target?.element.classList.remove('message-highlight'), 1_500);
+  }
+
+  async function onQuoteClick(event: MouseEvent): Promise<void> {
+    const quote = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-reply-to-message-id]');
+    if (!quote) return;
+    const replyToMessageId = quote.dataset.replyToMessageId ?? '';
+    await jumpToMessageById(replyToMessageId);
   }
 
   const onThreadClick = (event: MouseEvent) => void onQuoteClick(event);
@@ -1123,8 +1229,25 @@ export function renderMessagesPage(): RoutePage {
     }
   });
 
+  const updateBoiSuggestion = () => {
+    const val = messageInput.value;
+    const shouldShow = /(?:^|\s)@(?:b|bo|boi)?$/i.test(val);
+    boiSuggestWrap.hidden = !shouldShow;
+  };
+
+  boiInsertButton.addEventListener('click', () => {
+    triggerHaptic('tap');
+    messageInput.value = messageInput.value.replace(/(?:^|\s)@(?:b|bo|boi)?$/i, (match) =>
+      match.startsWith(' ') ? ' @boi ' : '@boi ',
+    );
+    boiSuggestWrap.hidden = true;
+    autoExpandInput();
+    messageInput.focus();
+  });
+
   messageInput.addEventListener('input', () => {
     autoExpandInput();
+    updateBoiSuggestion();
     if (!active) return;
     if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
     if (typingTimer === null) {
@@ -1144,34 +1267,112 @@ export function renderMessagesPage(): RoutePage {
     }, 280);
   });
 
-  const closeHeaderMenu = () => {
-    headerMenu.hidden = true;
-    headerMenuButton.setAttribute('aria-expanded', 'false');
+  const closeSearchBar = () => {
+    searchBar.hidden = true;
+    searchResults.hidden = true;
+    searchResults.replaceChildren();
+    searchCount.hidden = true;
+    searchInput.value = '';
+    searchActionButton.setAttribute('aria-expanded', 'false');
+    if (searchDebounceTimer !== null) {
+      window.clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = null;
+    }
   };
-  const onHeaderMenuButtonClick = () => {
-    const nextHidden = !headerMenu.hidden;
-    headerMenu.hidden = nextHidden;
-    headerMenuButton.setAttribute('aria-expanded', String(!nextHidden));
+
+  const openSearchBar = () => {
+    searchBar.hidden = false;
+    searchActionButton.setAttribute('aria-expanded', 'true');
+    window.requestAnimationFrame(() => searchInput.focus());
   };
-  const onHeaderMenuItemClick = () => {
-    closeHeaderMenu();
+
+  const renderSearchResults = (items: MessageSearchResult[], query: string) => {
+    searchResults.replaceChildren();
+    if (!query.trim()) {
+      searchResults.hidden = true;
+      searchCount.hidden = true;
+      return;
+    }
+    searchCount.hidden = false;
+    searchCount.textContent = `${items.length} kết quả`;
+    searchResults.hidden = false;
+
+    if (items.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'messages-search-empty';
+      empty.textContent = `Không tìm thấy tin nhắn nào chứa "${query}"`;
+      searchResults.appendChild(empty);
+      return;
+    }
+
+    items.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'messages-search-item';
+      btn.setAttribute('role', 'option');
+      const snippetText = item.text.length > 110 ? `${item.text.slice(0, 110)}…` : item.text;
+      btn.innerHTML = `
+        <div class="messages-search-item__head">
+          <strong>${escapeHtml(item.isAi ? 'Boi · AI' : item.senderName)}</strong>
+          <time>${escapeHtml(formatMessageTime(item.createdAt))}</time>
+        </div>
+        <p class="messages-search-item__text">${escapeHtml(snippetText)}</p>
+      `;
+      btn.addEventListener('click', () => {
+        triggerHaptic('tap');
+        closeSearchBar();
+        void jumpToMessageById(item.id);
+      });
+      searchResults.appendChild(btn);
+    });
+  };
+
+  const onSearchInput = () => {
+    const query = searchInput.value.trim();
+    if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
+    if (!query) {
+      searchResults.hidden = true;
+      searchResults.replaceChildren();
+      searchCount.hidden = true;
+      return;
+    }
+    searchDebounceTimer = window.setTimeout(() => {
+      searchDebounceTimer = null;
+      const reqSeq = ++searchSeq;
+      const searchFn = optionalMessageApiFunction('searchMessages');
+      if (!searchFn) return;
+      void (searchFn(query, 30) as Promise<MessageSearchResult[]>)
+        .then((items) => {
+          if (reqSeq !== searchSeq || searchBar.hidden) return;
+          renderSearchResults(items, query);
+        })
+        .catch(() => {
+          if (reqSeq !== searchSeq) return;
+          showToast('Chưa tìm được tin nhắn, thử lại nhé', 'error');
+        });
+    }, 240);
+  };
+
+  const onBackgroundButtonClick = () => {
+    triggerHaptic('tap');
+    closeSearchBar();
     openChatBackgroundModal(commitChatBackground);
   };
-  const onPageClick = (event: MouseEvent) => {
-    const target = event.target;
-    if (!(target instanceof Element) || !target.closest('.messages-header-menu-wrap')) {
-      closeHeaderMenu();
-    }
+  const onSearchButtonClick = () => {
+    triggerHaptic('tap');
+    if (searchBar.hidden) openSearchBar();
+    else closeSearchBar();
   };
   const onPageKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape') return;
-    closeHeaderMenu();
+    if (!searchBar.hidden) closeSearchBar();
     closeComposerPopovers();
     if (pendingReply) clearPendingReply();
   };
-  headerMenuButton.addEventListener('click', onHeaderMenuButtonClick);
-  backgroundMenuItem.addEventListener('click', onHeaderMenuItemClick);
-  page.addEventListener('click', onPageClick);
+  backgroundActionButton.addEventListener('click', onBackgroundButtonClick);
+  searchActionButton.addEventListener('click', onSearchButtonClick);
+  searchCloseButton.addEventListener('click', closeSearchBar);
+  searchInput.addEventListener('input', onSearchInput);
   page.addEventListener('keydown', onPageKeyDown);
 
   const openAttachMenu = () => {
@@ -1260,6 +1461,12 @@ export function renderMessagesPage(): RoutePage {
       active = true;
       void syncSharedChatBackground();
       void safePresence(true).catch(() => {});
+      void syncPartnerPresence();
+      if (presenceRefreshTimer === null) {
+        presenceRefreshTimer = window.setInterval(() => {
+          if (active && !partnerOnline && partnerLastSeenAt) renderPresenceUi();
+        }, 60_000);
+      }
       if (!scrollState.initialized) {
         void loadInitialMessages().then(() => focusReplyFromQuery());
       } else {
@@ -1274,8 +1481,16 @@ export function renderMessagesPage(): RoutePage {
     deactivate: () => {
       active = false;
       stopPolling();
+      closeSearchBar();
       closeComposerPopovers();
+      boiSuggestWrap.hidden = true;
+      activeTypingLabel = null;
+      renderPresenceUi();
       typingIndicator.setPartnerTyping(false);
+      if (presenceRefreshTimer !== null) {
+        window.clearInterval(presenceRefreshTimer);
+        presenceRefreshTimer = null;
+      }
       if (typingTimer !== null) window.clearTimeout(typingTimer);
       if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
       typingTimer = typingStopTimer = null;
@@ -1285,6 +1500,7 @@ export function renderMessagesPage(): RoutePage {
     destroy: () => {
       active = false;
       stopPolling();
+      closeSearchBar();
       closeComposerPopovers();
       stickerPicker.destroy();
       typingIndicator.destroy();
@@ -1294,6 +1510,8 @@ export function renderMessagesPage(): RoutePage {
       window.removeEventListener('lovecheck:android-share', handleAndroidShare);
       window.removeEventListener('online', handleOnline);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (presenceRefreshTimer !== null) window.clearInterval(presenceRefreshTimer);
+      if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
       if (typingTimer !== null) window.clearTimeout(typingTimer);
       if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
       if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
@@ -1305,9 +1523,10 @@ export function renderMessagesPage(): RoutePage {
       form.removeEventListener('submit', sendMessage);
       sendButton.removeEventListener('pointerdown', preserveComposerFocus);
       sendButton.removeEventListener('mousedown', preserveComposerFocus);
-      headerMenuButton.removeEventListener('click', onHeaderMenuButtonClick);
-      backgroundMenuItem.removeEventListener('click', onHeaderMenuItemClick);
-      page.removeEventListener('click', onPageClick);
+      backgroundActionButton.removeEventListener('click', onBackgroundButtonClick);
+      searchActionButton.removeEventListener('click', onSearchButtonClick);
+      searchCloseButton.removeEventListener('click', closeSearchBar);
+      searchInput.removeEventListener('input', onSearchInput);
       page.removeEventListener('keydown', onPageKeyDown);
       page.removeEventListener('paste', onPagePaste);
       clearSelectedPhoto();

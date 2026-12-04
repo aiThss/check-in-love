@@ -2,6 +2,7 @@ import { showToast } from './toast';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
 import { enhanceDownloadButton } from '../ui/download-pill';
+import { downloadPrivateMedia } from '../utils/media-download';
 
 let activeClose: (() => void) | null = null;
 
@@ -32,65 +33,14 @@ function openNativePhotoViewer(imageUrl: string, alt: string): boolean {
   }
 }
 
-async function downloadViewerImage(url: string, imgEl?: HTMLImageElement | null): Promise<void> {
+async function downloadViewerImage(url: string): Promise<void> {
   const fileName = `check-in-love-${Date.now()}.jpg`;
-  const nativeBridge = window.LoveCheckAndroid as {
-    downloadFile?: (url: string, fileName: string) => void;
-  } | undefined;
-  if (nativeBridge?.downloadFile) {
-    nativeBridge.downloadFile(url, fileName);
-    showToast('Đang tải ảnh xuống...', 'success');
-    return;
-  }
-
-  const triggerBlobDownload = (blob: Blob): void => {
-    const blobUrl = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = blobUrl;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2_000);
-    showToast('Đã lưu ảnh về thiết bị!', 'success');
-  };
-
   try {
-    const response = await fetch(url, { mode: 'cors' });
-    if (!response.ok) throw new Error('Download failed');
-    const blob = await response.blob();
-    triggerBlobDownload(blob);
-    return;
+    await downloadPrivateMedia(url, { fileName });
+    showToast('Đã lưu ảnh về thiết bị!', 'success');
   } catch {
-    // Fallback 1: rasterize displayed image via canvas if CORS-clean
-    if (imgEl && imgEl.naturalWidth > 0 && imgEl.naturalHeight > 0) {
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = imgEl.naturalWidth;
-        canvas.height = imgEl.naturalHeight;
-        const ctx = canvas.getContext('2d');
-        if (ctx) {
-          ctx.drawImage(imgEl, 0, 0);
-          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.94));
-          if (blob) {
-            triggerBlobDownload(blob);
-            return;
-          }
-        }
-      } catch {
-        // Canvas tainted — fall through to same-tab download attribute
-      }
-    }
-
-    // Fallback 2: anchor with download attribute (no target=_blank jump so user sees animation)
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = fileName;
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    showToast('Đã bắt đầu tải ảnh về máy!', 'success');
+    showToast('Chưa thể tải ảnh xuống lúc này, vui lòng thử lại', 'error');
+    throw new Error('Download failed');
   }
 }
 
@@ -228,7 +178,7 @@ export function openMessageImageViewer(
   downloadButton.addEventListener('click', (event) => {
     event.stopPropagation();
     triggerHaptic('tap');
-    void downloadCtrl.run(() => downloadViewerImage(gallery[currentIndex] ?? imageUrl, image)).catch(() => {});
+    void downloadCtrl.run(() => downloadViewerImage(gallery[currentIndex] ?? imageUrl)).catch(() => {});
   });
 
   backdrop.addEventListener('click', (event) => {

@@ -7,6 +7,7 @@ import type { HonoAppEnv } from '../types/hono';
 import { generateOtpCode, hashPassword } from '../utils/crypto';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
+import { enforceMemoryRateLimit } from '../utils/rate-limit';
 
 export const passwordResetRoutes = new Hono<HonoAppEnv>();
 
@@ -21,6 +22,10 @@ const confirmResetSchema = z.object({
 });
 
 passwordResetRoutes.post('/auth/password-reset/send-otp', async (c) => {
+  const clientIp = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
+  if (c.get('config').NODE_ENV !== 'test') {
+    enforceMemoryRateLimit(`pwd-reset:${clientIp}`, 8, 15 * 60_000, 'Bạn yêu cầu khôi phục mật khẩu quá nhiều lần, vui lòng thử lại sau');
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = sendResetSchema.safeParse(body);
   if (!parsed.success) {

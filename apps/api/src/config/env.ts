@@ -32,6 +32,11 @@ export interface WorkerEnv {
   R2_PUBLIC_URL?: string;
 
   MOCK_EMAIL?: string;
+
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  GEMINI_FALLBACK_MODEL?: string;
+  GEMINI_DAILY_LIMIT?: string;
 }
 
 export interface AppConfig {
@@ -62,6 +67,11 @@ export interface AppConfig {
   R2_PUBLIC_URL: string;
 
   MOCK_EMAIL: boolean;
+
+  GEMINI_API_KEY: string;
+  GEMINI_MODEL: string;
+  GEMINI_FALLBACK_MODEL: string;
+  GEMINI_DAILY_LIMIT: number;
 }
 
 function parseBool(value: string | undefined, fallback = false): boolean {
@@ -115,5 +125,10 @@ export function resolveConfig(raw?: Partial<WorkerEnv>): AppConfig {
     R2_PUBLIC_URL: (src.R2_PUBLIC_URL ?? '').trim().replace(/\/+$/, ''),
 
     MOCK_EMAIL: parseBool(src.MOCK_EMAIL, nodeEnv === 'test'),
+
+    GEMINI_API_KEY: (src.GEMINI_API_KEY ?? '').trim(),
+    GEMINI_MODEL: (src.GEMINI_MODEL ?? 'gemini-2.5-flash').trim() || 'gemini-2.5-flash',
+    GEMINI_FALLBACK_MODEL: (src.GEMINI_FALLBACK_MODEL ?? 'gemini-2.5-flash-lite').trim() || 'gemini-2.5-flash-lite',
+    GEMINI_DAILY_LIMIT: parseIntSafe(src.GEMINI_DAILY_LIMIT, 60),
   };
 }

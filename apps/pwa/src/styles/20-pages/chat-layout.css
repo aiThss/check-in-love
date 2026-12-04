@@ -78,29 +78,147 @@
   }
 
   .messages-presence:empty { display: none; }
+  .messages-presence.is-online { color: var(--color-success); }
   .messages-presence.typing { color: var(--accent-700); }
-  .messages-header-menu-wrap { position: relative; flex-shrink: 0; }
 
-  .messages-menu-button {
+  .messages-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .messages-header-action-btn {
     display: grid;
     place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: var(--radius-md);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
     border: 1.5px solid var(--border-strong);
     background-color: var(--surface-paper);
     color: var(--ink-1);
     cursor: pointer;
     touch-action: manipulation;
-    transition: transform var(--duration-instant) var(--ease-standard);
+    transition: transform var(--duration-instant) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard);
   }
 
-  .messages-menu-button:active { transform: scale(0.92); }
-  .messages-menu-button[aria-expanded='true'] {
+  .messages-header-action-btn:active { transform: scale(0.92); }
+  .messages-header-action-btn[aria-expanded='true'] {
     background-color: var(--accent-100);
     color: var(--accent-700);
     border-color: var(--accent-600);
   }
+
+  /* ── Collapsible Message Search Bar ───────────────────────── */
+  .messages-search-bar {
+    position: relative;
+    z-index: 6;
+    margin-bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .messages-search-bar[hidden],
+  .messages-search-results[hidden],
+  .messages-search-count[hidden],
+  .messages-boi-suggest[hidden] { display: none; }
+
+  .messages-search-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 4px 6px 4px 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-elevated);
+  }
+
+  .messages-search-icon { color: var(--ink-3); display: grid; place-items: center; flex-shrink: 0; }
+
+  .messages-search-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink-1);
+    font-size: var(--text-sm);
+    outline: none;
+  }
+  .messages-search-input::placeholder { color: var(--ink-3); }
+
+  .messages-search-count {
+    font-size: 11px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--accent-700);
+    white-space: nowrap;
+  }
+
+  .messages-search-close {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    color: var(--ink-2);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .messages-search-results {
+    max-height: 240px;
+    overflow-y: auto;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-strong);
+    background-color: var(--surface-elevated);
+    box-shadow: var(--elev-3);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .messages-search-item {
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-1);
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .messages-search-item:hover,
+  .messages-search-item:active { background-color: var(--accent-100); }
+  .messages-search-item__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; }
+  .messages-search-item__head strong { color: var(--accent-700); }
+  .messages-search-item__head time { color: var(--ink-3); }
+  .messages-search-item__text { margin: 0; font-size: var(--text-xs); color: var(--ink-2); line-height: 1.38; }
+  .messages-search-empty { margin: 0; padding: 12px; text-align: center; font-size: var(--text-xs); color: var(--ink-3); }
+
+  /* ── @boi Quick Mention Chip ──────────────────────────────── */
+  .messages-boi-suggest {
+    display: flex;
+    padding: 2px 4px 0;
+  }
+  .messages-boi-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--accent-600);
+    background-color: var(--accent-100);
+    color: var(--ink-1);
+    font-size: var(--text-xs);
+    cursor: pointer;
+  }
+  .messages-boi-chip strong { color: var(--accent-700); }
 
   /* ── Sticky Bottom Composer (MIX: Glass + Ink Border) ──────── */
   .messages-page > .messages-composer {

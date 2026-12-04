@@ -440,14 +440,9 @@ function triggerHeartSparkles(originX: number, originY: number): void {
   }
 }
 
-function isDarkTheme(): boolean {
-  return document.documentElement.getAttribute('data-theme') === 'dark'
-    || (store.get().theme === 'dark')
-    || (store.get().theme === 'system' && Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches));
-}
-
 function getMapStyle(): string {
-  return isDarkTheme() ? OPENFREEMAP_DARK_STYLE : OPENFREEMAP_BRIGHT_STYLE;
+  // Always keep bright vector tiles even in dark mode for crisp legibility
+  return OPENFREEMAP_BRIGHT_STYLE;
 }
 
 function getJourneyLineCoordinates(places: LovePlace[]): [number, number][] {

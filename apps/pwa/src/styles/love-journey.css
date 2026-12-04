@@ -245,9 +245,9 @@
 }
 
 [data-theme='dark'] .journey-map-canvas-wrap {
-  background: #181920;
-  border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  background: #dbeafe;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .journey-map-container {
@@ -333,26 +333,27 @@
   box-shadow: none;
 }
 
+/* Map stays bright in dark mode so geographic labels stay crisp on the bright basemap */
 [data-theme='dark'] .journey-sea-label-text {
-  color: #f8fafc;
-  background: rgba(24, 20, 30, 0.88);
-  border-color: rgba(255, 255, 255, 0.22);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+  color: #1e293b;
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(148, 163, 184, 0.45);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14);
 }
 
 [data-theme='dark'] .journey-sea-label small {
-  color: #fda4af;
+  color: #b91c1c;
 }
 
 [data-theme='dark'] .journey-sea-label--sea .journey-sea-label-text {
-  color: #7dd3fc;
-  background: rgba(8, 47, 73, 0.46);
+  color: #075985;
+  background: rgba(240, 249, 255, 0.72);
   box-shadow: none;
 }
 
 [data-theme='dark'] .journey-sea-label--context .journey-sea-label-text {
-  color: #cbd5e1;
-  background: rgba(24, 20, 30, 0.7);
+  color: #475569;
+  background: rgba(255, 255, 255, 0.76);
   box-shadow: none;
 }
 
@@ -387,9 +388,9 @@
 
 [data-theme='dark'] .journey-map-filter-group,
 [data-theme='dark'] .journey-map-actions-group {
-  background: rgba(28, 25, 36, 0.9);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  background: rgba(27, 27, 32, 0.92);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.42);
 }
 
 .journey-map-filter-btn {
@@ -604,9 +605,9 @@
 }
 
 [data-theme='dark'] .journey-place-detail-card {
-  background: rgba(26, 22, 34, 0.92);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  background: rgba(33, 33, 39, 0.94);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48);
 }
 
 .journey-place-detail-header {

@@ -196,6 +196,9 @@ export function renderLoginPage(): HTMLElement {
     <button type="button" class="c-btn c-btn--secondary c-btn--pill c-btn--block" id="go-onboarding-btn">
       ${iconMarkup('sparkle', { size: 16 })}<span>Tạo không gian Couple mới</span>
     </button>
+    <p style="text-align:center;font-size:12px;color:var(--ink-3);margin:4px 0 0;">
+      <a href="/privacy" id="login-privacy-link" style="color:var(--accent-700);font-weight:600;text-decoration:none;">Chính sách bảo mật &amp; Quyền riêng tư</a>
+    </p>
   `;
 
   root.append(main, footerAction);

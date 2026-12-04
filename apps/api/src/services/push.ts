@@ -3,6 +3,7 @@ import { execute, findUserById, queryAll } from '../db/d1';
 import { parseJsonSafe, type PushSubscriptionRow } from '../db/types';
 import { base64UrlEncode } from '../utils/crypto';
 import { logger } from '../utils/logger';
+import { buildMediaScope, signMediaUrl } from './media-signing';
 import { sendWebPushNotification } from './webpush';
 
 export type PushActionType =
@@ -239,6 +240,14 @@ export async function sendPushToUser(
     return { webSent: 0, fcmSent: 0 };
   }
 
+  const scope = buildMediaScope(user.couple_id, user.id);
+  const signedPayload: PushPayload = {
+    ...payload,
+    icon: payload.icon ? await signMediaUrl(payload.icon, scope, config) : undefined,
+    senderAvatar: payload.senderAvatar ? await signMediaUrl(payload.senderAvatar, scope, config) : undefined,
+    photoUrl: payload.photoUrl ? await signMediaUrl(payload.photoUrl, scope, config) : undefined,
+  };
+
   const sa = parseServiceAccount(config.FCM_SERVICE_ACCOUNT_JSON);
   const fcmTokens = parseJsonSafe<string[]>(user.fcm_tokens_json, []);
 
@@ -248,7 +257,7 @@ export async function sendPushToUser(
       const tokensToRemove = new Set<string>();
       await Promise.all(
         fcmTokens.map(async (token) => {
-          const result = await sendSingleFcm(sa, accessToken, token, payload, config.PUBLIC_BASE_URL);
+          const result = await sendSingleFcm(sa, accessToken, token, signedPayload, config.PUBLIC_BASE_URL);
           if (result.ok) fcmSent += 1;
           else if (result.removeToken) tokensToRemove.add(token);
         }),
@@ -275,24 +284,24 @@ export async function sendPushToUser(
     );
 
     if (subs.length > 0) {
-      const actionType = normalizePushActionType(payload);
-      const targetUrl = payload.targetUrl || payload.url || '/app/home';
-      const senderAvatar = resolveAbsoluteMediaUrl(payload.senderAvatar, config.PUBLIC_BASE_URL);
-      const photoUrl = resolveAbsoluteMediaUrl(payload.photoUrl, config.PUBLIC_BASE_URL);
+      const actionType = normalizePushActionType(signedPayload);
+      const targetUrl = signedPayload.targetUrl || signedPayload.url || '/app/home';
+      const senderAvatar = resolveAbsoluteMediaUrl(signedPayload.senderAvatar, config.PUBLIC_BASE_URL);
+      const photoUrl = resolveAbsoluteMediaUrl(signedPayload.photoUrl, config.PUBLIC_BASE_URL);
       const bodyStr = JSON.stringify({
-        title: payload.title,
-        body: payload.body,
+        title: signedPayload.title,
+        body: signedPayload.body,
         actionType,
         kind: actionType,
         targetUrl,
         url: targetUrl,
-        icon: payload.icon || senderAvatar || '/icons/icon-192.png',
-        badge: payload.badge || '/icons/icon-192.png',
-        tag: payload.tag || `lovecheck-${actionType}`,
-        type: payload.type || actionType,
-        checkinId: payload.checkinId,
-        messageId: payload.messageId,
-        senderName: payload.senderName || 'Người ấy',
+        icon: signedPayload.icon || senderAvatar || '/icons/icon-192.png',
+        badge: signedPayload.badge || '/icons/icon-192.png',
+        tag: signedPayload.tag || `lovecheck-${actionType}`,
+        type: signedPayload.type || actionType,
+        checkinId: signedPayload.checkinId,
+        messageId: signedPayload.messageId,
+        senderName: signedPayload.senderName || 'Người ấy',
         senderAvatar,
         photoUrl: photoUrl || '',
       });

@@ -123,13 +123,19 @@ export interface ReferencedCheckinSnapshot {
   createdAt: string;
 }
 
-export interface ChatSystemEvent {
-  kind: 'background_changed';
-  backgroundKind: 'preset' | 'custom';
-  backgroundId?: string;
-  backgroundLabel?: string;
-  backgroundImageUrl?: string;
-}
+export type ChatSystemEvent =
+  | {
+      kind: 'background_changed';
+      backgroundKind: 'preset' | 'custom';
+      backgroundId?: string;
+      backgroundLabel?: string;
+      backgroundImageUrl?: string;
+    }
+  | {
+      kind: 'ai_boi';
+      model?: string;
+      triggeredByUserId?: string;
+    };
 
 export interface ChatEditHistoryEntry {
   text: string;
@@ -321,12 +327,15 @@ export function toCheckinDto(row: CheckinRow, venue: CheckinVenueDto | null = nu
 }
 
 export function toMessageDto(row: ChatMessageRow) {
+  const systemEvent = parseJsonSafe<ChatSystemEvent | undefined>(row.system_event_json, undefined);
+  const isAi = row.sender_id === 'system_bot_boi' || systemEvent?.kind === 'ai_boi';
   return {
     id: row.id,
     _id: row.id,
     coupleId: row.couple_id,
     senderId: row.sender_id,
     senderName: row.sender_name,
+    isAi,
     type: row.type,
     text: row.text ?? undefined,
     imageUrl: row.image_url ?? undefined,
@@ -335,7 +344,7 @@ export function toMessageDto(row: ChatMessageRow) {
     replyTo: parseJsonSafe<MessageReplyReference | undefined>(row.reply_to_json, undefined),
     referencedCheckinId: row.referenced_checkin_id ?? undefined,
     referencedCheckin: parseJsonSafe<ReferencedCheckinSnapshot | undefined>(row.referenced_checkin_json, undefined),
-    systemEvent: parseJsonSafe<ChatSystemEvent | undefined>(row.system_event_json, undefined),
+    systemEvent,
     clientMutationId: row.client_mutation_id ?? undefined,
     deletedAt: row.deleted_at ?? undefined,
     editedAt: row.edited_at ?? undefined,

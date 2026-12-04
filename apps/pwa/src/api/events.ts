@@ -22,10 +22,14 @@ export interface RealtimeEventData {
   body?: string;
   targetUrl?: string;
   photoUrl?: string;
+  senderId?: string;
   senderName?: string;
   senderAvatar?: string;
   messageId?: string;
   deleted?: boolean;
+  isTyping?: boolean;
+  online?: boolean;
+  lastSeenAt?: string | null;
   chatBackground?: ChatBackgroundSnapshot;
   journey?: {
     places: any[];

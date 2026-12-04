@@ -47,10 +47,10 @@ describe('Design System v2 (P1 Foundation)', () => {
     expect(meetsWcagAA('#6e4b57', '#fff8f4')).toBe(true);
     expect(meetsWcagAA('#6e4b57', '#f8e2e7')).toBe(true);
 
-    // Base text hierarchy on dark plum surface
-    expect(meetsWcagAA('#FFFFFF', '#262A3A')).toBe(true);
-    expect(meetsWcagAA('#E6E8F0', '#262A3A')).toBe(true);
-    expect(meetsWcagAA('#BFC3D4', '#262A3A')).toBe(true);
+    // Base text hierarchy on Obsidian Graphite dark paper surface
+    expect(meetsWcagAA('#F7F7FA', '#212127')).toBe(true);
+    expect(meetsWcagAA('#D4D4DD', '#212127')).toBe(true);
+    expect(meetsWcagAA('#A6A6B3', '#212127')).toBe(true);
 
     // Gold sticker badges (light & dark)
     expect(meetsWcagAA('#1f0f15', '#ffeaa7')).toBe(true);
@@ -95,7 +95,7 @@ describe('Design System v2 (P1 Foundation)', () => {
     expect(localStorage.getItem(UI_REDUCED_MOTION_STORAGE_KEY)).toBe('on');
     expect(getUiAccent()).toBe('violet');
     expect(store.get().theme).toBe('dark');
-    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#07080D');
+    expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#0F0F12');
 
     // Legacy keys remain 100% untouched
     expect(localStorage.getItem('lovecheck_token')).toBe('legacy_user_token');

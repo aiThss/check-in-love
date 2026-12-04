@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-05 01:38 bởi Gemini (Antigravity)
+Updated: 2026-12-05 03:30 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -65,23 +65,29 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - [x] **Khắc phục Polaroid giật cục** (`polaroid-skeleton.css`, `home.ts`, `memories.ts`): khung chờ dùng đúng cấu trúc thẻ thật (ảnh 1:1 + caption + thanh nhắn tin), preload `img.decode()` và cross-fade opacity mượt, không nhảy chiều cao.
   - [x] **4 chỉnh sửa nhỏ**: vẽ lại icon `attach` thành kẹp giấy nét mảnh (`icons.ts`), xoá dòng ghi chú dưới *Đăng xuất khỏi thiết bị này* (`profile.ts`), đổi email hỗ trợ sang `support@aiths.cloud` dạng `mailto:` có hiệu ứng động + hỗ trợ `ACTION_SENDTO` trong `MainActivity.kt`, và thay `<input type="date">` / `<select>` trong Xưởng thiệp (`cards-studio.ts`) bằng `createDateField` + `createSegmentedControl` kèm sửa múi giờ `formatIsoDateLocal()`.
 
+- [x] **Phase D — Dark Mode Demo 2 (Obsidian Graphite), Bản đồ sáng, Chat UX mới, Trợ lý AI `@boi` & Khóa chặt bảo mật Media + `/privacy` (hoàn thành 100%, APK `v0.0.53` `versionCode 65`)**:
+  - [x] **Dark Mode Demo 2 — Obsidian Graphite** (`00-tokens.css`, `icons.css`, `polaroid-cover.css`, `color-math.ts`, `theme/index.ts`, `index.html`, `offline.html`, Android `values-night*`, `PhotoViewerActivity.kt`): chuyển nền tối toàn app + Android native sang thang than chì `#0F0F12 → #131317 → #151519 → #1B1B20 → #212127 → #2B2B33`, chữ `#F7F7FA / #D4D4DD / #A6A6B3`, viền sticker `#DED7E0`, vàng `#3E3213 / #FFE487`, bong bóng đối phương `#292931`.
+  - [x] **Bản đồ Hành trình yêu luôn sáng trong Dark Mode** (`love-journey.ts`, `love-journey.css`): khoá `OPENFREEMAP_BRIGHT_STYLE` ngay cả khi `[data-theme='dark']` để giữ nhãn địa lý sắc nét, các thẻ/nút nổi ăn màu Obsidian Graphite.
+  - [x] **Long-Press Message Glass Bottom Sheet** (`pages/messages/action-sheet.ts`, `bubble.ts`, `chat-menus.css`): thay popover cũ bằng Bottom Sheet kính mờ có thanh 6 cảm xúc (`❤️ 😂 🥹 🔥 👍 😮`) + danh sách hành động ngữ cảnh (`Trả lời tin nhắn`, `Sao chép tin nhắn`, `Chỉnh sửa tin nhắn`, `Thêm vào Album chung` kèm `POST /api/messages/:id/ensure-checkin`, `Lưu ảnh chất lượng gốc`, `Thu hồi tin nhắn`).
+  - [x] **Header Chat nâng cấp + Realtime Presence + Tìm kiếm tin nhắn** (`realtime/hub.ts`, `routes/events.ts`, `routes/messages.ts`, `pages/messages/index.ts`, `chat-layout.css`): hiển thị Avatar đối phương + chấm xanh online `.c-avatar__presence--online` + trạng thái thời gian thực (`Đang hoạt động` / `Hoạt động X phút trước` / `Đang nhập...` / `Boi đang suy nghĩ...`) trên toàn app (không có nút `<` Back); 2 nút tròn bên phải Đổi nền chat & Tìm kiếm tin nhắn (`GET /api/messages/search` hỗ trợ tiếng Việt không dấu, bấm kết quả nhảy thẳng tới tin gốc).
+  - [x] **Trợ lý AI `@boi` (Gemini API)** (`services/gemini-boi.ts`, `routes/messages.ts`, `routes/admin/index.ts`, `pages/messages/bubble.ts`, `pages/messages/index.ts`, `chat-bubbles.css`): gọi bằng `@boi` hoặc reply trực tiếp tin nhắn của Boi; nhớ 10 tin nhắn gần nhất + tên 2 bạn + số ngày yêu nhau; chạy `gemini-2.5-flash` có fallback `gemini-2.5-flash-lite`; quota `60` lượt/ngày/cặp đôi lưu trong `system_kv`; cả 2 người đều thu hồi được tin của Boi; tách bot `system_bot_boi` khỏi thống kê/danh sách Admin.
+  - [x] **Khóa chặt bảo mật Media riêng tư + Web Hardening + `/privacy`** (`services/media-signing.ts`, `routes/media.ts`, `services/storage.ts`, `app.ts`, `services/realtime.ts`, `services/push.ts`, `utils/rate-limit.ts`, `routes/auth.ts`, `routes/password-reset.ts`, `utils/media-download.ts`, `message-image-viewer.ts`, `public/_headers`, `public/robots.txt`, `pages/privacy.ts`, `styles/20-pages/privacy.css`, `sw.js` `lovecheck-v13`): thay link `r2.dev` công khai bằng URL ký HMAC-SHA256 có hạn (`/api/media/s/:exp/:sig/*`, giữ nguyên `?lc-media=sticker`), khóa cứng `/uploads/*` (`403`), tải ảnh qua `/api/media/download` xác thực JWT + sở hữu cặp đôi D1 + `Content-Disposition: attachment` (tải trực tiếp không nhảy sang URL ảnh), bổ sung header CSP/HSTS/X-Frame-Options/Referrer-Policy/Permissions-Policy, rate-limit OTP/login, `robots.txt` và trang công khai `/privacy`.
+
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), và Phase C (12 hạng mục UI Uiverse/Lucian + Dark Mode phân tầng + Polaroid skeleton + APK `v0.0.52`) đã hoàn thành 100%.**
-- **5 HTML Demo đổi nền Dark Mode mới (`design/darkmode-demos/`)** đã dựng sẵn đủ **10 pages chi tiết** mỗi bản (kèm Hub `index.html`, nút đối chiếu trực tiếp nền cũ `#07080D / #262A3A`, đổi live 8 màu nhấn và kiểm định WCAG AA/AAA), chờ user chọn phương án để áp dụng vào `00-tokens.css` & Android `values-night*`:
-  1. `demo-1-velvet-espresso.html` — Velvet Espresso (Cà Phê Nhung Ấm `#120E0D → #261F1C`)
-  2. `demo-2-obsidian-graphite.html` — Obsidian Graphite (Than Chì Tinh Gọn `#0F0F12 → #212127`)
-  3. `demo-3-twilight-plum.html` — Twilight Plum (Mận Chiều Hoàng Hôn `#151018 → #2A2030`)
-  4. `demo-4-nordic-twilight.html` — Nordic Twilight (Đêm Bắc Âu Dịu `#111620 → #222A3C`)
-  5. `demo-5-matcha-midnight.html` — Matcha Midnight (Rừng Đêm Đom Đóm `#0F1513 → #202D28`)
+- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), và Phase D (`v0.0.53` — Obsidian Graphite Dark Mode, Bản đồ sáng, Long-Press Glass Sheet, Realtime Presence + Search, `@boi` Gemini AI, Khóa Media HMAC + Web Hardening + `/privacy`) đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **45 file / 222 test pass**.
-  - `npm run build --workspace=apps/pwa`: xanh 100%.
-  - Android Release APK hiện hành: `v0.0.52` (`versionCode = 64`), đã ký release tại `app-release.apk`.
+  - `npm test`: **47 file / 232 test pass**.
+  - `npm run build --workspace=apps/pwa` + `tsc --noEmit -p apps/api/tsconfig.json`: xanh 100%.
+  - Android Release APK hiện hành: `v0.0.53` (`versionCode = 65`), đã ký release tại `app-release.apk` (`11.82 MB`).
+- **2 bước thao tác một lần trên Cloudflare cho user (nếu chưa làm)**:
+  1. Gắn API key Gemini cho `@boi`: `npx wrangler secret put GEMINI_API_KEY --config apps/api/wrangler.toml`
+  2. Tắt Public Development URL (`r2.dev`) của bucket `check-in-love-storage` trong Cloudflare Dashboard → R2 → Settings (để vô hiệu hoá hoàn toàn link `pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev`).
 
 ## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
-1. Hậu kiểm thực tế các tính năng Phase A & Phase B (Album ảnh & icon địa danh `vnlogos`, Hộp bất ngờ 36 món Việt, sticker `"Món ngon"` trong Chat, huy hiệu `"Đang ở đâu?"` khi Check-in) trên `couple.io.vn` và APK `v0.0.51`.
-2. Khi nâng cấp gói `vnlogos` trong tương lai: chạy `npm run vnlogos:check` để rà soát thay đổi danh mục trước khi chạy `npm run vnlogos:sync`.
+1. Cài secret `GEMINI_API_KEY` trên Cloudflare Workers và tắt `r2.dev` public URL trong R2 Dashboard.
+2. Hậu kiểm thực tế trên `couple.io.vn` và Android APK `v0.0.53`: Dark Mode Obsidian Graphite, Bản đồ sáng, Long-press Glass Bottom Sheet, Tìm kiếm tin nhắn & Online Presence, `@boi` AI, tải ảnh riêng tư không nhảy tab và trang `/privacy`.
+3. Khi nâng cấp gói `vnlogos` trong tương lai: chạy `npm run vnlogos:check` trước khi chạy `npm run vnlogos:sync`.
 
 ## 4. Ràng buộc bất khả xâm phạm (chi tiết: PROMPT.md mục 1)
 - Không sửa `packages/shared`, `apps/admin`, `.env*`, `wrangler.toml`, `docker-compose.yml`, `nginx.conf` (chỉ mở rộng API/D1 khi được duyệt rõ theo kế hoạch Phase).

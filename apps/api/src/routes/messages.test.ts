@@ -254,4 +254,86 @@ describe('Messages SQL routes', () => {
     expect(fcmRes.status).toBe(200);
     await expect(fcmRes.json()).resolves.toMatchObject({ success: true, tokenCount: 1 });
   });
+
+  it('supports diacritic-insensitive message search, partner presence snapshot, and ensure-checkin for chat photos', async () => {
+    const app = createApp();
+    const now = new Date().toISOString();
+
+    await db
+      .prepare(
+        `INSERT INTO chat_messages (id, couple_id, sender_id, sender_name, type, text, read_by_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'text', ?, '["u_me"]', ?, ?)`,
+      )
+      .bind('msg_s_1', 'couple_msg', 'u_me', 'Me', 'Cuối tuần đi Đà Lạt uống cà phê sữa đá nhé!', now, now)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO chat_messages (id, couple_id, sender_id, sender_name, type, text, image_url, storage_path, read_by_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'image', ?, ?, ?, '["u_me"]', ?, ?)`,
+      )
+      .bind(
+        'msg_photo_album',
+        'couple_msg',
+        'u_me',
+        'Me',
+        'Ảnh hồ Xuân Hương',
+        'https://api.couple.io.vn/uploads/messages/2026-12/ho-xuan-huong.jpg',
+        'messages/2026-12/ho-xuan-huong.jpg',
+        now,
+        now,
+      )
+      .run();
+
+    // Search without Vietnamese diacritics matches accented text
+    const searchRes = await app.request(
+      'http://localhost/api/messages/search?q=da%20lat',
+      { headers: { Authorization: `Bearer ${token2}` } },
+      env,
+    );
+    expect(searchRes.status).toBe(200);
+    const searchJson = (await searchRes.json()) as { results: Array<{ id: string; text: string }>; query: string };
+    expect(searchJson.results).toHaveLength(1);
+    expect(searchJson.results[0].id).toBe('msg_s_1');
+
+    // Presence endpoint returns partner status snapshot
+    const presencePost = await app.request(
+      'http://localhost/api/messages/presence',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token2}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ isOnline: true }),
+      },
+      env,
+    );
+    expect(presencePost.status).toBe(200);
+
+    const presenceGet = await app.request(
+      'http://localhost/api/messages/presence',
+      { headers: { Authorization: `Bearer ${token1}` } },
+      env,
+    );
+    expect(presenceGet.status).toBe(200);
+    const presenceJson = (await presenceGet.json()) as { online: boolean; lastSeenAt: string | null; partnerName: string };
+    expect(presenceJson.partnerName).toBe('You');
+    expect(presenceJson.lastSeenAt).toBeTruthy();
+
+    // ensure-checkin promotes an image chat message to a check-in idempotently
+    const ensureRes1 = await app.request(
+      'http://localhost/api/messages/msg_photo_album/ensure-checkin',
+      { method: 'POST', headers: { Authorization: `Bearer ${token2}` } },
+      env,
+    );
+    expect(ensureRes1.status).toBe(200);
+    const ensureJson1 = (await ensureRes1.json()) as { checkinId: string };
+    expect(ensureJson1.checkinId).toBeTruthy();
+
+    const ensureRes2 = await app.request(
+      'http://localhost/api/messages/msg_photo_album/ensure-checkin',
+      { method: 'POST', headers: { Authorization: `Bearer ${token2}` } },
+      env,
+    );
+    expect(ensureRes2.status).toBe(200);
+    const ensureJson2 = (await ensureRes2.json()) as { checkinId: string };
+    expect(ensureJson2.checkinId).toBe(ensureJson1.checkinId);
+  });
 });

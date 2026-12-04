@@ -110,13 +110,13 @@ fun PhotoViewerScreen(
     val backdrop = rememberBackdrop()
 
     val bgBrush = if (isDark) {
-        Brush.verticalGradient(colors = listOf(Color(0xFF1D202E), Color(0xFF07080D)))
+        Brush.verticalGradient(colors = listOf(Color(0xFF1B1B20), Color(0xFF0F0F12)))
     } else {
         Brush.verticalGradient(colors = listOf(Color(0xFFFFF4F7), Color(0xFFF8E2E7)))
     }
-    val primaryInk = if (isDark) Color(0xFFFFFFFF) else Color(0xFF2A101D)
-    val secondaryInk = if (isDark) Color(0xFFBFC3D4) else Color(0xFF6F4B5B)
-    val borderTint = if (isDark) Color(0x3DFFFFFF) else Color(0x442A101D)
+    val primaryInk = if (isDark) Color(0xFFF7F7FA) else Color(0xFF2A101D)
+    val secondaryInk = if (isDark) Color(0xFFA6A6B3) else Color(0xFF6F4B5B)
+    val borderTint = if (isDark) Color(0x38DED7E0) else Color(0x442A101D)
     val photoShape = RoundedCornerShape(18.dp)
 
     Box(

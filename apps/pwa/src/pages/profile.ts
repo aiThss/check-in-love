@@ -671,6 +671,14 @@ export function renderProfilePage(): HTMLElement {
       onClick: () => navigate('/install'),
     });
 
+    const privacyRow = createListRow({
+      title: 'Chính sách bảo mật',
+      subtitle: 'Cách Check IN Love bảo vệ ảnh và quyền riêng tư',
+      leadingIcon: 'lock',
+      chevron: true,
+      onClick: () => navigate('/privacy'),
+    });
+
     const logoutRow = createListRow({
       title: 'Đăng xuất khỏi thiết bị này',
       leadingIcon: 'logout',
@@ -694,7 +702,7 @@ export function renderProfilePage(): HTMLElement {
     if (isAndroidApp()) {
       accountNodes.push(buildApkCard());
     }
-    accountNodes.push(createListGroup([securityRow, installGuideRow, logoutRow]));
+    accountNodes.push(createListGroup([securityRow, installGuideRow, privacyRow, logoutRow]));
 
     settingsContainer.appendChild(buildSection('Tài khoản', ...accountNodes));
   }

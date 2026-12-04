@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { findUserById } from '../db/d1';
+import { findPartnerUser, findUserById } from '../db/d1';
 import type { HonoAppEnv } from '../types/hono';
 import { verifyJwt } from '../utils/crypto';
 import { AppError } from '../utils/errors';
@@ -48,9 +48,20 @@ eventRoutes.get('/events', async (c) => {
     });
   }
 
+  const partner = user.couple_id
+    ? await findPartnerUser(c.env.DB, user.couple_id, user.id)
+    : null;
+
+  const connectUrl = new URL('https://realtime/connect');
+  connectUrl.searchParams.set('userId', user.id);
+  connectUrl.searchParams.set('userName', user.display_name);
+  if (partner?.id) {
+    connectUrl.searchParams.set('partnerId', partner.id);
+  }
+
   const stub = c.env.REALTIME_HUB.get(c.env.REALTIME_HUB.idFromName(user.id));
   return stub.fetch(
-    new Request('https://realtime/connect', {
+    new Request(connectUrl.toString(), {
       method: 'GET',
       signal: c.req.raw.signal,
     }),

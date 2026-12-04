@@ -228,6 +228,10 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
           onClick: () => navigate('/login', true),
         }).element,
       );
+      const privacyLink = document.createElement('p');
+      privacyLink.style.cssText = 'text-align:center;font-size:12px;color:var(--ink-3);margin:2px 0 0;';
+      privacyLink.innerHTML = '<a href="/privacy" style="color:var(--accent-700);font-weight:600;text-decoration:none;">Chính sách bảo mật &amp; Quyền riêng tư</a>';
+      footer.appendChild(privacyLink);
     }
 
     renderStepShell(

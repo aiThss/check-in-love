@@ -119,10 +119,13 @@ describe('migrate-mongo-to-d1 SQL converter', () => {
     const app = createApp();
     const meRes = await app.request('http://localhost/api/me', { headers: { Authorization: `Bearer ${token}` } }, env);
     expect(meRes.status).toBe(200);
-    await expect(meRes.json()).resolves.toMatchObject({
+    const meJson = (await meRes.json()) as {
+      user: { displayName: string; avatarUrl: string; email_aliases: string[] };
+      couple: { code: string; loveStartDate: string; chatBackground: { mode: string; imageUrl: string } };
+    };
+    expect(meJson).toMatchObject({
       user: {
         displayName: "Lan's Account",
-        avatarUrl: 'https://pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev/avatars/lan.jpg',
         email_aliases: ['lan.alt@example.com'],
       },
       couple: {
@@ -130,10 +133,16 @@ describe('migrate-mongo-to-d1 SQL converter', () => {
         loveStartDate: '2024-02-14',
         chatBackground: {
           mode: 'custom',
-          imageUrl: 'https://pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev/2026/06/bg.jpg',
         },
       },
     });
+    // Raw r2.dev URLs must be rewritten to signed /api/media/s/... proxy URLs
+    expect(meJson.user.avatarUrl).toContain('/api/media/s/');
+    expect(meJson.user.avatarUrl).toContain('/avatars/lan.jpg');
+    expect(meJson.user.avatarUrl).not.toContain('.r2.dev');
+    expect(meJson.couple.chatBackground.imageUrl).toContain('/api/media/s/');
+    expect(meJson.couple.chatBackground.imageUrl).toContain('/2026/06/bg.jpg');
+    expect(meJson.couple.chatBackground.imageUrl).not.toContain('.r2.dev');
 
     const reminderRes = await app.request('http://localhost/api/me/reminder', { headers: { Authorization: `Bearer ${token}` } }, env);
     expect(reminderRes.status).toBe(200);
@@ -144,10 +153,10 @@ describe('migrate-mongo-to-d1 SQL converter', () => {
     const chkRes = await app.request('http://localhost/api/checkins', { headers: { Authorization: `Bearer ${token}` } }, env);
     expect(chkRes.status).toBe(200);
     const chkJson = (await chkRes.json()) as { checkIns: Array<{ imageUrl: string; caption: string }> };
-    expect(chkJson.checkIns[0]).toMatchObject({
-      caption: 'Chào buổi sáng',
-      imageUrl: 'https://pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev/checkins/2026-11/pic.jpg',
-    });
+    expect(chkJson.checkIns[0].caption).toBe('Chào buổi sáng');
+    expect(chkJson.checkIns[0].imageUrl).toContain('/api/media/s/');
+    expect(chkJson.checkIns[0].imageUrl).toContain('/checkins/2026-11/pic.jpg');
+    expect(chkJson.checkIns[0].imageUrl).not.toContain('.r2.dev');
 
     const msgRes = await app.request('http://localhost/api/messages', { headers: { Authorization: `Bearer ${token}` } }, env);
     expect(msgRes.status).toBe(200);

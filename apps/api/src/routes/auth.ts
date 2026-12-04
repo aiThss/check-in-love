@@ -28,6 +28,7 @@ import {
   verifyPassword,
 } from '../utils/crypto';
 import { AppError } from '../utils/errors';
+import { enforceMemoryRateLimit } from '../utils/rate-limit';
 import { generateCoupleCode, generateId } from '../utils/id';
 
 export const authRoutes = new Hono<HonoAppEnv>();
@@ -199,6 +200,10 @@ async function buildAuthPayload(
 }
 
 authRoutes.post('/auth/send-otp', async (c) => {
+  const clientIp = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
+  if (c.get('config').NODE_ENV !== 'test') {
+    enforceMemoryRateLimit(`otp:${clientIp}`, 12, 15 * 60_000, 'Bạn yêu cầu mã OTP quá nhiều lần, vui lòng chờ vài phút');
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = sendOtpSchema.safeParse(body);
   if (!parsed.success) {
@@ -409,6 +414,10 @@ authRoutes.post('/auth/start', async (c) => {
 });
 
 authRoutes.post('/auth/login/send-otp', async (c) => {
+  const clientIp = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
+  if (c.get('config').NODE_ENV !== 'test') {
+    enforceMemoryRateLimit(`login-otp:${clientIp}`, 12, 15 * 60_000, 'Bạn yêu cầu mã đăng nhập quá nhiều lần, vui lòng chờ vài phút');
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = loginSendOtpSchema.safeParse(body);
   if (!parsed.success) {
@@ -451,6 +460,10 @@ authRoutes.post('/auth/login/send-otp', async (c) => {
 });
 
 authRoutes.post('/auth/login', async (c) => {
+  const clientIp = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for') || 'unknown';
+  if (c.get('config').NODE_ENV !== 'test') {
+    enforceMemoryRateLimit(`login:${clientIp}`, 20, 15 * 60_000, 'Quá nhiều lần đăng nhập liên tiếp, vui lòng thử lại sau ít phút');
+  }
   const body = await c.req.json().catch(() => null);
   const parsed = loginSchema.safeParse(body);
   if (!parsed.success) {

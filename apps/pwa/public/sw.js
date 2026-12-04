@@ -1,9 +1,9 @@
 /* ============================================================
    LoveCheck Service Worker
-   Cache name: lovecheck-v12
+   Cache name: lovecheck-v13
    ============================================================ */
 
-const CACHE_NAME = 'lovecheck-v12';
+const CACHE_NAME = 'lovecheck-v13';
 const OFFLINE_URL = '/offline.html';
 const SHARE_DB = 'lovecheck-share-v1';
 const SHARE_STORE = 'pending';

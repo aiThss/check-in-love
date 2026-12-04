@@ -9,12 +9,14 @@ import { eventRoutes } from './routes/events';
 import { healthRoutes } from './routes/health';
 import { journeyRoutes } from './routes/journey';
 import { meRoutes } from './routes/me';
+import { mediaRoutes } from './routes/media';
 import { messageStickerRoutes } from './routes/message-stickers';
 import { messageRoutes } from './routes/messages';
 import { occasionCardRoutes } from './routes/occasion-cards';
 import { passwordResetRoutes } from './routes/password-reset';
 import { pushRoutes } from './routes/push';
 import { randomRoutes } from './routes/random';
+import { buildMediaScope, signMediaUrlsInValue } from './services/media-signing';
 import type { HonoAppEnv } from './types/hono';
 import { AppError } from './utils/errors';
 import { logger } from './utils/logger';
@@ -56,7 +58,10 @@ export function createApp(): Hono<HonoAppEnv> {
       c.res.headers.append('Vary', 'Origin');
     }
     c.res.headers.set('X-Content-Type-Options', 'nosniff');
-    c.res.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+    c.res.headers.set('X-Frame-Options', 'DENY');
+    c.res.headers.set('Referrer-Policy', 'no-referrer');
+    c.res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+    c.res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   });
 
   app.onError((err, c) => {
@@ -82,29 +87,58 @@ export function createApp(): Hono<HonoAppEnv> {
     );
   });
 
-  // Health & R2 upload fallback
+  // Health & locked-down legacy /uploads/* (all private media must go through signed /api/media/s/* or authenticated /api/media/download)
   app.route('/', healthRoutes);
-  app.get('/uploads/*', async (c) => {
-    const key = c.req.path.replace(/^\/+uploads\//, '');
-    if (!key || key.includes('..') || !c.env?.STORAGE) {
-      return c.json({ error: 'Không tìm thấy tệp', message: 'Không tìm thấy tệp', code: 'NOT_FOUND' }, 404);
-    }
-    const obj = await c.env.STORAGE.get(key);
-    if (!obj) {
-      return c.json({ error: 'Không tìm thấy tệp', message: 'Không tìm thấy tệp', code: 'NOT_FOUND' }, 404);
-    }
-    const headers = new Headers();
-    obj.writeHttpMetadata(headers);
-    if (!headers.has('cache-control')) {
-      headers.set('cache-control', 'public, max-age=31536000, immutable');
-    }
-    headers.set('etag', obj.httpEtag);
-    return new Response(obj.body, { headers });
-  });
+  app.get('/uploads/*', (c) =>
+    c.json(
+      {
+        error: 'Ảnh riêng tư yêu cầu liên kết đã xác thực',
+        message: 'Ảnh riêng tư yêu cầu liên kết đã xác thực',
+        code: 'FORBIDDEN',
+      },
+      403,
+    ),
+  );
 
   // Core /api routes
   const api = new Hono<HonoAppEnv>();
+
+  // Automatically rewrite private R2 / /uploads/ URLs in JSON responses to scoped signed URLs
+  api.use('*', async (c, next) => {
+    await next();
+    const contentType = c.res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) return;
+
+    const rawText = await c.res.text();
+    if (!rawText.includes('/uploads/') && !rawText.includes('.r2.dev/')) {
+      c.res = new Response(rawText, { status: c.res.status, headers: c.res.headers });
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(rawText) as Record<string, unknown>;
+      const authUser = c.get('user');
+      const bodyUser = parsed?.user as { id?: string; coupleId?: string } | undefined;
+      const bodyCouple = parsed?.couple as { id?: string } | undefined;
+      const scopeCoupleId = authUser?.coupleId ?? bodyCouple?.id ?? bodyUser?.coupleId ?? null;
+      const scopeUserId = authUser?.id ?? bodyUser?.id ?? null;
+      if (!scopeCoupleId && !scopeUserId) {
+        c.res = new Response(rawText, { status: c.res.status, headers: c.res.headers });
+        return;
+      }
+
+      const scope = buildMediaScope(scopeCoupleId, scopeUserId);
+      const signed = await signMediaUrlsInValue(parsed, scope, c.get('config'));
+      const headers = new Headers(c.res.headers);
+      headers.delete('content-length');
+      c.res = new Response(JSON.stringify(signed), { status: c.res.status, headers });
+    } catch {
+      c.res = new Response(rawText, { status: c.res.status, headers: c.res.headers });
+    }
+  });
+
   api.route('/', healthRoutes);
+  api.route('/', mediaRoutes);
   api.route('/', authRoutes);
   api.route('/', passwordResetRoutes);
   api.route('/', meRoutes);

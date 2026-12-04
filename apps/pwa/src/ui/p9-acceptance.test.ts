@@ -19,6 +19,7 @@ import { renderRepliesPage } from '../pages/replies';
 import { renderCardPreviewPage } from '../pages/card-preview';
 import { renderCardsStudioPage } from '../pages/cards-studio';
 import { renderTestMailPage } from '../pages/test-mail';
+import { renderPrivacyPage } from '../pages/privacy';
 
 const PWA_ROOT = path.resolve(__dirname, '../..');
 const SRC_ROOT = path.join(PWA_ROOT, 'src');
@@ -142,7 +143,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
     expect(offlineHtml).toContain('lovecheck_ui_v2_theme');
 
     const sw = fs.readFileSync(path.join(PUBLIC_ROOT, 'sw.js'), 'utf8');
-    expect(sw).toContain("const CACHE_NAME = 'lovecheck-v12'");
+    expect(sw).toContain("const CACHE_NAME = 'lovecheck-v13'");
     expect(sw).toContain("url.pathname.startsWith('/api/')");
     expect(sw).toContain("url.pathname.startsWith('/vn/')");
     expect(sw).toContain('networkOnly(request)');
@@ -164,10 +165,10 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
         contrastRatio(preset.light.inkOnPaper, '#f8e2e7'),
         `${preset.id} light ink on canvas #f8e2e7`,
       ).toBeGreaterThanOrEqual(4.5);
-      // Dark ink must also be readable on the dark ink canvas (#07080D)
+      // Dark ink must also be readable on the Obsidian Graphite dark canvas (#0F0F12)
       expect(
-        contrastRatio(preset.dark.inkOnPaper, '#07080D'),
-        `${preset.id} dark ink on canvas #07080D`,
+        contrastRatio(preset.dark.inkOnPaper, '#0F0F12'),
+        `${preset.id} dark ink on canvas #0F0F12`,
       ).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -196,6 +197,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
       ['card-preview', renderCardPreviewPage()],
       ['cards-studio', renderCardsStudioPage()],
       ['test-mail', renderTestMailPage()],
+      ['privacy', renderPrivacyPage()],
     ];
 
     const unlabeledButtons: string[] = [];

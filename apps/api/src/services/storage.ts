@@ -107,13 +107,13 @@ export async function saveUploadedImage(
   await bucket.put(key, bytes, {
     httpMetadata: {
       contentType: detected.mime,
-      cacheControl: 'public, max-age=31536000, immutable',
+      cacheControl: 'private, max-age=1800',
     },
   });
 
-  const url = config.R2_PUBLIC_URL
-    ? `${config.R2_PUBLIC_URL}/${key}`
-    : `${config.PUBLIC_BASE_URL}/uploads/${key}`;
+  // Always store canonical internal /uploads/<key> reference (never expose raw public r2.dev URLs).
+  // API responses automatically transform this into a short-lived HMAC-signed /api/media/s/... URL.
+  const url = `${config.PUBLIC_BASE_URL}/uploads/${key}`;
 
   return { url, storagePath: key };
 }
@@ -130,12 +130,18 @@ export async function deleteStoredFile(
   let key: string;
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
     const normalizedBase = (r2PublicUrl ?? '').replace(/\/+$/, '');
-    if (normalizedBase && trimmed.startsWith(`${normalizedBase}/`)) {
-      key = trimmed.slice(normalizedBase.length + 1);
+    const [withoutQuery] = trimmed.split('?');
+    if (normalizedBase && withoutQuery.startsWith(`${normalizedBase}/`)) {
+      key = withoutQuery.slice(normalizedBase.length + 1);
+    } else if (withoutQuery.includes('/api/media/s/')) {
+      const rest = withoutQuery.slice(withoutQuery.indexOf('/api/media/s/') + '/api/media/s/'.length);
+      const parts = rest.split('/');
+      if (parts.length < 3) return;
+      key = decodeURIComponent(parts.slice(2).join('/'));
     } else {
-      const uploadsIndex = trimmed.indexOf('/uploads/');
+      const uploadsIndex = withoutQuery.indexOf('/uploads/');
       if (uploadsIndex >= 0) {
-        key = trimmed.slice(uploadsIndex + '/uploads/'.length);
+        key = withoutQuery.slice(uploadsIndex + '/uploads/'.length);
       } else {
         return;
       }

@@ -39,6 +39,10 @@ vi.mock('../api/journey', () => ({
 
 type MapEventHandler = (...args: any[]) => void;
 
+const mapStyleTracker = vi.hoisted(() => ({
+  styles: [] as string[],
+}));
+
 vi.mock('maplibre-gl', () => {
   class MockMap {
     public _handlers: Record<string, MapEventHandler[]> = {};
@@ -47,6 +51,9 @@ vi.mock('maplibre-gl', () => {
     public _layers: Record<string, any> = {};
 
     constructor(options: any) {
+      if (typeof options?.style === 'string') {
+        mapStyleTracker.styles.push(options.style);
+      }
       this._container = typeof options.container === 'string'
         ? (document.getElementById(options.container) || document.createElement('div'))
         : (options.container || document.createElement('div'));
@@ -89,7 +96,10 @@ vi.mock('maplibre-gl', () => {
     }
 
     addControl() { return this; }
-    setStyle() {
+    setStyle(style?: string) {
+      if (typeof style === 'string') {
+        mapStyleTracker.styles.push(style);
+      }
       this._sources = {};
       this._layers = {};
       queueMicrotask(() => {
@@ -804,5 +814,20 @@ describe('Love Journey and Bucket List Page', () => {
         ]),
       }),
     );
+  });
+
+  it('keeps the vector map on OPENFREEMAP_BRIGHT_STYLE even when dark mode is active', async () => {
+    mapStyleTracker.styles.length = 0;
+    document.documentElement.setAttribute('data-theme', 'dark');
+    try {
+      const page = renderLoveJourneyPage();
+      document.body.appendChild(page);
+      await new Promise((r) => setTimeout(r, 20));
+      expect(mapStyleTracker.styles.length).toBeGreaterThan(0);
+      expect(mapStyleTracker.styles.every((style) => style === OPENFREEMAP_BRIGHT_STYLE)).toBe(true);
+      expect(mapStyleTracker.styles).not.toContain(OPENFREEMAP_DARK_STYLE);
+    } finally {
+      document.documentElement.removeAttribute('data-theme');
+    }
   });
 });

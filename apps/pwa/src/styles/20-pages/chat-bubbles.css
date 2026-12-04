@@ -353,4 +353,24 @@
   .message-edit-history-title { font-weight: var(--font-weight-bold); color: var(--ink-3); }
   .message-edit-history-item { display: grid; gap: 2px; border-top: 1px solid var(--border-subtle); padding-top: 4px; }
   .message-edit-history-hide { justify-self: start; border: 0; background: transparent; color: var(--accent-700); font-size: 11px; cursor: pointer; padding: 0; }
+
+  /* ── @boi AI Assistant Message Styling ─────────────────────── */
+  .chat-ai-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background-color: var(--gold-bg);
+    color: var(--gold-ink);
+    border: 1px solid var(--gold-border);
+    font-size: 11px;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .chat-text-bubble.is-ai-boi {
+    background-color: var(--surface-elevated);
+    border-color: var(--gold-border);
+  }
 }

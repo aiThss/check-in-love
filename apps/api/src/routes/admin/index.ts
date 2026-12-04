@@ -60,7 +60,7 @@ adminRoutes.post('/login', async (c) => {
 
 adminRoutes.get('/summary', authenticateAdmin, async (c) => {
   const [usersRow, blockedRow, couplesRow, checkinsRow, randomRow] = await Promise.all([
-    queryOne<{ cnt: number }>(c.env.DB, "SELECT COUNT(*) AS cnt FROM users WHERE role = 'user'"),
+    queryOne<{ cnt: number }>(c.env.DB, "SELECT COUNT(*) AS cnt FROM users WHERE role = 'user' AND id != 'system_bot_boi'"),
     queryOne<{ cnt: number }>(c.env.DB, "SELECT COUNT(*) AS cnt FROM users WHERE status = 'blocked'"),
     queryOne<{ cnt: number }>(c.env.DB, 'SELECT COUNT(*) AS cnt FROM couples'),
     queryOne<{ cnt: number }>(c.env.DB, 'SELECT COUNT(*) AS cnt FROM checkins WHERE deleted_at IS NULL'),
@@ -146,7 +146,7 @@ adminRoutes.get('/users', authenticateAdmin, async (c) => {
   const { page, limit, offset } = parsePageLimit(c.req.query());
   const search = c.req.query('search')?.trim();
 
-  let whereSql = "u.role = 'user'";
+  let whereSql = "u.role = 'user' AND u.id != 'system_bot_boi'";
   const params: unknown[] = [];
   if (search) {
     whereSql += ' AND (u.display_name LIKE ? OR u.email LIKE ? OR u.email_aliases_json LIKE ? OR c.code LIKE ?)';
