@@ -164,10 +164,10 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
         contrastRatio(preset.light.inkOnPaper, '#f8e2e7'),
         `${preset.id} light ink on canvas #f8e2e7`,
       ).toBeGreaterThanOrEqual(4.5);
-      // Dark ink must also be readable on the dark plum canvas (#261824)
+      // Dark ink must also be readable on the dark ink canvas (#07080D)
       expect(
-        contrastRatio(preset.dark.inkOnPaper, '#261824'),
-        `${preset.id} dark ink on canvas #261824`,
+        contrastRatio(preset.dark.inkOnPaper, '#07080D'),
+        `${preset.id} dark ink on canvas #07080D`,
       ).toBeGreaterThanOrEqual(4.5);
     }
   });

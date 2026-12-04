@@ -88,7 +88,7 @@ function createPreset(id: Exclude<UiAccentId, 'custom'>, label: string, swatchHe
       solidBg: derived.dark.solidBg,
       onSolid: derived.dark.onSolid,
       inkOnPaper: derived.dark.inkOnPaper,
-      paperBg: '#3a2230',
+      paperBg: '#1A1B25',
     },
   };
 }
@@ -115,7 +115,7 @@ export const LEGACY_ACCENT_PRESETS: readonly AccentPreset[] = [
     swatchP3: oklchToP3Css(0.648, 0.246, 354.5),
     textOnAccent: '#ffffff',
     light: { solidBg: '#d9205f', onSolid: '#ffffff', inkOnPaper: '#b4124b', paperBg: '#fff8f4' },
-    dark: { solidBg: '#e0246a', onSolid: '#ffffff', inkOnPaper: '#ff8fb6', paperBg: '#3a2230' },
+    dark: { solidBg: '#e0246a', onSolid: '#ffffff', inkOnPaper: '#ff8fb6', paperBg: '#1A1B25' },
   },
   {
     id: 'coral',
@@ -125,7 +125,7 @@ export const LEGACY_ACCENT_PRESETS: readonly AccentPreset[] = [
     swatchP3: oklchToP3Css(0.684, 0.207, 32.5),
     textOnAccent: '#ffffff',
     light: { solidBg: '#c83717', onSolid: '#ffffff', inkOnPaper: '#9f270c', paperBg: '#fff8f4' },
-    dark: { solidBg: '#d43d1c', onSolid: '#ffffff', inkOnPaper: '#ffab96', paperBg: '#3a2230' },
+    dark: { solidBg: '#d43d1c', onSolid: '#ffffff', inkOnPaper: '#ffab96', paperBg: '#1A1B25' },
   },
   {
     id: 'violet',
@@ -135,7 +135,7 @@ export const LEGACY_ACCENT_PRESETS: readonly AccentPreset[] = [
     swatchP3: oklchToP3Css(0.606, 0.219, 292.7),
     textOnAccent: '#ffffff',
     light: { solidBg: '#6d35de', onSolid: '#ffffff', inkOnPaper: '#5521b5', paperBg: '#fff8f4' },
-    dark: { solidBg: '#7640e6', onSolid: '#ffffff', inkOnPaper: '#cbb2ff', paperBg: '#3a2230' },
+    dark: { solidBg: '#7640e6', onSolid: '#ffffff', inkOnPaper: '#cbb2ff', paperBg: '#1A1B25' },
   },
   {
     id: 'teal',
@@ -145,7 +145,7 @@ export const LEGACY_ACCENT_PRESETS: readonly AccentPreset[] = [
     swatchP3: oklchToP3Css(0.704, 0.123, 182.5),
     textOnAccent: '#ffffff',
     light: { solidBg: '#0c776b', onSolid: '#ffffff', inkOnPaper: '#085c53', paperBg: '#fff8f4' },
-    dark: { solidBg: '#0d7f72', onSolid: '#ffffff', inkOnPaper: '#7cead9', paperBg: '#3a2230' },
+    dark: { solidBg: '#0d7f72', onSolid: '#ffffff', inkOnPaper: '#7cead9', paperBg: '#1A1B25' },
   },
   ACCENT_PRESETS.find((p) => p.id === 'sky')!,
   {
@@ -156,7 +156,7 @@ export const LEGACY_ACCENT_PRESETS: readonly AccentPreset[] = [
     swatchP3: oklchToP3Css(0.769, 0.165, 70.1),
     textOnAccent: '#1f0f15',
     light: { solidBg: '#a85503', onSolid: '#ffffff', inkOnPaper: '#854000', paperBg: '#fff8f4' },
-    dark: { solidBg: '#b45a04', onSolid: '#ffffff', inkOnPaper: '#fcd37d', paperBg: '#3a2230' },
+    dark: { solidBg: '#b45a04', onSolid: '#ffffff', inkOnPaper: '#fcd37d', paperBg: '#1A1B25' },
   },
 ] as const;
 
@@ -186,7 +186,7 @@ const CUSTOM_ACCENT_CSS_VARS = [
 
 export const THEME_CHROME_HEX = {
   light: '#f8e2e7',
-  dark: '#261824',
+  dark: '#07080D',
 } as const;
 
 export function isValidAccentId(value: string | null | undefined): value is UiAccentId {

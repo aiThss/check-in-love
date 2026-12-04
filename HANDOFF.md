@@ -54,6 +54,20 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - **Ẩm thực Việt trong Hộp bất ngờ & Chat Sticker (`apps/api/src/constants.ts`, `routes/random.ts`, `pages/random.ts`, `pages/messages/sticker-picker.ts`, `styles/20-pages/chat-menus.css`)**: tích hợp trọn bộ **36 món ngon Việt Nam** có minh hoạ + nhãn `"Quê: ..."` trong Hộp bất ngờ `"Ăn gì hôm nay?"`; thêm tab sticker **"Món ngon"** (36 con dấu tròn, lọc `Tất cả / Bắc / Trung / Nam` + tìm kiếm, header gọn 1 hàng trên màn hình 360px, chiều cao lưới cố định `236px` bằng px thuần chống sập `vh`/`dvh` trên Android WebView + gỡ `loading="lazy"` trên con dấu SVG) tự vẽ ra PNG `512×512` gửi qua luồng `POST /messages/sticker` sẵn có.
   - **Gắn thẻ địa điểm Check-in & Trạng thái trống (`0004_checkin_venues.sql`, `services/checkin-venues.ts`, `routes/checkins.ts`, `pages/checkin.ts`, `home.ts`, `memories.ts`, `polaroid-cover.ts`, `router.ts`)**: bộ chọn `"Đang ở đâu?"` tự gợi ý thương hiệu từ caption kèm tìm kiếm/danh mục trên cả Check-in ảnh & chữ; lưu bảng phụ `checkin_venues` theo cơ chế best-effort (`saveCheckinVenueBestEffort`, chia chunk `80` tham số D1, lỗi phụ không bao giờ làm hỏng check-in); huy hiệu địa điểm tuân thủ nhãn hiệu kích thước **`20–24px` (`<= 24px`)** có fallback chữ tắt màu sắc; bổ sung minh hoạ trạng thái trống (Hành trình yêu, Tin nhắn, Kỷ niệm, Album trống) và loader chuyển trang bát phở nảy (`pho-bo`, tự tắt khi bật `reduced-motion`).
 
+- [ ] **Phase C — Đợt UI từ Uiverse/Lucian (yêu cầu nguyên văn của user 2026-12-05; ĐANG CHỜ DUYỆT KẾ HOẠCH, chưa sửa mã)**. Kế hoạch: `implementation_plan_phase_c.md` trong thư mục artifact của hội thoại 96eda30c (bản sao ở `docs/redesign-v2/PHASE_C_PLAN.md` sau khi duyệt). Quyết định đã chốt với user: Download = APK + Lưu ảnh thiệp + Tải ảnh chat; Màu nhấn tự do ẩn sau nút (giữ 8 ô gợi ý); icon ghim = kẹp giấy nét mảnh vẽ lại; Chu kỳ = segmented 2 nút.
+  - [ ] "cái này ổn đấy" → Heart Toggle Switch thay `.c-switch` (`forms.css`, `forms.ts`)
+  - [ ] "nút download thì sử dụng tông màu đặc trưng còn hiệu ứng thì dùng của" Uiverse `nazar-gavrylyk/evil-dragon-24` (kèm credit MIT ở đầu code)
+  - [ ] "nút đổi nhanh sáng tối thì dùng" Uiverse `Creatlydev/massive-quail-70` (kèm credit MIT)
+  - [ ] "nút gửi thì tối ưu lại tông màu và sử dụng hiệu ứng của" Lucian UX/UI Prompt #005 (kèm credit MIT)
+  - [ ] "phần login tôi nghĩ có thể sử dụng" Lucian UX/UI Prompt #062 (kèm credit MIT)
+  - [ ] "phần polaroid (ảnh 1) bị hiệu ứng thị giác xấu do thiếu loading chiều dài thật của cả khung ảnh + phần nhắn tin ... trông bị giật cục"
+  - [ ] "cái phần tự custom màu nhấn riêng, tôi cần bạn để riêng vào một button đóng, chỉ mở ra khi được bấm"
+  - [ ] "màu nền mặc định ở darkmode trông như màu mắm tôm rất là xấu ... giống như web lucianlabs.dev ở darkmode, chia rất rõ nền dưới cùng màu đen đậm, xám đen, xám, xám trắng,... custom thêm màu đặc trưng của web ta"
+  - [ ] "messages đổi icon cái ghim khác, ghim hiện tại trông rất xấu"
+  - [ ] "xóa notes của đăng xuất khỏi thiết bị này"
+  - [ ] "email support ... đổi thành support@aiths.cloud và thêm hiệu ứng động kèm mailto"
+  - [ ] "xưởng thiệp ... cả 2 bộ chọn thời gian đều đang dùng form mặc định web ... làm tương tự với chọn chu kỳ" (`cards-studio.ts` L382-398)
+
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, hệ thống Hộp thiệp bí mật hai chiều (`v0.0.51`), Phase A và Phase B (`vnlogos` integration) đã hoàn thành 100%, vượt qua đầy đủ các vòng kiểm chứng độc lập, triển khai lên `main`, Cloudflare D1 (`0003_albums.sql`, `0004_checkin_venues.sql`) + Worker API (`api.couple.io.vn`) và Cloudflare Pages (`couple.io.vn`).**
 - Kiểm chứng cuối cùng:

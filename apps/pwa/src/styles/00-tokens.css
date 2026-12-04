@@ -205,55 +205,54 @@
     --ease: var(--ease-standard);
   }
 
-  /* ── Dark Theme (Deep Plum Romance) ──────────────────────────── */
+  /* ── Dark Theme (Layered Ink: #07080D → #252632, accent giữ hồng) ── */
   [data-theme='dark'] {
     color-scheme: dark;
 
-    --neutral-1: #1d111b;
-    --neutral-2: #261824;
-    --neutral-3: #321e2e;
-    --neutral-4: #3d2437;
-    --neutral-5: #4c2d44;
-    --neutral-6: #633c59;
-    --neutral-7: #825676;
-    --neutral-8: #a47a99;
-    --neutral-9: #c4a3bb;
-    --neutral-10: #dec6d7;
-    --neutral-11: #f3e6ef;
-    --neutral-12: #ffffff;
+    --neutral-1: #07080D;
+    --neutral-2: #0D0E14;
+    --neutral-3: #13141C;
+    --neutral-4: #1A1B25;
+    --neutral-5: #252632;
+    --neutral-6: #343646;
+    --neutral-7: #4E5064;
+    --neutral-8: #7A7C90;
+    --neutral-9: #A8A5B3;
+    --neutral-10: #CFCBD6;
+    --neutral-11: #E9E5EC;
+    --neutral-12: #F4F0E8;
 
-    --accent-50: color-mix(in srgb, var(--accent-500) 14%, #261824);
-    --accent-100: color-mix(in srgb, var(--accent-500) 22%, #2a1826);
-    --accent-200: color-mix(in srgb, var(--accent-500) 34%, #2e1a2a);
+    --accent-50: color-mix(in srgb, var(--accent-500) 14%, #07080D);
+    --accent-100: color-mix(in srgb, var(--accent-500) 22%, #0D0E14);
+    --accent-200: color-mix(in srgb, var(--accent-500) 34%, #13141C);
     --accent-600: #e0246a; /* >= 4.54:1 with #ffffff */
-    --accent-700: #ff8fb6; /* >= 6.40:1 on #3a2230 */
+    --accent-700: #ff8fb6; /* >= 6.40:1 on #1A1B25 */
     --accent-on-solid: #ffffff;
 
-    --bg-canvas: #261824;
+    --bg-canvas: #07080D;
     --bg-canvas-gradient:
-      radial-gradient(circle at 86% 8%, rgba(255, 83, 145, 0.2), transparent 32%),
-      radial-gradient(circle at 8% 78%, rgba(142, 87, 218, 0.18), transparent 34%),
-      linear-gradient(180deg, #261824 0%, #342039 54%, #592946 100%);
-    --surface-paper: #3a2230;
-    --surface-elevated: #45293a;
-    --surface-subtle: #311c29;
-    --surface-sunken: #21121d;
-    --overlay-scrim: rgba(10, 4, 9, 0.64);
+      radial-gradient(circle at 88% 4%, rgba(255, 59, 127, 0.10), transparent 34%),
+      linear-gradient(180deg, #07080D 0%, #0A0B11 100%);
+    --surface-paper: #1A1B25;
+    --surface-elevated: #252632;
+    --surface-subtle: #13141C;
+    --surface-sunken: #0D0E14;
+    --overlay-scrim: rgba(2, 3, 6, 0.68);
 
-    --ink-1: #ffffff;
-    --ink-2: #e2ced8;
-    --ink-3: #c7aeb9; /* >= 5.4:1 on #3a2230 */
-    --ink-inverse: #1f0f15;
+    --ink-1: #F4F0E8;
+    --ink-2: #CFCBD6;
+    --ink-3: #A8A5B3; /* >= 6.5:1 on #1A1B25 */
+    --ink-inverse: #07080D;
 
-    --border-subtle: rgba(255, 174, 206, 0.18);
-    --border-strong: rgba(255, 174, 206, 0.32);
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
     --ink-stroke-color: #ffb3d1;
 
     --gold-bg: #543700;
     --gold-ink: #ffd875; /* >= 7.8:1 on #543700 */
     --gold-border: #ffd875;
 
-    --bubble-them-bg: #3f2635;
+    --bubble-them-bg: #252632;
     --bubble-them-ink: #ffffff;
     --bubble-seen: #ffd875;
 
@@ -266,10 +265,10 @@
     --color-info: #93c5fd;
     --color-info-soft: rgba(59, 130, 246, 0.22);
 
-    --glass-nav-bg: rgba(54, 30, 45, 0.84);
-    --glass-nav-border: rgba(255, 174, 206, 0.2);
-    --glass-sheet-bg: rgba(54, 30, 45, 0.95);
-    --glass-composer-bg: rgba(48, 27, 41, 0.88);
+    --glass-nav-bg: rgba(19, 20, 28, 0.84);
+    --glass-nav-border: rgba(255, 255, 255, 0.10);
+    --glass-sheet-bg: rgba(19, 20, 28, 0.95);
+    --glass-composer-bg: rgba(19, 20, 28, 0.88);
 
     --elev-1: 0 4px 12px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.06);
     --elev-2: 0 12px 28px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
@@ -451,7 +450,7 @@
     --accent-600: var(--accent-custom-dark-solid-bg, #e0246a);
     --accent-700: var(--accent-custom-dark-ink-on-paper, #ff8fb6);
     --accent-on-solid: var(--accent-custom-dark-on-solid, #ffffff);
-    --accent-paper-bg: var(--accent-custom-dark-paper-bg, #3a2230);
+    --accent-paper-bg: var(--accent-custom-dark-paper-bg, #1A1B25);
     --surface-subtle: color-mix(in srgb, var(--accent-500) 10%, var(--accent-paper-bg));
   }
 
@@ -488,9 +487,9 @@
       --glass-composer-bg: #fff8f4;
     }
     [data-theme='dark'] {
-      --glass-nav-bg: #361e2d;
-      --glass-sheet-bg: #361e2d;
-      --glass-composer-bg: #361e2d;
+      --glass-nav-bg: #13141C;
+      --glass-sheet-bg: #13141C;
+      --glass-composer-bg: #13141C;
     }
   }
 }

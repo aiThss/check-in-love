@@ -352,6 +352,6 @@
     cursor: pointer;
   }
   [data-theme='dark'] .messages-wallpaper-custom {
-    --wallpaper-custom-overlay: linear-gradient(135deg, rgba(58, 34, 48, 0.95), rgba(38, 24, 36, 0.95));
+    --wallpaper-custom-overlay: linear-gradient(135deg, rgba(26, 27, 37, 0.95), rgba(13, 14, 20, 0.95));
   }
 }
