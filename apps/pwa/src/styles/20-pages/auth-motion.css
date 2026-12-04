@@ -1,0 +1,204 @@
+/* ============================================================
+   20-pages/auth-motion.css — Login Micro-interactions (Lucian #062)
+   Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo
+   https://lucianlabs.dev/uxui-prompt/#062
+   ============================================================ */
+
+@layer components {
+  .p-auth-card.is-shake {
+    animation: p-auth-shake 500ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  @keyframes p-auth-shake {
+    15% { transform: translateX(-9px) rotate(-0.6deg); }
+    30% { transform: translateX(8px) rotate(0.5deg); }
+    45% { transform: translateX(-6px); }
+    60% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+    100% { transform: translateX(0); }
+  }
+
+  .p-auth-input-wrap {
+    border-radius: var(--radius-md);
+    transition: box-shadow 240ms var(--ease-standard), background-color 240ms var(--ease-standard);
+  }
+
+  .p-auth-input-wrap:focus-within {
+    box-shadow: 0 0 0 4px var(--accent-100);
+  }
+
+  .p-auth-field.is-bad .p-auth-input-wrap .c-input {
+    border-color: var(--color-danger);
+    background-color: color-mix(in srgb, var(--color-danger) 7%, var(--surface-elevated));
+  }
+
+  .p-auth-eye-btn {
+    transition: color 200ms var(--ease-standard);
+  }
+
+  .p-auth-eye-btn:hover {
+    color: var(--ink-1);
+  }
+
+  .p-auth-eye-btn svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .p-auth-eye-lid {
+    transform-origin: 12px 12px;
+    transition: transform 340ms var(--ease-spring);
+  }
+
+  .p-auth-eye-btn[aria-pressed='false'] .p-auth-eye-lid {
+    transform: scaleY(0.5);
+  }
+
+  .p-auth-eye-slash {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 320ms var(--ease-standard);
+  }
+
+  .p-auth-eye-btn[aria-pressed='true'] .p-auth-eye-slash {
+    stroke-dashoffset: 24;
+  }
+
+  .p-auth-label-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .p-auth-caps {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-warning);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-standard);
+  }
+
+  .p-auth-caps.is-on {
+    opacity: 1;
+  }
+
+  .p-auth-err {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 300ms var(--ease-standard);
+  }
+
+  .p-auth-err > span {
+    overflow: hidden;
+    min-height: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-danger);
+  }
+
+  .p-auth-err > span::before {
+    content: '';
+    display: block;
+    height: 6px;
+  }
+
+  .p-auth-field.is-bad .p-auth-err {
+    grid-template-rows: 1fr;
+  }
+
+  /* Morphing submit button (brand accent fill) */
+  .p-auth-go {
+    position: relative;
+    align-self: center;
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    transition:
+      width 420ms var(--ease-spring),
+      border-radius 420ms var(--ease-spring),
+      background-color 320ms var(--ease-standard),
+      transform 260ms var(--ease-spring);
+  }
+
+  .p-auth-go__label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 180ms var(--ease-standard);
+  }
+
+  .p-auth-go__spin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 22px;
+    height: 22px;
+    margin: -11px 0 0 -11px;
+    border-radius: 50%;
+    border: 2.5px solid currentColor;
+    border-right-color: transparent;
+    opacity: 0;
+    pointer-events: none;
+    animation: cil-icon-spin 680ms linear infinite;
+  }
+
+  .p-auth-go__check {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .p-auth-go__check path {
+    stroke-dasharray: 26;
+    stroke-dashoffset: 26;
+    transition: stroke-dashoffset 360ms var(--ease-standard) 80ms;
+  }
+
+  .p-auth-go.is-busy,
+  .p-auth-go.is-ok {
+    width: 52px;
+    padding: 0;
+    border-radius: 26px;
+  }
+
+  .p-auth-go.is-busy .p-auth-go__label,
+  .p-auth-go.is-ok .p-auth-go__label {
+    opacity: 0;
+  }
+
+  .p-auth-go.is-busy .p-auth-go__spin {
+    opacity: 1;
+  }
+
+  .p-auth-go.is-ok {
+    background-color: var(--color-success);
+    color: #ffffff;
+  }
+
+  .p-auth-go.is-ok .p-auth-go__check {
+    opacity: 1;
+  }
+
+  .p-auth-go.is-ok .p-auth-go__check path {
+    stroke-dashoffset: 0;
+  }
+}

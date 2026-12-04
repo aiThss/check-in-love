@@ -1,4 +1,5 @@
 import '../styles/20-pages/auth.css';
+import '../styles/20-pages/auth-motion.css';
 import '../styles/20-pages/onboarding-date.css';
 import { navigate } from '../router';
 import { createThemeToggleButton } from '../components/theme-toggle';
@@ -448,14 +449,16 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       const eyeBtn = document.createElement('button');
       eyeBtn.type = 'button';
       eyeBtn.className = 'p-auth-eye-btn';
+      eyeBtn.setAttribute('aria-pressed', 'false');
       eyeBtn.setAttribute('aria-label', 'Hiện mật khẩu');
-      eyeBtn.innerHTML = iconMarkup('eye', { size: 20 });
+      eyeBtn.innerHTML =
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><g class="p-auth-eye-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="p-auth-eye-slash" d="M4 4l16 16"/></svg>';
       let pwdVisible = false;
       eyeBtn.addEventListener('click', () => {
         pwdVisible = !pwdVisible;
         passwordInput!.type = pwdVisible ? 'text' : 'password';
+        eyeBtn.setAttribute('aria-pressed', String(pwdVisible));
         eyeBtn.setAttribute('aria-label', pwdVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
-        eyeBtn.innerHTML = iconMarkup(pwdVisible ? 'eye-off' : 'eye', { size: 20 });
       });
 
       pwdWrap.append(passwordInput, eyeBtn);

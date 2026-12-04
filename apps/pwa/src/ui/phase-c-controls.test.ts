@@ -21,14 +21,13 @@ describe('Phase C interactive UI controls', () => {
   it('toggles Sun/Moon theme switch cleanly and syncs aria attributes', () => {
     const onToggle = vi.fn();
     const ctrl = createThemeSwitch({ isDark: false, onToggle });
-    expect(ctrl.element.getAttribute('role')).toBe('switch');
-    expect(ctrl.element.getAttribute('aria-checked')).toBe('false');
+    expect(ctrl.element.getAttribute('aria-pressed')).toBe('false');
     expect(ctrl.element.querySelector('svg[data-cil-icon="moon"]')).not.toBeNull();
     expect(ctrl.element.querySelector('svg[data-cil-icon="sun"]')).not.toBeNull();
 
     ctrl.element.click();
     expect(ctrl.element.classList.contains('is-dark')).toBe(true);
-    expect(ctrl.element.getAttribute('aria-checked')).toBe('true');
+    expect(ctrl.element.getAttribute('aria-pressed')).toBe('true');
     expect(onToggle).toHaveBeenCalledWith(true);
   });
 

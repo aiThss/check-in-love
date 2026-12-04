@@ -1,4 +1,10 @@
+/*
+ * Login micro-interactions adapted from Lucian UX/UI Prompt #062
+ * MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062
+ */
+
 import '../styles/20-pages/auth.css';
+import '../styles/20-pages/auth-motion.css';
 import {
   loginWithGoogle,
   sendLoginOtp,
@@ -14,6 +20,24 @@ import { iconMarkup } from '../ui/icons/icons';
 import { createIconButton } from '../ui/primitives';
 import { triggerHaptic } from '../ui/haptics';
 import { mountGoogleSignInButton } from '../ui/google-signin';
+
+const ANIMATED_EYE_SVG = `
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <g class="p-auth-eye-lid">
+      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+      <circle cx="12" cy="12" r="3"/>
+    </g>
+    <path class="p-auth-eye-slash" d="M4 4l16 16"/>
+  </svg>
+`;
+
+const GO_CHECK_SVG = `<svg class="p-auth-go__check" viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg>`;
+
+function isTestOrReduced(): boolean {
+  const env = (import.meta as unknown as { env?: { VITEST?: boolean; MODE?: string } }).env;
+  if (env?.VITEST || env?.MODE === 'test') return true;
+  return document.documentElement.dataset.reducedMotion === 'on';
+}
 
 export function renderLoginPage(): HTMLElement {
   const root = document.createElement('div');
@@ -70,8 +94,8 @@ export function renderLoginPage(): HTMLElement {
   emailPanel.className = 'p-auth-panel active';
   emailPanel.id = 'panel-email';
   emailPanel.innerHTML = `
-    <form id="email-login-form" class="p-auth-step">
-      <div>
+    <form id="email-login-form" class="p-auth-step" novalidate>
+      <div class="p-auth-field" id="email-field-wrap">
         <label class="c-field__label" for="user-email">Địa chỉ Email</label>
         <div class="p-auth-input-wrap" style="margin-top:6px;">
           <span class="p-auth-input-wrap__lead">${iconMarkup('mail', { size: 20 })}</span>
@@ -79,27 +103,32 @@ export function renderLoginPage(): HTMLElement {
         </div>
       </div>
 
-      <div>
+      <div class="p-auth-field" id="password-field-wrap">
         <div class="p-auth-label-row">
           <label class="c-field__label" for="user-password">Mật khẩu</label>
-          <button type="button" class="p-auth-link" id="forgot-password-link">Quên mật khẩu?</button>
+          <span class="p-auth-label-meta">
+            <span class="p-auth-caps" id="caps-lock-indicator" aria-live="polite">Caps Lock</span>
+            <button type="button" class="p-auth-link" id="forgot-password-link">Quên mật khẩu?</button>
+          </span>
         </div>
         <div class="p-auth-input-wrap p-auth-input-wrap--trail">
           <span class="p-auth-input-wrap__lead">${iconMarkup('lock', { size: 20 })}</span>
-          <input type="password" id="user-password" class="c-input" placeholder="Nhập mật khẩu" required autocomplete="current-password" />
-          <button type="button" class="p-auth-eye-btn" id="toggle-pwd-btn" aria-label="Hiện mật khẩu">
-            ${iconMarkup('eye', { size: 20 })}
+          <input type="password" id="user-password" class="c-input" placeholder="Nhập mật khẩu" required autocomplete="current-password" aria-describedby="login-inline-error" />
+          <button type="button" class="p-auth-eye-btn" id="toggle-pwd-btn" aria-pressed="false" aria-label="Hiện mật khẩu">
+            ${ANIMATED_EYE_SVG}
           </button>
         </div>
+        <div class="p-auth-err"><span id="login-inline-error" role="alert"></span></div>
       </div>
 
-      <button type="submit" class="c-btn c-btn--primary c-btn--pill c-btn--block" id="send-otp-btn">
-        <span>Gửi mã OTP xác thực</span>
-        ${iconMarkup('chevron-right', { size: 16 })}
+      <button type="submit" class="c-btn c-btn--primary c-btn--pill c-btn--block p-auth-go" id="send-otp-btn">
+        <span class="p-auth-go__label"><span>Gửi mã OTP xác thực</span>${iconMarkup('chevron-right', { size: 16 })}</span>
+        <i class="p-auth-go__spin" aria-hidden="true"></i>
+        ${GO_CHECK_SVG}
       </button>
     </form>
 
-    <form id="otp-verify-form" class="p-auth-step hidden-step">
+    <form id="otp-verify-form" class="p-auth-step hidden-step" novalidate>
       <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-subtle);border:1px solid var(--border-subtle);color:var(--text-primary);font-size:12px;">
         ${iconMarkup('mail', { size: 20, variant: 'filled' })}
         <div>
@@ -108,7 +137,7 @@ export function renderLoginPage(): HTMLElement {
         </div>
       </div>
 
-      <div>
+      <div class="p-auth-field" id="otp-field-wrap">
         <label class="c-field__label" style="display:block;text-align:center;margin-bottom:8px;">Mã xác thực OTP</label>
         <div class="p-otp-grid" id="otp-pin-boxes">
           <input type="text" maxlength="1" class="otp-box p-otp-cell" data-index="0" aria-label="Số OTP 1" inputmode="numeric" pattern="[0-9]*" />
@@ -118,6 +147,7 @@ export function renderLoginPage(): HTMLElement {
           <input type="text" maxlength="1" class="otp-box p-otp-cell" data-index="4" aria-label="Số OTP 5" inputmode="numeric" pattern="[0-9]*" />
           <input type="text" maxlength="1" class="otp-box p-otp-cell" data-index="5" aria-label="Số OTP 6" inputmode="numeric" pattern="[0-9]*" />
         </div>
+        <div class="p-auth-err" style="text-align:center;"><span id="otp-inline-error" role="alert"></span></div>
       </div>
 
       <div style="text-align:center;font-size:12px;color:var(--text-secondary);">
@@ -125,8 +155,10 @@ export function renderLoginPage(): HTMLElement {
         <button type="button" class="p-auth-link" id="resend-otp-btn" style="display:none;">Gửi lại mã ngay</button>
       </div>
 
-      <button type="submit" class="c-btn c-btn--primary c-btn--pill c-btn--block" id="final-login-btn">
-        ${iconMarkup('check', { size: 20 })}<span>Đăng nhập ngay</span>
+      <button type="submit" class="c-btn c-btn--primary c-btn--pill c-btn--block p-auth-go" id="final-login-btn">
+        <span class="p-auth-go__label">${iconMarkup('check', { size: 20 })}<span>Đăng nhập ngay</span></span>
+        <i class="p-auth-go__spin" aria-hidden="true"></i>
+        ${GO_CHECK_SVG}
       </button>
 
       <button type="button" class="c-btn c-btn--ghost c-btn--sm c-btn--pill c-btn--block" id="back-to-step1-btn">
@@ -212,12 +244,49 @@ export function renderLoginPage(): HTMLElement {
   const timerSec = emailPanel.querySelector<HTMLElement>('#timer-sec')!;
   const timerText = emailPanel.querySelector<HTMLElement>('#otp-timer-text')!;
 
+  const passwordFieldWrap = emailPanel.querySelector<HTMLElement>('#password-field-wrap')!;
+  const loginInlineError = emailPanel.querySelector<HTMLElement>('#login-inline-error')!;
+  const capsIndicator = emailPanel.querySelector<HTMLElement>('#caps-lock-indicator')!;
+  const otpFieldWrap = emailPanel.querySelector<HTMLElement>('#otp-field-wrap')!;
+  const otpInlineError = emailPanel.querySelector<HTMLElement>('#otp-inline-error')!;
+
+  const shakeCard = (): void => {
+    if (isTestOrReduced()) return;
+    formCard.classList.remove('is-shake');
+    void formCard.offsetWidth;
+    formCard.classList.add('is-shake');
+  };
+  formCard.addEventListener('animationend', (e) => {
+    if (e.target === formCard) formCard.classList.remove('is-shake');
+  });
+
+  const showLoginError = (msg: string): void => {
+    loginInlineError.textContent = msg;
+    passwordFieldWrap.classList.add('is-bad');
+    passwordInput.setAttribute('aria-invalid', 'true');
+    shakeCard();
+  };
+  const clearLoginError = (): void => {
+    passwordFieldWrap.classList.remove('is-bad');
+    passwordInput.removeAttribute('aria-invalid');
+  };
+
+  emailInput.addEventListener('input', clearLoginError);
+  passwordInput.addEventListener('input', clearLoginError);
+  const syncCapsLock = (e: KeyboardEvent): void => {
+    if (typeof e.getModifierState === 'function') {
+      capsIndicator.classList.toggle('is-on', e.getModifierState('CapsLock'));
+    }
+  };
+  passwordInput.addEventListener('keyup', syncCapsLock);
+  passwordInput.addEventListener('keydown', syncCapsLock);
+
   let passwordVisible = false;
   togglePwdBtn.addEventListener('click', () => {
     passwordVisible = !passwordVisible;
     passwordInput.type = passwordVisible ? 'text' : 'password';
+    togglePwdBtn.setAttribute('aria-pressed', String(passwordVisible));
     togglePwdBtn.setAttribute('aria-label', passwordVisible ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
-    togglePwdBtn.innerHTML = iconMarkup(passwordVisible ? 'eye-off' : 'eye', { size: 20 });
   });
 
   let resendTimer: number | null = null;
@@ -243,32 +312,45 @@ export function renderLoginPage(): HTMLElement {
     const email = emailInput.value.trim();
     const password = passwordInput.value;
     if (!email || !password) {
-      showToast('Vui lòng nhập đầy đủ Email và Mật khẩu', 'error');
+      const msg = 'Vui lòng nhập đầy đủ Email và Mật khẩu';
+      showLoginError(msg);
+      showToast(msg, 'error');
       return;
     }
 
+    clearLoginError();
     sendOtpBtn.disabled = true;
-    sendOtpBtn.innerHTML = '<span class="c-btn__spinner"></span><span>Đang gửi mã OTP…</span>';
+    sendOtpBtn.classList.remove('is-ok');
+    sendOtpBtn.classList.add('is-busy');
 
     try {
       await sendLoginOtp(email, password);
+      sendOtpBtn.classList.remove('is-busy');
+      sendOtpBtn.classList.add('is-ok');
       showToast(`Mã OTP đã được gửi tới ${email}`, 'success');
+      if (!isTestOrReduced()) {
+        await new Promise<void>((r) => window.setTimeout(r, 420));
+      }
       otpSentTarget.textContent = email;
       emailForm.classList.add('hidden-step');
       otpForm.classList.remove('hidden-step');
       startCountdown();
       otpForm.querySelector<HTMLInputElement>('.otp-box')?.focus();
     } catch (err) {
-      showToast(errorMessage(err, 'Không thể gửi OTP. Kiểm tra thông tin đăng nhập!'), 'error');
+      sendOtpBtn.classList.remove('is-busy', 'is-ok');
+      const msg = errorMessage(err, 'Không thể gửi OTP. Kiểm tra thông tin đăng nhập!');
+      showLoginError(msg);
+      showToast(msg, 'error');
     } finally {
       sendOtpBtn.disabled = false;
-      sendOtpBtn.innerHTML = `<span>Gửi mã OTP xác thực</span>${iconMarkup('chevron-right', { size: 16 })}`;
+      sendOtpBtn.classList.remove('is-busy', 'is-ok');
     }
   });
 
   const otpBoxes = Array.from(otpForm.querySelectorAll<HTMLInputElement>('.otp-box'));
   otpBoxes.forEach((box, idx) => {
     box.addEventListener('input', () => {
+      otpFieldWrap.classList.remove('is-bad');
       const val = box.value.replace(/\D/g, '');
       box.value = val.slice(-1);
       if (box.value && idx < otpBoxes.length - 1) {
@@ -321,16 +403,24 @@ export function renderLoginPage(): HTMLElement {
     const password = passwordInput.value;
     const otpCode = otpBoxes.map((b) => b.value).join('');
     if (otpCode.length !== 6) {
-      showToast('Vui lòng nhập đủ 6 số OTP', 'error');
+      const msg = 'Vui lòng nhập đủ 6 số OTP';
+      otpInlineError.textContent = msg;
+      otpFieldWrap.classList.add('is-bad');
+      shakeCard();
+      showToast(msg, 'error');
       return;
     }
 
+    otpFieldWrap.classList.remove('is-bad');
     const finalLoginBtn = otpForm.querySelector<HTMLButtonElement>('#final-login-btn')!;
     finalLoginBtn.disabled = true;
-    finalLoginBtn.innerHTML = '<span class="c-btn__spinner"></span><span>Đang xác thực…</span>';
+    finalLoginBtn.classList.remove('is-ok');
+    finalLoginBtn.classList.add('is-busy');
 
     try {
       const result = await login({ email, password, otpCode });
+      finalLoginBtn.classList.remove('is-busy');
+      finalLoginBtn.classList.add('is-ok');
       store.set({
         token: result.token,
         user: result.user,
@@ -339,12 +429,20 @@ export function renderLoginPage(): HTMLElement {
       localStorage.setItem('lovecheck_token', result.token);
       triggerHaptic('confirm');
       showToast('Đăng nhập thành công!', 'success');
+      if (!isTestOrReduced()) {
+        await new Promise<void>((r) => window.setTimeout(r, 420));
+      }
       navigate('/app/home', true);
     } catch (err) {
-      showToast(errorMessage(err, 'Đăng nhập thất bại. Mã OTP không đúng hoặc hết hạn!'), 'error');
+      finalLoginBtn.classList.remove('is-busy', 'is-ok');
+      const msg = errorMessage(err, 'Đăng nhập thất bại. Mã OTP không đúng hoặc hết hạn!');
+      otpInlineError.textContent = msg;
+      otpFieldWrap.classList.add('is-bad');
+      shakeCard();
+      showToast(msg, 'error');
     } finally {
       finalLoginBtn.disabled = false;
-      finalLoginBtn.innerHTML = `${iconMarkup('check', { size: 20 })}<span>Đăng nhập ngay</span>`;
+      finalLoginBtn.classList.remove('is-busy', 'is-ok');
     }
   });
 

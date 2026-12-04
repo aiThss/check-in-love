@@ -74,13 +74,13 @@
   }
 
   .c-theme-switch.is-dark .c-theme-switch__icon--moon,
-  .c-theme-switch[aria-checked='true'] .c-theme-switch__icon--moon {
+  .c-theme-switch[aria-pressed='true'] .c-theme-switch__icon--moon {
     transition-delay: 0ms;
     transform: rotate(360deg) scale(0);
   }
 
   .c-theme-switch.is-dark .c-theme-switch__icon--sun,
-  .c-theme-switch[aria-checked='true'] .c-theme-switch__icon--sun {
+  .c-theme-switch[aria-pressed='true'] .c-theme-switch__icon--sun {
     transition-delay: 200ms;
     transform: scale(1) rotate(360deg);
   }

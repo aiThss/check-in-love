@@ -31,7 +31,6 @@ export interface ThemeSwitchController {
 export function createThemeSwitch(options: ThemeSwitchOptions = {}): ThemeSwitchController {
   const button = document.createElement('button');
   button.type = 'button';
-  button.setAttribute('role', 'switch');
   button.className = options.className ? `c-theme-switch ${options.className}` : 'c-theme-switch';
 
   button.innerHTML = `
@@ -44,7 +43,6 @@ export function createThemeSwitch(options: ThemeSwitchOptions = {}): ThemeSwitch
   const sync = (isDark: boolean): void => {
     currentDark = isDark;
     button.classList.toggle('is-dark', isDark);
-    button.setAttribute('aria-checked', String(isDark));
     button.setAttribute('aria-pressed', String(isDark));
     const label = isDark ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối';
     button.setAttribute('aria-label', label);
