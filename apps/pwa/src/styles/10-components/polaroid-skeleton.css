@@ -1,0 +1,126 @@
+/* ============================================================
+   10-components/polaroid-skeleton.css — Full-Layout Polaroid Skeleton
+   Matches exact height of Polaroid media + caption + inline composer
+   to eliminate vertical layout jump during initial load & refresh.
+   ============================================================ */
+
+@layer components {
+  .p-polaroid-skel-media {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: linear-gradient(
+      110deg,
+      var(--surface-subtle) 8%,
+      color-mix(in srgb, var(--accent-100) 45%, var(--surface-elevated)) 22%,
+      var(--surface-subtle) 38%
+    );
+    background-size: 220% 100%;
+    animation: p-polaroid-shimmer 1.5s ease-in-out infinite;
+  }
+
+  .p-polaroid-skel-bar {
+    display: block;
+    height: 12px;
+    border-radius: var(--radius-pill);
+    background: color-mix(in srgb, var(--ink-3) 22%, var(--surface-subtle));
+  }
+
+  .p-polaroid-skel-bar--title {
+    width: 68%;
+    height: 16px;
+  }
+
+  .p-polaroid-skel-bar--meta {
+    width: 44%;
+    height: 11px;
+  }
+
+  .p-polaroid-skel-bar--input {
+    flex: 1;
+    height: 12px;
+    max-width: 62%;
+  }
+
+  .p-polaroid-skel-circle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: color-mix(in srgb, var(--ink-3) 20%, var(--surface-subtle));
+  }
+
+  .p-polaroid-skel-circle--accent {
+    background: color-mix(in srgb, var(--accent-500) 28%, var(--surface-subtle));
+  }
+
+  .p-polaroid-skel-composer {
+    pointer-events: none;
+    justify-content: space-between;
+  }
+
+  .p-polaroid-skel-composer--mini {
+    height: 36px;
+    min-height: 36px;
+    padding: 3px 4px 3px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .p-polaroid-skel-composer--mini .p-polaroid-skel-circle {
+    width: 24px;
+    height: 24px;
+  }
+
+  .p-home-polaroid-wrap.is-skeleton.p-home-polaroid-develop--overlay {
+    position: absolute;
+    inset: 0 var(--space-4);
+    z-index: 6;
+    background: var(--bg-canvas);
+  }
+
+  .p-polaroid-fade-in {
+    animation: p-polaroid-reveal 220ms var(--ease-standard) both;
+  }
+
+  .p-memory-item {
+    background: var(--surface-subtle);
+  }
+
+  .p-memory-img {
+    opacity: 0;
+    transition: opacity 240ms var(--ease-standard);
+  }
+
+  .p-memory-img.is-loaded {
+    opacity: 1;
+  }
+
+  @keyframes p-polaroid-shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  @keyframes p-polaroid-reveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  [data-reduced-motion='on'] .p-polaroid-skel-media,
+  [data-reduced-motion='on'] .p-polaroid-fade-in,
+  [data-reduced-motion='on'] .p-memory-img {
+    animation: none;
+    transition-duration: 0.01ms;
+  }
+
+  [data-reduced-motion='on'] .p-memory-img {
+    opacity: 1;
+  }
+}

@@ -1,4 +1,5 @@
 import '../styles/20-pages/home.css';
+import '../styles/10-components/polaroid-skeleton.css';
 import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
 import { store, applyTheme } from '../store/index';
@@ -94,25 +95,62 @@ function shouldSkipHomePolaroidDelay(): boolean {
   return false;
 }
 
+function preloadImageUrl(url: string | undefined, timeoutMs = 1200): Promise<void> {
+  if (!url || shouldSkipHomePolaroidDelay() || typeof Image === 'undefined') return Promise.resolve();
+  return new Promise<void>((resolve) => {
+    const img = new Image();
+    const timer = window.setTimeout(resolve, timeoutMs);
+    const done = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+    img.onload = () => {
+      if (typeof img.decode === 'function') {
+        void img.decode().then(done, done);
+      } else {
+        done();
+      }
+    };
+    img.onerror = done;
+    img.src = url;
+  });
+}
+
 export function renderHomePolaroidDevelop(asOverlay = false): HTMLElement {
   const wrapper = document.createElement('div');
   wrapper.className = asOverlay
-    ? 'p-home-polaroid-develop p-home-polaroid-develop--overlay'
-    : 'p-home-polaroid-develop';
+    ? 'checkin-wrapper p-home-polaroid-wrap is-skeleton p-home-polaroid-develop--overlay'
+    : 'checkin-wrapper p-home-polaroid-wrap is-skeleton';
+  wrapper.setAttribute('aria-busy', 'true');
   wrapper.innerHTML = `
-    <svg viewBox="0 0 64 76" width="158" height="188" class="l-polaroid" aria-hidden="true">
-      <defs>
-        <linearGradient id="skelPolGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#ffb3cc"/>
-          <stop offset="55%" stop-color="#ff85a1"/>
-          <stop offset="100%" stop-color="#c0456c"/>
-        </linearGradient>
-      </defs>
-      <rect width="64" height="76" rx="4" fill="#fff4f7"/>
-      <rect class="l-polaroid__photo" x="6" y="6" width="52" height="52" rx="2" fill="url(#skelPolGrad)"/>
-      <rect x="10" y="66" width="26" height="3" rx="1.5" fill="#c0456c" opacity=".4"/>
-    </svg>
-    <span class="p-home-polaroid-develop__label">Đang tải check-in của người ấy...</span>
+    <article class="p-home-polaroid u-grain-surface">
+      <div class="p-home-polaroid__media p-polaroid-skel-media">
+        <svg viewBox="0 0 64 76" width="136" height="162" class="l-polaroid" aria-hidden="true">
+          <defs>
+            <linearGradient id="skelPolGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffb3cc"/>
+              <stop offset="55%" stop-color="#ff85a1"/>
+              <stop offset="100%" stop-color="#c0456c"/>
+            </linearGradient>
+          </defs>
+          <rect width="64" height="76" rx="4" fill="#fff4f7"/>
+          <rect class="l-polaroid__photo" x="6" y="6" width="52" height="52" rx="2" fill="url(#skelPolGrad)"/>
+          <rect x="10" y="66" width="26" height="3" rx="1.5" fill="#c0456c" opacity=".4"/>
+        </svg>
+        <span class="p-home-polaroid-develop__label">Đang tải check-in của người ấy...</span>
+      </div>
+      <div class="p-home-polaroid__caption-bar" aria-hidden="true">
+        <span class="p-polaroid-skel-bar p-polaroid-skel-bar--title"></span>
+        <span class="p-polaroid-skel-bar p-polaroid-skel-bar--meta"></span>
+      </div>
+    </article>
+    <div class="rm-inline-composer p-home-inline-composer p-polaroid-skel-composer" aria-hidden="true">
+      <span class="p-polaroid-skel-bar p-polaroid-skel-bar--input"></span>
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="p-polaroid-skel-circle"></span>
+        <span class="p-polaroid-skel-circle p-polaroid-skel-circle--accent"></span>
+      </span>
+    </div>
   `;
   return wrapper;
 }
@@ -969,6 +1007,7 @@ export function renderHomePage(): HTMLElement {
     );
 
     activeCard = cardView;
+    cardView.element.classList.add('p-polaroid-fade-in');
     contentArea.replaceChildren(cardView.element);
   }
 
@@ -1007,6 +1046,9 @@ export function renderHomePage(): HTMLElement {
         getLatestPartnerCheckin({ force: true }),
         minWaitPromise,
       ]);
+      if (checkin?.type === 'photo' && checkin.photoUrl) {
+        await preloadImageUrl(checkin.photoUrl, 1200);
+      }
       hasPlayedHomePolaroidIntro = true;
       developOverlay?.remove();
       setRefreshButtonLoading(refreshBtn, false);

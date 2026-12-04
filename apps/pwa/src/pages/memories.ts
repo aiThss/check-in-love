@@ -1,4 +1,5 @@
 import '../styles/20-pages/memories.css';
+import '../styles/10-components/polaroid-skeleton.css';
 import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
 import { store } from '../store/index';
@@ -331,27 +332,63 @@ function shouldSkipMemoriesPolaroidDelay(): boolean {
   return false;
 }
 
+function preloadBatchUrls(urls: string[], timeoutMs = 1000): Promise<void> {
+  if (urls.length === 0 || shouldSkipMemoriesPolaroidDelay() || typeof Image === 'undefined') {
+    return Promise.resolve();
+  }
+  const tasks = urls.slice(0, 4).map(
+    (url) =>
+      new Promise<void>((resolve) => {
+        const im = new Image();
+        const timer = window.setTimeout(resolve, timeoutMs);
+        const done = () => {
+          window.clearTimeout(timer);
+          resolve();
+        };
+        im.onload = () => {
+          if (typeof im.decode === 'function') void im.decode().then(done, done);
+          else done();
+        };
+        im.onerror = done;
+        im.src = url;
+      }),
+  );
+  return Promise.all(tasks).then(() => {});
+}
+
 export function renderMemoriesPolaroidSkeleton(): HTMLElement {
   const wrap = document.createElement('div');
-  wrap.className = 'p-memories-skel-grid';
+  wrap.className = 'p-memories-grid p-memories-skel-grid';
+  wrap.setAttribute('aria-busy', 'true');
   const rotations = ['-4deg', '3deg', '2deg', '-3deg', '4deg', '-2deg', '-5deg', '1deg'];
   wrap.innerHTML = rotations
     .map(
       (deg, i) => `
-      <div class="p-memories-polaroid-skel">
-        <svg viewBox="0 0 64 76" width="86" height="102" style="transform:rotate(${deg});filter:drop-shadow(0 4px 14px rgba(115,44,68,0.15));overflow:visible;" aria-hidden="true">
-          <defs>
-            <linearGradient id="memPolGrad${i}" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#ffb3cc"/>
-              <stop offset="55%" stop-color="#ff85a1"/>
-              <stop offset="100%" stop-color="#c0456c"/>
-            </linearGradient>
-          </defs>
-          <rect width="64" height="76" rx="4" fill="#fff4f7"/>
-          <rect class="l-polaroid__photo l-polaroid__photo--memories" x="6" y="6" width="52" height="52" rx="2" fill="url(#memPolGrad${i})"/>
-          <rect x="10" y="66" width="26" height="3" rx="1.5" fill="#c0456c" opacity=".4"/>
-        </svg>
-      </div>
+      <article class="p-memory-tile is-skeleton" aria-hidden="true">
+        <div class="p-memory-item p-polaroid-skel-media">
+          <svg viewBox="0 0 64 76" width="84" height="100" style="transform:rotate(${deg});filter:drop-shadow(0 4px 14px rgba(115,44,68,0.15));overflow:visible;" aria-hidden="true">
+            <defs>
+              <linearGradient id="memPolGrad${i}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#ffb3cc"/>
+                <stop offset="55%" stop-color="#ff85a1"/>
+                <stop offset="100%" stop-color="#c0456c"/>
+              </linearGradient>
+            </defs>
+            <rect width="64" height="76" rx="4" fill="#fff4f7"/>
+            <rect class="l-polaroid__photo l-polaroid__photo--memories" x="6" y="6" width="52" height="52" rx="2" fill="url(#memPolGrad${i})"/>
+            <rect x="10" y="66" width="26" height="3" rx="1.5" fill="#c0456c" opacity=".4"/>
+          </svg>
+        </div>
+        <div class="p-memory-social">
+          <div class="p-polaroid-skel-composer p-polaroid-skel-composer--mini">
+            <span class="p-polaroid-skel-bar p-polaroid-skel-bar--input"></span>
+            <span style="display:flex;align-items:center;gap:4px;">
+              <span class="p-polaroid-skel-circle"></span>
+              <span class="p-polaroid-skel-circle p-polaroid-skel-circle--accent"></span>
+            </span>
+          </div>
+        </div>
+      </article>
     `,
     )
     .join('');
@@ -822,12 +859,18 @@ export function renderMemoriesPage(): HTMLElement {
         getCheckins(page, PAGE_BATCH, undefined, 'photo'),
         minWaitPromise,
       ]);
+      const items = res.data || [];
+      if (showPolaroidDevelop && items.length > 0) {
+        const previewUrls = items
+          .map((it) => getCheckinPhotoUrl(it))
+          .filter((u): u is string => Boolean(u));
+        await preloadBatchUrls(previewUrls, 1000);
+      }
       hasPlayedMemoriesPolaroidIntro = true;
       isLoading = false;
       skelHolder.replaceChildren();
       if (refreshBtn) setRefreshButtonLoading(refreshBtn, false);
 
-      const items = res.data || [];
       currentPage = res.page;
       totalPages = Math.ceil(res.total / res.limit);
 
@@ -838,6 +881,9 @@ export function renderMemoriesPage(): HTMLElement {
         cachedTotal = res.total;
         cachedTotalPages = totalPages;
         applySearch();
+        grid.classList.remove('p-polaroid-fade-in');
+        void grid.offsetWidth;
+        grid.classList.add('p-polaroid-fade-in');
         const epoch = ++backgroundSyncEpoch;
         void loadAllMemories(epoch);
       } else {
@@ -896,6 +942,7 @@ export function renderMemoriesPage(): HTMLElement {
     if (item.type === 'photo' || photoUrl) {
       card.innerHTML = `
         <img
+          class="p-memory-img"
           src="${escapeHtml(photoUrl)}"
           alt="Ảnh kỷ niệm của ${escapeHtml(item.ownerName)}"
           data-surprise-text="${escapeHtml(item.surpriseText || '')}"
@@ -911,7 +958,16 @@ export function renderMemoriesPage(): HTMLElement {
         </div>
       `;
       const img = card.querySelector<HTMLImageElement>('img:not(.c-vn-venue-chip__logo)');
-      if (img) installAndroidLongPressDownload(img, item);
+      if (img) {
+        const markLoaded = () => img.classList.add('is-loaded');
+        if (img.complete || shouldSkipMemoriesPolaroidDelay()) {
+          markLoaded();
+        } else {
+          img.addEventListener('load', markLoaded, { once: true });
+          img.addEventListener('error', markLoaded, { once: true });
+        }
+        installAndroidLongPressDownload(img, item);
+      }
     } else {
       card.classList.add('p-memory-note-card');
       const moodMeta = item.mood ? MOOD_ICON_LOOKUP[item.mood] : undefined;
