@@ -6,6 +6,7 @@ import { showToast } from '../components/toast';
 import { store } from '../store/index';
 import { iconMarkup } from '../ui/icons/icons';
 import { createIconButton } from '../ui/primitives';
+import { enhanceSendButton } from '../ui/send-button';
 import { createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
 import type { CheckIn, CheckInReply } from '../api/types';
@@ -118,13 +119,18 @@ function renderReplyThread(content: HTMLElement, checkin: CheckIn): void {
   const form = content.querySelector<HTMLFormElement>('.reply-page-form');
   const input = form?.querySelector<HTMLInputElement>('input');
   const submit = form?.querySelector<HTMLButtonElement>('button');
+  const sendCtrl = submit ? enhanceSendButton(submit, { size: 'md', shakeTarget: form }) : null;
   if (list) renderReplyList(list, checkin.replies);
 
   form?.addEventListener('submit', async (event) => {
     event.preventDefault();
     const message = input?.value.trim() ?? '';
-    if (!message || submit?.disabled) return;
+    if (!message || submit?.disabled) {
+      if (!message) sendCtrl?.shake();
+      return;
+    }
     if (submit) submit.disabled = true;
+    sendCtrl?.startFly();
 
     try {
       await createMessage({
@@ -148,8 +154,10 @@ function renderReplyThread(content: HTMLElement, checkin: CheckIn): void {
       if (list) renderReplyList(list, checkin.replies);
       if (count) count.textContent = String(checkin.replies.length);
       if (input) input.value = '';
+      sendCtrl?.succeed();
       showToast('Đã gửi phản hồi vào Tin nhắn', 'success');
     } catch {
+      sendCtrl?.fail();
       showToast('Không gửi được phản hồi', 'error');
     } finally {
       if (submit) submit.disabled = false;

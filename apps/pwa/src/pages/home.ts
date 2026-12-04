@@ -22,6 +22,7 @@ import { createMessage } from '../api/messages';
 import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createAvatarPair, createButton } from '../ui/primitives';
 import { createThemeSwitch } from '../ui/theme-switch';
+import { enhanceSendButton } from '../ui/send-button';
 import { attachPullToRefresh, createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
 import { createVnVenueChip } from '../ui/vn-icon';
@@ -384,6 +385,9 @@ function buildCheckinCard(
 
   const composerInput = composerForm.querySelector<HTMLInputElement>('input');
   const composerSendBtn = composerForm.querySelector<HTMLButtonElement>('.rm-send-message');
+  const composerSendCtrl = composerSendBtn
+    ? enhanceSendButton(composerSendBtn, { size: 'sm', shakeTarget: composerForm })
+    : null;
   composerForm.querySelector<HTMLButtonElement>('.rm-reaction-choice')?.addEventListener('click', (event) => {
     event.stopPropagation();
     showPicker();
@@ -403,9 +407,13 @@ function buildCheckinCard(
   composerForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const message = composerInput?.value.trim() ?? '';
-    if (!message || sendingInline) return;
+    if (!message || sendingInline) {
+      if (!message) composerSendCtrl?.shake();
+      return;
+    }
     sendingInline = true;
     if (composerSendBtn) composerSendBtn.disabled = true;
+    composerSendCtrl?.startFly();
     try {
       try {
         await createMessage({
@@ -430,8 +438,10 @@ function buildCheckinCard(
       }
       replyToggle.sync();
       if (composerInput) composerInput.value = '';
+      composerSendCtrl?.succeed();
       showToast('Đã gửi tin nhắn', 'success');
     } catch {
+      composerSendCtrl?.fail();
       showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
     } finally {
       sendingInline = false;
@@ -620,6 +630,10 @@ function buildRecentMemoriesSection(): HTMLElement {
         `;
 
         const replyInput = replyForm.querySelector<HTMLInputElement>('input');
+        const replySendBtn = replyForm.querySelector<HTMLButtonElement>('.rm-send-message');
+        const replySendCtrl = replySendBtn
+          ? enhanceSendButton(replySendBtn, { size: 'sm', shakeTarget: replyForm })
+          : null;
         const reactionTray = createReactionTray(() => item.reactions, async (type) => {
           try {
             item.reactions = await addReaction(item.id, type);
@@ -633,7 +647,12 @@ function buildRecentMemoriesSection(): HTMLElement {
           event.preventDefault();
           event.stopPropagation();
           const message = replyInput?.value.trim() ?? '';
-          if (!message) return;
+          if (!message) {
+            replySendCtrl?.shake();
+            return;
+          }
+          if (replySendBtn) replySendBtn.disabled = true;
+          replySendCtrl?.startFly();
 
           try {
             await createMessage({
@@ -654,9 +673,13 @@ function buildRecentMemoriesSection(): HTMLElement {
               },
             ];
             if (replyInput) replyInput.value = '';
+            replySendCtrl?.succeed();
             showToast('Đã gửi tin nhắn', 'success');
           } catch {
+            replySendCtrl?.fail();
             showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
+          } finally {
+            if (replySendBtn) replySendBtn.disabled = false;
           }
         });
 

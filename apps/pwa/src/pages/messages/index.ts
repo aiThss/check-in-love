@@ -17,6 +17,7 @@ import { triggerHaptic } from '../../ui/haptics';
 import { iconMarkup } from '../../ui/icons/icons';
 import { isReducedMotionActive } from '../../ui/theme/index';
 import { createAvatar } from '../../ui/primitives';
+import { enhanceSendButton } from '../../ui/send-button';
 import { createVnDishArt } from '../../ui/vn-icon';
 import {
   extractImageFromDataTransfer,
@@ -262,6 +263,11 @@ export function renderMessagesPage(): RoutePage {
   const attachMenu = page.querySelector<HTMLElement>('.messages-attach-menu')!;
   const preview = page.querySelector<HTMLElement>('.messages-photo-preview')!;
   const sendButton = page.querySelector<HTMLButtonElement>('.messages-send')!;
+  const sendCtrl = enhanceSendButton(sendButton, {
+    size: 'md',
+    shakeTarget: form.querySelector<HTMLElement>('.messages-composer-row'),
+    flightArc: true,
+  });
   const stickerPicker = createChatStickerPicker({
     onOpen: () => {
       photoButton.setAttribute('aria-expanded', 'false');
@@ -859,7 +865,10 @@ export function renderMessagesPage(): RoutePage {
     event.preventDefault();
     if (sendButton.disabled) return;
     const text = messageInput.value.trim();
-    if (!text && !selectedPhoto) return;
+    if (!text && !selectedPhoto) {
+      sendCtrl.shake();
+      return;
+    }
 
     triggerHaptic('tap');
     const replyAtSend = pendingReply;
@@ -894,6 +903,7 @@ export function renderMessagesPage(): RoutePage {
     decorateThreadGrouping(thread);
     scrollToBottom('send');
     sendButton.disabled = true;
+    sendCtrl.startFly();
 
     try {
       if (selectedPhoto) {
@@ -918,7 +928,9 @@ export function renderMessagesPage(): RoutePage {
       resetInputHeight();
       clearSelectedPhoto();
       clearPendingReply();
+      sendCtrl.succeed();
     } catch {
+      sendCtrl.fail();
       const failedView = messageViews.get(temporaryId);
       if (failedView) {
         failedView.element.classList.add('message-send-failed');

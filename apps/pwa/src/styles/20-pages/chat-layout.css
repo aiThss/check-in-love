@@ -183,14 +183,10 @@
   .messages-photo-button[aria-expanded='true'] svg { transform: rotate(45deg); }
 
   .messages-send {
-    border: var(--ink-border-thin);
-    background-color: var(--accent-600);
-    color: var(--accent-on-solid);
-    box-shadow: var(--sticker-shadow-sm);
+    border: 0;
   }
 
-  .messages-send:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: none; }
-  .messages-send:disabled { opacity: 0.5; cursor: wait; }
+  .messages-send:disabled { opacity: 0.85; cursor: wait; }
 
   .messages-reply-preview {
     position: relative;

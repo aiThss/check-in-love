@@ -1,0 +1,193 @@
+/* ============================================================
+   10-components/send-button.css — Paper-Plane Send Button (Brand Tone)
+   Lucian UX/UI Prompt #005 · MIT License (c) 2026 Seokwoooo
+   https://lucianlabs.dev/uxui-prompt/#005
+   ============================================================ */
+
+@layer components {
+  .c-send-btn {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    border: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: linear-gradient(140deg, var(--accent-500), var(--accent-600));
+    color: var(--accent-on-solid);
+    box-shadow: var(--elev-btn);
+    cursor: pointer;
+    flex-shrink: 0;
+    touch-action: manipulation;
+    transition:
+      transform 340ms var(--ease-spring),
+      background 320ms var(--ease-standard),
+      box-shadow 320ms var(--ease-standard);
+  }
+
+  .c-send-btn:active:not(:disabled) {
+    transform: scale(0.9);
+  }
+
+  .c-send-btn:focus-visible {
+    outline: 3px solid var(--accent-600);
+    outline-offset: 2px;
+  }
+
+  .c-send-btn__plane {
+    width: 22px;
+    height: 20px;
+    display: block;
+    transform: translate(-1px, 1px) rotate(-18deg);
+    transition:
+      transform 420ms var(--ease-spring),
+      opacity 180ms var(--ease-standard);
+    pointer-events: none;
+  }
+
+  .c-send-btn--sm .c-send-btn__plane {
+    width: 17px;
+    height: 15px;
+  }
+
+  .c-send-btn.is-flying .c-send-btn__plane {
+    opacity: 0;
+    transform: translate(10px, -10px) rotate(-30deg) scale(0.6);
+    transition: none;
+  }
+
+  .c-send-btn.is-back .c-send-btn__plane {
+    animation: c-send-back 560ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+  }
+
+  @keyframes c-send-back {
+    from {
+      opacity: 0;
+      transform: translate(-22px, 12px) rotate(10deg) scale(0.7);
+    }
+    to {
+      opacity: 1;
+      transform: translate(-1px, 1px) rotate(-18deg) scale(1);
+    }
+  }
+
+  .c-send-btn__ring {
+    position: absolute;
+    inset: -4px;
+    width: calc(100% + 8px);
+    height: calc(100% + 8px);
+    transform: rotate(-90deg);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-standard);
+  }
+
+  .c-send-btn__ring circle {
+    fill: none;
+    stroke: var(--accent-400);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-dasharray: 145;
+    stroke-dashoffset: 145;
+  }
+
+  .c-send-btn.is-flying .c-send-btn__ring {
+    opacity: 1;
+  }
+
+  .c-send-btn.is-flying .c-send-btn__ring circle {
+    transition: stroke-dashoffset 1100ms cubic-bezier(0.4, 0, 0.3, 1);
+    stroke-dashoffset: 0;
+  }
+
+  .c-send-btn__check {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .c-send-btn--sm .c-send-btn__check {
+    width: 15px;
+    height: 15px;
+  }
+
+  .c-send-btn.is-done {
+    background: linear-gradient(140deg, var(--color-success), #20c997);
+    box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-success) 70%, transparent);
+  }
+
+  .c-send-btn.is-done .c-send-btn__check {
+    opacity: 1;
+    stroke-dashoffset: 0;
+    transition: stroke-dashoffset 320ms var(--ease-standard) 40ms;
+  }
+
+  .c-send-btn.is-done .c-send-btn__plane {
+    opacity: 0;
+  }
+
+  /* Sky overlay for curved paper-plane flight (Chat page) */
+  .c-send-sky {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    overflow: visible;
+    z-index: var(--z-overlay);
+  }
+
+  .c-send-sky__trail {
+    fill: none;
+    stroke: var(--accent-400);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 1.5 6;
+    opacity: 0.72;
+    transition: opacity 420ms var(--ease-standard);
+  }
+
+  .c-send-flyer {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 26px;
+    pointer-events: none;
+    z-index: var(--z-overlay);
+    filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--accent-600) 45%, transparent));
+  }
+
+  .c-send-flyer svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Composer shake on empty or error */
+  .c-send-shake {
+    animation: c-send-shake-kf 380ms var(--ease-standard);
+  }
+
+  @keyframes c-send-shake-kf {
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(5px); }
+    75% { transform: translateX(-3px); }
+    100% { transform: translateX(0); }
+  }
+
+  [data-reduced-motion='on'] .c-send-btn__plane,
+  [data-reduced-motion='on'] .c-send-btn__ring circle,
+  [data-reduced-motion='on'] .c-send-btn__check {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+  }
+}

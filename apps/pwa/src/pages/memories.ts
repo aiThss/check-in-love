@@ -15,6 +15,7 @@ import { openPolaroidCoverModal } from '../components/polaroid-cover';
 import { getReplyPagePath } from '../components/reply-toggle';
 import { iconMarkup } from '../ui/icons/icons';
 import { createButton } from '../ui/primitives';
+import { enhanceSendButton } from '../ui/send-button';
 import { createSegmentedControl } from '../ui/forms';
 import { createEmptyState } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
@@ -990,14 +991,21 @@ export function renderMemoriesPage(): HTMLElement {
 
     const input = form.querySelector<HTMLInputElement>('input');
     const submitButton = form.querySelector<HTMLButtonElement>('.rm-send-message');
+    const sendCtrl = submitButton
+      ? enhanceSendButton(submitButton, { size: 'sm', shakeTarget: form })
+      : null;
 
     let isSending = false;
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const message = input?.value.trim() ?? '';
-      if (!message || isSending) return;
+      if (!message || isSending) {
+        if (!message) sendCtrl?.shake();
+        return;
+      }
       isSending = true;
       if (submitButton) submitButton.disabled = true;
+      sendCtrl?.startFly();
       try {
         await createMessage({
           type: 'text',
@@ -1017,8 +1025,10 @@ export function renderMemoriesPage(): HTMLElement {
           },
         ];
         if (input) input.value = '';
+        sendCtrl?.succeed();
         showToast('Đã gửi vào Tin nhắn', 'success');
       } catch {
+        sendCtrl?.fail();
         showToast('Không gửi được tin nhắn', 'error');
       } finally {
         isSending = false;
