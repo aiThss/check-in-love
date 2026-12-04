@@ -4,6 +4,10 @@ import { createSwitch } from './forms';
 import { createThemeSwitch } from './theme-switch';
 import { enhanceSendButton } from './send-button';
 import { enhanceDownloadButton } from './download-pill';
+import { iconMarkup } from './icons/icons';
+import { initProfileCopyright } from '../utils/profile-copyright';
+import { renderHomePolaroidDevelop } from '../pages/home';
+import { renderMemoriesPolaroidSkeleton } from '../pages/memories';
 
 describe('Phase C interactive UI controls', () => {
   it('renders Heart Toggle Switch inside createSwitch with accessible state', () => {
@@ -71,5 +75,37 @@ describe('Phase C interactive UI controls', () => {
     expect(btn.classList.contains('is-running')).toBe(false);
     expect(btn.disabled).toBe(false);
     btn.remove();
+  });
+
+  it('uses thin-stroke paperclip for attach icon without legacy yellow oval', () => {
+    const svg = iconMarkup('attach', { size: 20 });
+    expect(svg).not.toContain('cil-enamel-gold');
+    expect(svg).toContain('stroke-width="1.65"');
+  });
+
+  it('renders full-layout polaroid skeletons matching media + composer structure', () => {
+    const homeSkel = renderHomePolaroidDevelop();
+    expect(homeSkel.classList.contains('p-home-polaroid-wrap')).toBe(true);
+    expect(homeSkel.querySelector('.p-home-polaroid__media')).not.toBeNull();
+    expect(homeSkel.querySelector('.p-home-inline-composer')).not.toBeNull();
+
+    const memSkel = renderMemoriesPolaroidSkeleton();
+    const tiles = memSkel.querySelectorAll('.p-memory-tile.is-skeleton');
+    expect(tiles.length).toBe(8);
+    expect(tiles[0].querySelector('.p-memory-item')).not.toBeNull();
+    expect(tiles[0].querySelector('.p-memory-social')).not.toBeNull();
+  });
+
+  it('mounts support@aiths.cloud mailto footer link on profile page', async () => {
+    const page = document.createElement('div');
+    page.className = 'profile-page';
+    document.body.appendChild(page);
+    initProfileCopyright();
+    await new Promise((r) => window.requestAnimationFrame(r));
+    const link = page.querySelector<HTMLAnchorElement>('a.footer-email');
+    expect(link).not.toBeNull();
+    expect(link?.getAttribute('href')).toContain('mailto:support@aiths.cloud');
+    expect(link?.textContent).toContain('support@aiths.cloud');
+    page.remove();
   });
 });

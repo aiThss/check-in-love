@@ -15,6 +15,7 @@ import { navigate } from '../router';
 import { store } from '../store/index';
 import { createEmptyState, createSkeleton } from '../ui/feedback';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
+import { createDateField, formatIsoDateLocal, type DateFieldController } from '../ui/date-wheel';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
 import { openSheet } from '../ui/overlays';
@@ -365,37 +366,54 @@ export function renderCardsStudioPage(): HTMLElement {
     enableRow.appendChild(enableSwitch.element);
     form.appendChild(enableRow);
 
-    // Custom date fields if custom occasion
-    const todayIso = new Date().toISOString().slice(0, 10);
+    // Custom date & cycle pickers if custom occasion (custom Date Wheel + Segmented Control)
+    const todayIso = formatIsoDateLocal();
     let customLabelInput: HTMLInputElement | null = null;
-    let customDateInput: HTMLInputElement | null = null;
-    let scheduleSelect: HTMLSelectElement | null = null;
+    let customDateField: DateFieldController | null = null;
+    let customSchedule: 'once' | 'annual' = existing?.scheduleType === 'annual' ? 'annual' : 'once';
 
     if (isCustomOccasion) {
       const customFields = document.createElement('div');
-      customFields.className = 'u-stack-2';
-      customFields.innerHTML = `
-        <div>
-          <label class="c-field__label" for="custom-occ-label" style="font-size:11px;">Tên dịp đặc biệt</label>
-          <input id="custom-occ-label" class="c-input" maxlength="80" placeholder="Ví dụ: Ngày đầu tiên nắm tay, Chuyến đi Đà Lạt..." value="${escapeHtml(existing?.occasionLabel ?? '')}" />
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div>
-            <label class="c-field__label" for="custom-occ-date" style="font-size:11px;">Ngày mở khóa</label>
-            <input id="custom-occ-date" type="date" class="c-input" value="${escapeHtml(existing?.customDate?.slice(0, 10) || todayIso)}" />
-          </div>
-          <div>
-            <label class="c-field__label" for="custom-occ-repeat" style="font-size:11px;">Chu kỳ</label>
-            <select id="custom-occ-repeat" class="c-input">
-              <option value="once"${existing?.scheduleType !== 'annual' ? ' selected' : ''}>Một lần duy nhất</option>
-              <option value="annual"${existing?.scheduleType === 'annual' ? ' selected' : ''}>Lặp lại hàng năm</option>
-            </select>
-          </div>
-        </div>
+      customFields.className = 'u-stack-3';
+
+      const labelWrap = document.createElement('div');
+      labelWrap.innerHTML = `
+        <label class="c-field__label" for="custom-occ-label" style="font-size:11px;">Tên dịp đặc biệt</label>
+        <input id="custom-occ-label" class="c-input" maxlength="80" placeholder="Ví dụ: Ngày đầu tiên nắm tay, Chuyến đi Đà Lạt..." value="${escapeHtml(existing?.occasionLabel ?? '')}" style="margin-top:4px;" />
       `;
-      customLabelInput = customFields.querySelector('#custom-occ-label');
-      customDateInput = customFields.querySelector('#custom-occ-date');
-      scheduleSelect = customFields.querySelector('#custom-occ-repeat');
+      customLabelInput = labelWrap.querySelector('#custom-occ-label');
+
+      customDateField = createDateField({
+        id: 'custom-occ-date',
+        label: 'Ngày mở khóa',
+        sheetTitle: 'Ngày mở khóa thiệp',
+        placeholder: 'Chọn ngày mở thiệp',
+        value: existing?.customDate?.slice(0, 10) || todayIso,
+        min: todayIso,
+        maxYear: new Date().getFullYear() + 20,
+      });
+
+      const cycleWrap = document.createElement('div');
+      const cycleLabel = document.createElement('span');
+      cycleLabel.className = 'c-field__label';
+      cycleLabel.style.cssText = 'display:block;font-size:11px;margin-bottom:6px;';
+      cycleLabel.textContent = 'Chu kỳ';
+      const cycleSeg = createSegmentedControl<'once' | 'annual'>({
+        ariaLabel: 'Chu kỳ mở thiệp',
+        fullWidth: true,
+        value: customSchedule,
+        items: [
+          { value: 'once', label: 'Một lần duy nhất' },
+          { value: 'annual', label: 'Lặp lại hàng năm' },
+        ],
+        onChange: (next) => {
+          triggerHaptic('select');
+          customSchedule = next;
+        },
+      });
+      cycleWrap.append(cycleLabel, cycleSeg.element);
+
+      customFields.append(labelWrap, customDateField.element, cycleWrap);
       form.appendChild(customFields);
     }
 
@@ -588,7 +606,8 @@ export function renderCardsStudioPage(): HTMLElement {
       pill: true,
       leadingIcon: 'check',
       onClick: async () => {
-        if (isCustomOccasion && !customDateInput?.value) {
+        const pickedDate = customDateField?.getValue() || '';
+        if (isCustomOccasion && !pickedDate) {
           showToast('Vui lòng chọn ngày mở thiệp!', 'error');
           return;
         }
@@ -597,10 +616,8 @@ export function renderCardsStudioPage(): HTMLElement {
           await saveAuthoredOccasionCard(occasionKey, {
             kind: isCustomOccasion ? 'custom' : 'builtin',
             enabled: cardEnabled,
-            scheduleType: isCustomOccasion
-              ? ((scheduleSelect?.value as 'once' | 'annual') || 'once')
-              : 'builtin',
-            customDate: isCustomOccasion ? (customDateInput?.value || null) : null,
+            scheduleType: isCustomOccasion ? customSchedule : 'builtin',
+            customDate: isCustomOccasion ? (pickedDate || null) : null,
             occasionLabel: isCustomOccasion
               ? (customLabelInput?.value.trim() || `Bất ngờ tặng ${partnerName}`)
               : (builtin?.label ?? null),

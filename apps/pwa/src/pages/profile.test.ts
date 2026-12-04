@@ -238,7 +238,7 @@ describe('Profile page & Dev push helper', () => {
     expect(text).toContain('Thêm app ra màn hình chính');
     expect(text).toContain('Cách cài về iPhone hoặc Android');
     expect(text).toContain('Đăng xuất khỏi thiết bị này');
-    expect(text).toContain('Chỉ thoát trên máy này, dữ liệu vẫn được giữ');
+    expect(text).not.toContain('Chỉ thoát trên máy này, dữ liệu vẫn được giữ');
 
     for (const jargon of ['WCAG', 'PWA', 'Identity', 'cục bộ', 'máy chủ']) {
       expect(text).not.toContain(jargon);

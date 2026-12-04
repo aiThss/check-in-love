@@ -644,7 +644,6 @@ export function renderProfilePage(): HTMLElement {
 
     const logoutRow = createListRow({
       title: 'Đăng xuất khỏi thiết bị này',
-      subtitle: 'Chỉ thoát trên máy này, dữ liệu vẫn được giữ',
       leadingIcon: 'logout',
       onClick: () => {
         showModal({

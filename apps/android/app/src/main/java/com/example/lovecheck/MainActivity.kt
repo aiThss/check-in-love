@@ -663,7 +663,7 @@ class MainActivity : ComponentActivity() {
                                 }
 
                                 try {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, request.url))
+                                    val action = if (request.url.scheme == "mailto") Intent.ACTION_SENDTO else Intent.ACTION_VIEW; context.startActivity(Intent(action, request.url))
                                 } catch (_: Exception) {
                                     // Ignore malformed or unsupported external links.
                                 }
