@@ -439,8 +439,7 @@ class StickerWebView(context: Context) : WebView(context) {
                     'max-height:calc(100vh - 48px)!important;overflow-y:auto!important;' +
                   '}' +
                   '.c-sheet{' +
-                    'height:auto!important;min-height:0!important;' +
-                    'max-height:88vh!important;' +
+                    'display:block!important;height:auto!important;min-height:0!important;' +
                   '}';
                 (document.head || document.documentElement).appendChild(style);
               }

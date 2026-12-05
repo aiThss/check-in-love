@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-05 13:26 bởi Gemini (Antigravity)
+Updated: 2026-12-06 00:31 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -80,6 +80,8 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Cập nhật `apps/api/wrangler.toml` (đã được user duyệt) + `apps/api/src/config/env.ts`: gắn `[ai] binding = "AI"`, bật `[observability] enabled = true`, và nâng cấp chuỗi model mặc định sang `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `@cf/google/gemma-4-26b-a4b-it` (thay thế `gemini-2.5-flash` đã ngừng từ `01/12/2026`).
   - Nâng cấp `apps/api/src/services/gemini-boi.ts` + `apps/api/src/utils/rate-limit.ts`: gửi API key qua header `x-goog-api-key`, cấu hình `thinkingConfig` chuẩn theo dòng (`low` cho `gemini-3.8-flash`, `minimal` cho `flash-lite`, `thinkingBudget: 0` cho `2.5`) với `maxOutputTokens: 1024`, lọc `part.thought`, cắt tin `model` ở đầu `contents`, nhảy thẳng sang Workers AI khi gặp `400` chặn vùng/`401` auth, chỉ trừ quota và chỉ gửi push cho đối phương khi trả lời thành công, và lưu `provider` trong `system_event_json`.
   - Thêm route chẩn đoán Admin `POST /api/admin/boi/health` (`apps/api/src/routes/admin/index.ts`), đồng bộ nội dung Cloudflare Workers AI vào `/privacy` (`apps/pwa/src/pages/privacy.ts`), mở rộng test `gemini-boi.test.ts` + `privacy.test.ts`, triển khai API + PWA và đo live 3/3 tầng trả **200 OK** trên `api.couple.io.vn`.
+- [x] **Sửa lỗi sập chiều cao Bottom Sheet bấm giữ tin nhắn (`.c-sheet`) trên Android APK WebView**:
+  - Chuyển `.c-sheet` sang `display: block; overflow: hidden;` kèm padding đáy hỗ trợ `var(--android-nav-bar, var(--safe-bottom))` (`overlays.css`), áp đặt giới hạn `max-height` theo pixel trực tiếp (inline priority) trên `.c-sheet` và `.c-sheet__body` trong `overlays.ts` & `date-wheel.ts` (vô hiệu hoá ngay rule `max-height: 88vh !important` cũ từ `StickerWebView.kt` trên APK hiện tại mà không cần cài lại APK), dùng `focus({ preventScroll: true })`, chặn bắn trùng `longPressTimer` + `contextmenu` (`bubble.ts`, `action-sheet.ts`), và gỡ `max-height: 88vh !important` trong `StickerWebView.kt` cho bản APK tương lai.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), Chính sách bảo mật chuẩn Luật VN `91/2025/QH15` và nâng cấp `@boi` 3 tầng đã hoàn thành 100%.**

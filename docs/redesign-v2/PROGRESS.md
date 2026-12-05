@@ -420,3 +420,11 @@ Mẫu mỗi mục:
 - Kiểm: lint ✅ · test ✅ (48 file / 237 test) · build API & PWA ✅ · live `/api/admin/boi/health` 3/3 tầng `200 OK` ✅.
 - Dở: không có.
 - Bước tiếp: Hậu kiểm thực tế `@boi` trong chat và tắt `r2.dev` public URL nếu chưa tắt.
+
+## 2026-12-06 00:31 — Sửa lỗi sập chiều cao Bottom Sheet bấm giữ tin nhắn trên Android APK (Gemini)
+- Làm:
+  - Khắc phục triệt để lỗi `.c-sheet__body` sập về `0px` (chỉ còn dải handle `~57px` ở sát đáy màn hình) trên Android APK WebView do `StickerWebView.kt` ép `max-height: 88vh !important` lên flex-column sheet: chuyển `.c-sheet` sang `display: block`, cấp `max-height` bằng pixel tường minh (inline priority) trong `overlays.ts` và `date-wheel.ts`, dùng `focus({ preventScroll: true })`, và bổ sung `--android-nav-bar` vào padding đáy của `.c-sheet` (`overlays.css`).
+  - Chặn mở chồng 2 bảng bấm giữ tin nhắn trên Android (`pointerdown` 480ms + `contextmenu` 500ms) trong `bubble.ts` & `action-sheet.ts`, gỡ `max-height: 88vh !important` trong `StickerWebView.kt`, và mở rộng test trong `messages.test.ts`.
+- Kiểm: lint ✅ · test ✅ (48 file / 237 test) · build PWA ✅ · deploy Cloudflare Pages (`couple.io.vn`) ✅.
+- Dở: không có.
+- Bước tiếp: Hậu kiểm thực tế thao tác bấm giữ tin nhắn trên APK hiện tại (không cần cài lại APK).

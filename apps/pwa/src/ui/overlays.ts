@@ -33,6 +33,37 @@ export interface SheetController {
   element: HTMLElement;
 }
 
+function resolveSheetViewportHeight(): number {
+  const vv = window.visualViewport?.height ?? 0;
+  const ih = window.innerHeight || 0;
+  const ch = document.documentElement.clientHeight || 0;
+  return Math.max(360, Math.round(Math.max(vv, ih, ch)));
+}
+
+function applyAndroidSafeSheetBounds(
+  sheet: HTMLElement,
+  body: HTMLElement,
+  hasHeader: boolean,
+): void {
+  const viewportHeight = resolveSheetViewportHeight();
+  const sheetMaxPx = Math.max(260, Math.round(viewportHeight * 0.88));
+  const chromeHeight = hasHeader ? 124 : 76;
+  const bodyMaxPx = Math.max(180, sheetMaxPx - chromeHeight);
+
+  // Explicit inline pixel bounds take highest cascade priority and prevent legacy
+  // Android WebView viewport-height (88vh) rules from collapsing flex-column sheets to 0px.
+  sheet.style.setProperty('display', 'block', 'important');
+  sheet.style.setProperty('height', 'auto', 'important');
+  sheet.style.setProperty('min-height', '0px', 'important');
+  sheet.style.setProperty('max-height', `${sheetMaxPx}px`, 'important');
+
+  body.style.setProperty('display', 'block', 'important');
+  body.style.setProperty('height', 'auto', 'important');
+  body.style.setProperty('min-height', '0px', 'important');
+  body.style.setProperty('max-height', `${bodyMaxPx}px`, 'important');
+  body.style.setProperty('overflow-y', 'auto', 'important');
+}
+
 export function openSheet(options: SheetOptions): SheetController {
   const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
@@ -75,6 +106,10 @@ export function openSheet(options: SheetOptions): SheetController {
   body.append(options.content);
   sheet.appendChild(body);
 
+  const hasHeader = Boolean(options.title);
+  const syncSheetBounds = (): void => applyAndroidSafeSheetBounds(sheet, body, hasHeader);
+  syncSheetBounds();
+
   let closed = false;
   let historyId: string | null = null;
 
@@ -91,12 +126,14 @@ export function openSheet(options: SheetOptions): SheetController {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('resize', syncSheetBounds);
+    window.removeEventListener('orientationchange', syncSheetBounds);
     scrim.classList.remove('is-open');
     sheet.classList.remove('is-open');
     window.setTimeout(() => {
       scrim.remove();
       sheet.remove();
-      previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.({ preventScroll: true });
     }, 240);
   };
 
@@ -157,10 +194,15 @@ export function openSheet(options: SheetOptions): SheetController {
   handleZone.addEventListener('pointercancel', endDrag);
 
   document.body.append(scrim, sheet);
+  window.addEventListener('resize', syncSheetBounds, { passive: true });
+  window.addEventListener('orientationchange', syncSheetBounds, { passive: true });
+  void sheet.offsetHeight;
   requestAnimationFrame(() => {
+    if (closed) return;
+    syncSheetBounds();
     scrim.classList.add('is-open');
     sheet.classList.add('is-open');
-    sheet.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+    sheet.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus({ preventScroll: true });
   });
 
   return { close, element: sheet };

@@ -159,8 +159,15 @@ function createActionRow(
   return row;
 }
 
+let activeActionSheetClose: (() => void) | null = null;
+
 export function openMessageActionSheet(options: MessageActionSheetOptions): { close: () => void } {
   const { item, isSticker, onReact, onReply, onEdit, onDelete } = options;
+  if (activeActionSheetClose) {
+    const prevClose = activeActionSheetClose;
+    activeActionSheetClose = null;
+    prevClose();
+  }
   triggerHaptic('select');
 
   const content = document.createElement('div');
@@ -320,9 +327,20 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
 
   const sheet = openSheet({
     content,
+    onClose: () => {
+      if (activeActionSheetClose === closeSheet) {
+        activeActionSheetClose = null;
+      }
+    },
   });
   sheet.element.classList.add('c-msg-action-sheet');
-  closeSheet = () => sheet.close();
+  closeSheet = () => {
+    if (activeActionSheetClose === closeSheet) {
+      activeActionSheetClose = null;
+    }
+    sheet.close();
+  };
+  activeActionSheetClose = closeSheet;
 
   return { close: closeSheet };
 }

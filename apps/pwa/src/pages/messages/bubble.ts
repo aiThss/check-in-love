@@ -533,6 +533,7 @@ export function createMessageView(
   };
 
   let longPressTimer: number | null = null;
+  let lastLongPressAt = 0;
   let pressOriginX = 0;
   let pressOriginY = 0;
   bubble.addEventListener('pointerdown', (event) => {
@@ -540,6 +541,7 @@ export function createMessageView(
     pressOriginY = event.clientY;
     longPressTimer = window.setTimeout(() => {
       longPressTimer = null;
+      lastLongPressAt = Date.now();
       openActionSheet(true);
     }, 480);
   }, { passive: true });
@@ -556,6 +558,7 @@ export function createMessageView(
   }, { passive: true });
   bubble.addEventListener('contextmenu', (event) => {
     event.preventDefault();
+    if (Date.now() - lastLongPressAt < 800) return;
     openActionSheet();
   });
   bubble.addEventListener('dblclick', (event) => {

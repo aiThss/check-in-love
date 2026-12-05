@@ -571,9 +571,17 @@ describe('Messages scroll and reply behavior', () => {
 
     bubble.dispatchEvent(pointer('pointerdown', 80, 100));
     await vi.advanceTimersByTimeAsync(520);
+    // Android WebView fires contextmenu right after 480ms long-press; must not double-stack sheets
+    bubble.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
 
-    const sheet = document.querySelector('.c-msg-action-sheet')!;
-    expect(sheet).not.toBeNull();
+    const sheets = document.querySelectorAll('.c-msg-action-sheet');
+    expect(sheets).toHaveLength(1);
+    const sheet = sheets[0] as HTMLElement;
+    const sheetBody = sheet.querySelector<HTMLElement>('.c-sheet__body')!;
+    expect(sheet.style.display).toBe('block');
+    expect(sheet.style.maxHeight).toMatch(/^\d+px$/);
+    expect(sheetBody.style.display).toBe('block');
+    expect(sheetBody.style.maxHeight).toMatch(/^\d+px$/);
     expect(sheet.querySelectorAll('.c-msg-sheet-react-btn')).toHaveLength(6);
     expect(sheet.querySelector('[data-msg-action="reply"]')?.textContent).toContain('Trả lời tin nhắn');
     expect(sheet.querySelector('[data-msg-action="copy"]')?.textContent).toContain('Sao chép tin nhắn');
@@ -582,7 +590,7 @@ describe('Messages scroll and reply behavior', () => {
 
     bubble.dispatchEvent(pointer('pointerup', 80, 100));
     bubble.click();
-    expect(document.querySelector('.c-msg-action-sheet')).not.toBeNull();
+    expect(document.querySelectorAll('.c-msg-action-sheet')).toHaveLength(1);
   });
 
   it('shows an edited tag and reveals the previous text history on demand', async () => {

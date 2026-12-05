@@ -643,7 +643,7 @@ export function openDateSheet(options: DateSheetOptions): DateSheetController {
     window.setTimeout(() => {
       scrim.remove();
       sheet.remove();
-      previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.({ preventScroll: true });
     }, 220);
   };
 
@@ -703,13 +703,33 @@ export function openDateSheet(options: DateSheetOptions): DateSheetController {
   handleZone.addEventListener('pointerup', endDrag);
   handleZone.addEventListener('pointercancel', endDrag);
 
+  const syncDateSheetBounds = (): void => {
+    const vh = Math.max(
+      360,
+      Math.round(Math.max(window.visualViewport?.height || 0, window.innerHeight || 0, document.documentElement.clientHeight || 0)),
+    );
+    const sheetMaxPx = Math.max(260, Math.round(vh * 0.88));
+    const bodyMaxPx = Math.max(180, sheetMaxPx - 124);
+    sheet.style.setProperty('display', 'block', 'important');
+    sheet.style.setProperty('height', 'auto', 'important');
+    sheet.style.setProperty('min-height', '0px', 'important');
+    sheet.style.setProperty('max-height', `${sheetMaxPx}px`, 'important');
+    body.style.setProperty('height', 'auto', 'important');
+    body.style.setProperty('min-height', '0px', 'important');
+    body.style.setProperty('max-height', `${bodyMaxPx}px`, 'important');
+  };
+  syncDateSheetBounds();
+
   document.body.append(scrim, sheet);
+  void sheet.offsetHeight;
   wheel.refreshScroll();
   requestAnimationFrame(() => {
+    if (closed) return;
+    syncDateSheetBounds();
     scrim.classList.add('is-open');
     sheet.classList.add('is-open');
     wheel.refreshScroll();
-    confirmBtn.element.focus();
+    confirmBtn.element.focus({ preventScroll: true });
   });
 
   return { close, element: sheet, wheel };
