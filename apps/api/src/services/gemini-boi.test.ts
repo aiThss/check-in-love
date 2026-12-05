@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
-import { resolveConfig, type WorkerEnv } from '../config/env';
+import { resolveConfig, type WorkerEnv, type WorkersAiBinding } from '../config/env';
 import { createTestD1Database, MemoryR2Bucket } from '../db/sqlite-test-d1';
 import type { ChatMessageRow, UserRow } from '../db/types';
 import { signJwt } from '../utils/crypto';
-import { BOI_BOT_USER_ID, handleBoiReply, shouldInvokeBoi } from './gemini-boi';
+import { BOI_BOT_USER_ID, ensureBoiBotUser, handleBoiReply, runBoiHealthCheck, shouldInvokeBoi } from './gemini-boi';
 
-describe('@boi Gemini AI Assistant', () => {
+describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => {
   const secret = 'test-jwt-secret-key-min-32-chars!!';
   let db: D1Database;
   let env: WorkerEnv;
@@ -14,6 +14,34 @@ describe('@boi Gemini AI Assistant', () => {
   let token2: string;
   let user1: UserRow;
   let user2: UserRow;
+
+  const makeTrigger = (id: string, text = '@boi tối nay hai đứa ăn gì ở Sài Gòn?'): ChatMessageRow => {
+    const now = new Date().toISOString();
+    return {
+      id,
+      couple_id: 'couple_ai',
+      sender_id: 'u_minh',
+      sender_name: 'Minh',
+      type: 'text',
+      text,
+      image_url: null,
+      storage_path: null,
+      attachments_json: '[]',
+      reply_to_message_id: null,
+      reply_to_json: null,
+      referenced_checkin_id: null,
+      referenced_checkin_json: null,
+      system_event_json: null,
+      reactions_json: '[]',
+      read_by_json: '["u_minh"]',
+      edited_at: null,
+      edit_history_json: '[]',
+      deleted_at: null,
+      client_mutation_id: null,
+      created_at: now,
+      updated_at: now,
+    };
+  };
 
   beforeEach(async () => {
     db = createTestD1Database();
@@ -25,8 +53,9 @@ describe('@boi Gemini AI Assistant', () => {
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
       GEMINI_API_KEY: 'test-gemini-key',
-      GEMINI_MODEL: 'gemini-2.5-flash',
-      GEMINI_FALLBACK_MODEL: 'gemini-2.5-flash-lite',
+      GEMINI_MODEL: 'gemini-3.8-flash',
+      GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
+      WORKERS_AI_MODEL: '@cf/google/gemma-4-26b-a4b-it',
       GEMINI_DAILY_LIMIT: '3',
     } as unknown as WorkerEnv;
 
@@ -66,55 +95,44 @@ describe('@boi Gemini AI Assistant', () => {
     expect(shouldInvokeBoi('   ', BOI_BOT_USER_ID)).toBe(false);
   });
 
-  it('sends recent conversation context + couple info to Gemini, falls back to flash-lite on 429, and saves reply deletable by both partners', async () => {
-    const now = new Date().toISOString();
-    const triggerMsg: ChatMessageRow = {
-      id: 'msg_ask_1',
-      couple_id: 'couple_ai',
-      sender_id: 'u_minh',
-      sender_name: 'Minh',
-      type: 'text',
-      text: '@boi tối nay hai đứa ăn gì ở Sài Gòn?',
-      image_url: null,
-      storage_path: null,
-      attachments_json: '[]',
-      reply_to_message_id: null,
-      reply_to_json: null,
-      referenced_checkin_id: null,
-      referenced_checkin_json: null,
-      system_event_json: null,
-      reactions_json: '[]',
-      read_by_json: '["u_minh"]',
-      edited_at: null,
-      edit_history_json: '[]',
-      deleted_at: null,
-      client_mutation_id: null,
-      created_at: now,
-      updated_at: now,
-    };
+  it('sends x-goog-api-key header + thinkingLevel minimal, strips leading model turns, filters thought parts, falls back to tier 2, and allows both partners to delete', async () => {
+    const triggerMsg = makeTrigger('msg_ask_1');
 
+    // Oldest message is from Boi (model) -> must be stripped so Gemini contents begins with user
+    await ensureBoiBotUser(db);
     await db
       .prepare(
         `INSERT INTO chat_messages (id, couple_id, sender_id, sender_name, type, text, read_by_json, created_at, updated_at)
          VALUES (?, ?, ?, ?, 'text', ?, '["u_minh"]', ?, ?)`,
       )
-      .bind('msg_prev_1', 'couple_ai', 'u_lan', 'Lan', 'Hôm nay trời mưa mát quá', '2026-12-01T10:00:00.000Z', '2026-12-01T10:00:00.000Z')
+      .bind('msg_00_bot', 'couple_ai', BOI_BOT_USER_ID, 'Boi', 'Tin cũ của Boi ở đầu cửa sổ', '2026-12-01T09:00:00.000Z', '2026-12-01T09:00:00.000Z')
       .run();
     await db
       .prepare(
         `INSERT INTO chat_messages (id, couple_id, sender_id, sender_name, type, text, read_by_json, created_at, updated_at)
          VALUES (?, ?, ?, ?, 'text', ?, '["u_minh"]', ?, ?)`,
       )
-      .bind(triggerMsg.id, 'couple_ai', 'u_minh', 'Minh', triggerMsg.text, now, now)
+      .bind('msg_01_prev', 'couple_ai', 'u_lan', 'Lan', 'Hôm nay trời mưa mát quá', '2026-12-01T10:00:00.000Z', '2026-12-01T10:00:00.000Z')
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO chat_messages (id, couple_id, sender_id, sender_name, type, text, read_by_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 'text', ?, '["u_minh"]', ?, ?)`,
+      )
+      .bind(triggerMsg.id, 'couple_ai', 'u_minh', 'Minh', triggerMsg.text, triggerMsg.created_at, triggerMsg.updated_at)
       .run();
 
     const calledUrls: string[] = [];
+    const calledHeaders: Array<Record<string, string>> = [];
+    const requestBodies: Array<Record<string, unknown>> = [];
     let lastRequestBody: Record<string, unknown> = {};
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       calledUrls.push(url);
+      calledHeaders.push((init?.headers ?? {}) as Record<string, string>);
       lastRequestBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
-      if (url.includes('gemini-2.5-flash:')) {
+      requestBodies.push(lastRequestBody);
+      if (url.includes('gemini-3.8-flash:')) {
         return new Response('Rate limited', { status: 429 });
       }
       return new Response(
@@ -122,7 +140,10 @@ describe('@boi Gemini AI Assistant', () => {
           candidates: [
             {
               content: {
-                parts: [{ text: 'Trời mưa mát thế này Minh với Lan đi ăn lẩu bò hoặc bánh tráng nướng là hết sảy nha!' }],
+                parts: [
+                  { text: 'Suy nghĩ nội bộ không được hiển thị', thought: true },
+                  { text: 'Trời mưa mát thế này Minh với Lan đi ăn lẩu bò hoặc bánh tráng nướng là hết sảy nha!' },
+                ],
               },
             },
           ],
@@ -144,12 +165,29 @@ describe('@boi Gemini AI Assistant', () => {
     expect(reply).not.toBeNull();
     expect(reply!.sender_id).toBe(BOI_BOT_USER_ID);
     expect(reply!.text).toContain('lẩu bò');
+    expect(reply!.text).not.toContain('Suy nghĩ nội bộ');
+
+    // Verify URL has no raw API key query param & uses x-goog-api-key header
     expect(calledUrls).toHaveLength(2);
-    expect(calledUrls[0]).toContain('gemini-2.5-flash:generateContent');
-    expect(calledUrls[1]).toContain('gemini-2.5-flash-lite:generateContent');
-    expect(JSON.stringify(lastRequestBody)).toContain('Minh');
-    expect(JSON.stringify(lastRequestBody)).toContain('Lan');
+    expect(calledUrls[0]).toContain('gemini-3.8-flash:generateContent');
+    expect(calledUrls[0]).not.toContain('key=');
+    expect(calledUrls[1]).toContain('gemini-3.5-flash-lite:generateContent');
+    expect(calledHeaders[0]['x-goog-api-key']).toBe('test-gemini-key');
+
+    // Verify thinkingConfig (tier 1 gemini-3.8-flash -> low, tier 2 gemini-3.5-flash-lite -> minimal) & leading model message stripped
+    const tier1GenCfg = requestBodies[0].generationConfig as { thinkingConfig?: { thinkingLevel?: string }; maxOutputTokens?: number };
+    expect(tier1GenCfg.thinkingConfig?.thinkingLevel).toBe('low');
+    const genCfg = lastRequestBody.generationConfig as { thinkingConfig?: { thinkingLevel?: string }; maxOutputTokens?: number };
+    expect(genCfg.thinkingConfig?.thinkingLevel).toBe('minimal');
+    expect(genCfg.maxOutputTokens).toBe(1024);
+    const contents = lastRequestBody.contents as Array<{ role: string; parts: Array<{ text: string }> }>;
+    expect(contents[0].role).toBe('user');
+    expect(JSON.stringify(contents)).not.toContain('Tin cũ của Boi ở đầu cửa sổ');
     expect(JSON.stringify(lastRequestBody)).toContain('trời mưa mát quá');
+
+    const sysEvent = JSON.parse(reply!.system_event_json ?? '{}') as { provider?: string; model?: string };
+    expect(sysEvent.provider).toBe('gemini');
+    expect(sysEvent.model).toBe('gemini-3.5-flash-lite');
 
     // Partner (Lan, not the trigger user) MUST also be allowed to delete @boi's message
     const app = createApp();
@@ -160,7 +198,7 @@ describe('@boi Gemini AI Assistant', () => {
     );
     expect(delRes.status).toBe(200);
 
-    // Ensure system_bot_boi is excluded from admin user list & summary count
+    // Ensure system_bot_boi is excluded from admin user list
     const adminLoginRes = await app.request(
       'http://localhost/api/admin/login',
       {
@@ -179,76 +217,157 @@ describe('@boi Gemini AI Assistant', () => {
     const adminJson = (await adminRes.json()) as { users: Array<{ id: string }> };
     expect(adminJson.users.map((u) => u.id)).not.toContain(BOI_BOT_USER_ID);
     expect(adminJson.users).toHaveLength(2);
+    expect(token1).toBeTruthy();
   });
 
-  it('replies gracefully when GEMINI_API_KEY is missing and enforces daily quota in system_kv', async () => {
-    const now = new Date().toISOString();
-    const makeTrigger = (id: string): ChatMessageRow => ({
-      id,
-      couple_id: 'couple_ai',
-      sender_id: 'u_minh',
-      sender_name: 'Minh',
-      type: 'text',
-      text: '@boi kể chuyện vui đi',
-      image_url: null,
-      storage_path: null,
-      attachments_json: '[]',
-      reply_to_message_id: null,
-      reply_to_json: null,
-      referenced_checkin_id: null,
-      referenced_checkin_json: null,
-      system_event_json: null,
-      reactions_json: '[]',
-      read_by_json: '["u_minh"]',
-      edited_at: null,
-      edit_history_json: '[]',
-      deleted_at: null,
-      client_mutation_id: null,
-      created_at: now,
-      updated_at: now,
-    });
+  it('falls back to Cloudflare Workers AI (tier 3) when Gemini tier 1 & 2 fail, and skips tier 2 on 400 geo-block', async () => {
+    const aiRunMock = vi.fn(async (_model: string, _inputs: Record<string, unknown>) => ({
+      response: '<think>reasoning</think>Hai đứa ra quán ốc nóng ở quận 4 ăn cho ấm bụng nha!',
+    }));
+    const envWithAi: WorkerEnv = {
+      ...env,
+      AI: { run: aiRunMock } as WorkersAiBinding,
+    };
 
-    // Missing API key -> graceful Vietnamese setup message
-    const envNoKey = { ...env, GEMINI_API_KEY: '' };
-    const noKeyReply = await handleBoiReply({
-      env: envNoKey,
-      config: resolveConfig(envNoKey),
+    // Case A: Tier 1 (429) -> Tier 2 (503) -> Tier 3 Workers AI
+    const fetchAllFail = vi.fn(async () => new Response('Upstream busy', { status: 503 })) as unknown as typeof fetch;
+    const replyA = await handleBoiReply({
+      env: envWithAi,
+      config: resolveConfig(envWithAi),
       coupleId: 'couple_ai',
-      triggerMessage: makeTrigger('msg_no_key'),
+      triggerMessage: makeTrigger('msg_w1', '@boi ăn gì giờ?'),
       triggerUser: user1,
       partner: user2,
+      fetcher: fetchAllFail,
     });
-    expect(noKeyReply?.text).toContain('GEMINI_API_KEY');
+    expect(fetchAllFail).toHaveBeenCalledTimes(2);
+    expect(aiRunMock).toHaveBeenCalledTimes(1);
+    expect(aiRunMock.mock.calls[0][0]).toBe('@cf/google/gemma-4-26b-a4b-it');
+    expect(replyA!.text).toBe('Hai đứa ra quán ốc nóng ở quận 4 ăn cho ấm bụng nha!');
+    expect(JSON.parse(replyA!.system_event_json ?? '{}')).toMatchObject({
+      provider: 'workers_ai',
+      model: '@cf/google/gemma-4-26b-a4b-it',
+    });
 
-    // Quota limit = 1
+    // Case B: Tier 1 returns 400 geo-block -> jump straight to Tier 3 without calling Tier 2
+    aiRunMock.mockClear();
+    const fetchGeoBlocked = vi.fn(async () =>
+      new Response(JSON.stringify({ error: { code: 400, status: 'FAILED_PRECONDITION', message: 'User location is not supported for the API use.' } }), { status: 400 }),
+    ) as unknown as typeof fetch;
+
+    const replyB = await handleBoiReply({
+      env: envWithAi,
+      config: resolveConfig(envWithAi),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_w2', '@boi kể chuyện vui'),
+      triggerUser: user1,
+      partner: user2,
+      fetcher: fetchGeoBlocked,
+    });
+    expect(fetchGeoBlocked).toHaveBeenCalledTimes(1);
+    expect(aiRunMock).toHaveBeenCalledTimes(1);
+    expect(replyB!.text).toContain('quán ốc nóng');
+  });
+
+  it('does not burn daily quota when all providers fail, and enforces quota once replies succeed', async () => {
     const envLimit1 = { ...env, GEMINI_DAILY_LIMIT: '1' };
-    const okFetch = vi.fn(async () => new Response(
-      JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chuyện vui số 1!' }] } }] }),
-      { status: 200, headers: { 'Content-Type': 'application/json' } },
-    )) as unknown as typeof fetch;
+    const failFetch = vi.fn(async () => new Response('Service down', { status: 503 })) as unknown as typeof fetch;
 
-    const first = await handleBoiReply({
+    // All tiers fail -> returns friendly fallback message AND does NOT consume the 1 daily quota
+    const failedReply = await handleBoiReply({
       env: envLimit1,
       config: resolveConfig(envLimit1),
       coupleId: 'couple_ai',
-      triggerMessage: makeTrigger('msg_q1'),
+      triggerMessage: makeTrigger('msg_fail_1', '@boi ơi'),
+      triggerUser: user1,
+      partner: user2,
+      fetcher: failFetch,
+    });
+    expect(failedReply?.text).toContain('hơi lag mạng');
+    expect(JSON.parse(failedReply!.system_event_json ?? '{}').provider).toBe('error');
+
+    // Now provider recovers -> quota should still allow 1 successful reply
+    const okFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chuyện vui số 1!' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const firstOk = await handleBoiReply({
+      env: envLimit1,
+      config: resolveConfig(envLimit1),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_ok_1', '@boi kể chuyện vui'),
       triggerUser: user1,
       partner: user2,
       fetcher: okFetch,
     });
-    expect(first?.text).toBe('Chuyện vui số 1!');
+    expect(firstOk?.text).toBe('Chuyện vui số 1!');
 
-    const second = await handleBoiReply({
+    // Next call hits daily quota limit = 1
+    const overQuota = await handleBoiReply({
       env: envLimit1,
       config: resolveConfig(envLimit1),
       coupleId: 'couple_ai',
-      triggerMessage: makeTrigger('msg_q2'),
+      triggerMessage: makeTrigger('msg_ok_2', '@boi kể tiếp'),
       triggerUser: user1,
       partner: user2,
       fetcher: okFetch,
     });
-    expect(second?.text).toContain('cạn pin');
+    expect(overQuota?.text).toContain('cạn pin');
     expect(okFetch).toHaveBeenCalledTimes(1);
-    expect(token1).toBeTruthy();
+
+    // Missing BOTH GEMINI_API_KEY and env.AI -> graceful setup message
+    const envNoAi = { ...env, GEMINI_API_KEY: '', AI: undefined };
+    const noAiReply = await handleBoiReply({
+      env: envNoAi,
+      config: resolveConfig(envNoAi),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_no_key', '@boi test'),
+      triggerUser: user1,
+      partner: user2,
+    });
+    expect(noAiReply?.text).toContain('GEMINI_API_KEY');
+  });
+
+  it('exposes admin-only POST /api/admin/boi/health diagnostics without leaking GEMINI_API_KEY', async () => {
+    const aiMock: WorkersAiBinding = {
+      run: vi.fn(async () => ({ choices: [{ message: { content: 'Boi sẵn sàng!' } }] })),
+    };
+    const report = await runBoiHealthCheck(
+      { ...env, AI: aiMock },
+      resolveConfig(env),
+      {
+        cfColo: 'SIN',
+        cfCountry: 'VN',
+        fetcher: vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes('gemini-3.8-flash')) {
+            return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chào hai bạn!' }] } }] }), { status: 200 });
+          }
+          return new Response('Quota exceeded', { status: 429 });
+        }) as unknown as typeof fetch,
+      },
+    );
+
+    expect(report.ok).toBe(true);
+    expect(report.cfColo).toBe('SIN');
+    expect(report.geminiApiKeyConfigured).toBe(true);
+    expect(report.workersAiBindingConfigured).toBe(true);
+    expect(report.tiers).toHaveLength(3);
+    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-3.8-flash', ok: true, status: 200 });
+    expect(report.tiers[1]).toMatchObject({ tier: 2, provider: 'gemini', model: 'gemini-3.5-flash-lite', ok: false, status: 429 });
+    expect(report.tiers[2]).toMatchObject({ tier: 3, provider: 'workers_ai', model: '@cf/google/gemma-4-26b-a4b-it', ok: true, status: 200 });
+    expect(JSON.stringify(report)).not.toContain('test-gemini-key');
+
+    // Route rejects non-admin user
+    const app = createApp();
+    const forbiddenRes = await app.request(
+      'http://localhost/api/admin/boi/health',
+      { method: 'POST', headers: { Authorization: `Bearer ${token1}` } },
+      env,
+    );
+    expect([401, 403]).toContain(forbiddenRes.status);
   });
 });

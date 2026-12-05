@@ -22,6 +22,12 @@ class_name = "RealtimeHub"
 tag = "v1"
 new_sqlite_classes = ["RealtimeHub"]
 
+[ai]
+binding = "AI"
+
+[observability]
+enabled = true
+
 [triggers]
 crons = ["* * * * *"]
 
@@ -42,3 +48,6 @@ ADMIN_ENABLE_TEST_RESET = "true"
 R2_ACCOUNT_ID = "8ccdd0f39d9060b1de9fdb6132acbcb7"
 R2_BUCKET_NAME = "check-in-love-storage"
 R2_PUBLIC_URL = "https://pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev/"
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+WORKERS_AI_MODEL = "@cf/google/gemma-4-26b-a4b-it"

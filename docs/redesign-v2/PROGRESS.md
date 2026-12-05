@@ -410,3 +410,13 @@ Mẫu mỗi mục:
   - Gỡ bỏ footer `.p-profile-attribution` ở cuối trang Hồ sơ (`apps/pwa/src/pages/profile.ts`) và cập nhật mô tả dòng Chính sách bảo mật.
   - Thêm checkbox đồng ý chủ động (mặc định bỏ trống) + modal đọc nhanh Chính sách bảo mật tại chỗ ở bước cuối `apps/pwa/src/pages/onboarding.ts`; thêm unit test `apps/pwa/src/pages/privacy.test.ts`.
 - Kiểm: lint ✅ · test ✅ (**48 file / 235 test pass**) · build PWA ✅ · deploy Cloudflare Pages (`couple.io.vn`) ✅.
+
+## 2026-12-05 13:26 — Nâng cấp trợ lý AI `@boi` kiến trúc lai 3 tầng + Observability (Gemini)
+- Làm:
+  - Gắn `[ai] binding = "AI"`, bật `[observability] enabled = true`, và cấu hình 3 tầng model (`gemini-3.8-flash` → `gemini-3.5-flash-lite` → `@cf/google/gemma-4-26b-a4b-it`) trong `apps/api/wrangler.toml` & `apps/api/src/config/env.ts`.
+  - Nâng cấp `apps/api/src/services/gemini-boi.ts` & `apps/api/src/utils/rate-limit.ts`: header `x-goog-api-key`, `thinkingConfig` chuẩn theo dòng (`low` cho `gemini-3.8-flash`, `minimal` cho `flash-lite`), lọc `part.thought`, cắt tin `model` ở đầu `contents`, fallback trực tiếp sang Cloudflare Workers AI khi gặp lỗi auth/chặn vùng (`400`/`401`), không trừ quota và không gửi push đối phương khi cả 3 tầng lỗi, thêm `runBoiHealthCheck()`.
+  - Thêm route Admin `POST /api/admin/boi/health` trong `apps/api/src/routes/admin/index.ts` và đồng bộ mục `@boi`/Cloudflare trên `/privacy` (`apps/pwa/src/pages/privacy.ts`).
+  - Triển khai API Worker + PWA Pages và kiểm chứng live 3/3 tầng trả `200 OK` trên `api.couple.io.vn`.
+- Kiểm: lint ✅ · test ✅ (48 file / 237 test) · build API & PWA ✅ · live `/api/admin/boi/health` 3/3 tầng `200 OK` ✅.
+- Dở: không có.
+- Bước tiếp: Hậu kiểm thực tế `@boi` trong chat và tắt `r2.dev` public URL nếu chưa tắt.

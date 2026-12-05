@@ -12,6 +12,7 @@ import {
   type UserRow,
 } from '../../db/types';
 import { authenticateAdmin } from '../../middleware/auth';
+import { runBoiHealthCheck } from '../../services/gemini-boi';
 import { deleteStoredFile } from '../../services/storage';
 import type { HonoAppEnv } from '../../types/hono';
 import { signJwt } from '../../utils/crypto';
@@ -74,6 +75,15 @@ adminRoutes.get('/summary', authenticateAdmin, async (c) => {
     totalCheckIns: Number(checkinsRow?.cnt ?? 0),
     totalRandomEvents: Number(randomRow?.cnt ?? 0),
   });
+});
+
+adminRoutes.post('/boi/health', authenticateAdmin, async (c) => {
+  const cf = (c.req.raw as Request & { cf?: { colo?: string; country?: string } }).cf;
+  const report = await runBoiHealthCheck(c.env, c.get('config'), {
+    cfColo: cf?.colo ?? null,
+    cfCountry: cf?.country ?? null,
+  });
+  return c.json(report);
 });
 
 adminRoutes.get('/maintenance/reset', authenticateAdmin, (c) => {

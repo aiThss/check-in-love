@@ -92,11 +92,12 @@ describe('Privacy Policy (VN PDPL 91/2025/QH15), MIT Attribution & Onboarding Co
     expect(text).not.toContain('Durable Objects');
     expect(text).not.toContain('HSTS');
 
-    // Updated @boi Gemini API statement & simplified Cloudflare line
+    // Updated @boi Gemini API + Workers AI fallback statement & simplified Cloudflare line
     expect(text).toContain('số ngày yêu nhau');
     expect(text).toContain('Google Gemini API');
+    expect(text).toContain('Cloudflare Workers AI');
     expect(text).toContain('Check IN Love không tự sử dụng tin nhắn của bạn để huấn luyện AI');
-    expect(text).toContain('Cloudflare: Hạ tầng lưu trữ dữ liệu, hình ảnh và vận hành kết nối thời gian thực.');
+    expect(text).toContain('Cloudflare: Hạ tầng lưu trữ dữ liệu, hình ảnh, vận hành kết nối thời gian thực và xử lý dự phòng cho trợ lý @boi.');
 
     // Vietnam PDPL 91/2025/QH15 & Decree 356/2025/ND-CP mandatory notices
     expect(text).toContain('91/2025/QH15');

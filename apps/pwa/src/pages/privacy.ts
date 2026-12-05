@@ -34,7 +34,7 @@ export function createPrivacyPolicySections(): HTMLElement {
       <h2>3. Trợ lý AI <code>@boi</code></h2>
       <ul>
         <li>Trợ lý AI <strong>@boi</strong> chỉ kích hoạt khi bạn hoặc người ấy chủ động gắn thẻ <code>@boi</code> trong tin nhắn hoặc trả lời trực tiếp tin nhắn của Boi. Bạn hoàn toàn có quyền không sử dụng tính năng này.</li>
-        <li>Khi được gọi, hệ thống chỉ gửi tối đa 10 tin nhắn chữ gần nhất cùng tên hiển thị và số ngày yêu nhau (nếu có) sang <strong>Google Gemini API</strong> để tạo câu trả lời — không gửi ảnh riêng tư hay mật khẩu. Check IN Love không tự sử dụng tin nhắn của bạn để huấn luyện AI; việc xử lý câu trả lời tuân theo chính sách của Google Gemini API.</li>
+        <li>Khi được gọi, hệ thống chỉ gửi tối đa 10 tin nhắn chữ gần nhất cùng tên hiển thị và số ngày yêu nhau (nếu có) sang <strong>Google Gemini API</strong> (hoặc <strong>Cloudflare Workers AI</strong> dự phòng khi kết nối chính bận hoặc gián đoạn) để tạo câu trả lời — không gửi ảnh riêng tư hay mật khẩu. Check IN Love không tự sử dụng tin nhắn của bạn để huấn luyện AI; việc xử lý câu trả lời tuân theo chính sách của đối tác cung cấp dịch vụ AI tương ứng.</li>
         <li>Cả hai thành viên trong cặp đôi đều có thể thu hồi bất kỳ tin nhắn nào của Boi ngay trong cuộc trò chuyện.</li>
       </ul>
     </article>
@@ -43,7 +43,7 @@ export function createPrivacyPolicySections(): HTMLElement {
       <h2>4. Đối tác hạ tầng &amp; Chuyển dữ liệu ra nước ngoài</h2>
       <p>Để ứng dụng vận hành ổn định, nhanh chóng trên nhiều thiết bị, một phần dữ liệu có thể được lưu trữ và xử lý trên hạ tầng máy chủ toàn cầu đặt ngoài lãnh thổ Việt Nam thông qua các đối tác tin cậy:</p>
       <ul>
-        <li><strong>Cloudflare:</strong> Hạ tầng lưu trữ dữ liệu, hình ảnh và vận hành kết nối thời gian thực.</li>
+        <li><strong>Cloudflare:</strong> Hạ tầng lưu trữ dữ liệu, hình ảnh, vận hành kết nối thời gian thực và xử lý dự phòng cho trợ lý <code>@boi</code>.</li>
         <li><strong>Google Identity &amp; Gemini API:</strong> Đăng nhập một chạm bằng tài khoản Google và xử lý câu trả lời khi bạn gọi <code>@boi</code>.</li>
         <li><strong>Firebase Cloud Messaging (FCM):</strong> Gửi thông báo đẩy tới ứng dụng Android.</li>
         <li><strong>OpenFreeMap:</strong> Hiển thị lớp bản đồ nền trên trang Hành trình yêu (không gửi thông tin cá nhân của bạn).</li>

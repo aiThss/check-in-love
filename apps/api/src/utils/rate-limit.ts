@@ -44,6 +44,23 @@ export function getVietnamDateKey(date = new Date()): string {
 }
 
 /**
+ * Read-only daily quota check stored in `system_kv` (does not increment counter).
+ */
+export async function checkDailyKvQuota(
+  db: D1Database,
+  quotaKey: string,
+  limit: number,
+): Promise<{ allowed: boolean; used: number; limit: number }> {
+  const existing = await queryOne<{ value: string }>(
+    db,
+    'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
+    [quotaKey],
+  );
+  const current = Number.parseInt(existing?.value ?? '0', 10) || 0;
+  return { allowed: current < limit, used: current, limit };
+}
+
+/**
  * Persistent daily quota counter stored in `system_kv` (e.g. for @boi Gemini daily limits).
  */
 export async function consumeDailyKvQuota(

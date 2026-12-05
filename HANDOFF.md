@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-05 12:35 bởi Gemini (Antigravity)
+Updated: 2026-12-05 13:26 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -76,20 +76,25 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Cập nhật `apps/pwa/src/pages/privacy.ts` & `styles/20-pages/privacy.css`: xoá hẳn mục `1.2 Nội dung cặp đôi`, rút gọn mục 2 & 4.1 sang ngôn ngữ đời thường (bỏ tên kỹ thuật nội bộ `HMAC/JWT/couple_id/Durable Objects/HSTS`), sửa mục `@boi` chuẩn Free Tier (`Google Gemini API` + gửi kèm số ngày yêu nhau + quyền không dùng AI), bổ sung đầy đủ yêu cầu Luật `91/2025/QH15` & NĐ `356/2025/NĐ-CP` (mục đích xử lý bắt buộc/tự nguyện, thời gian lưu trữ, chuyển dữ liệu ra nước ngoài, quyền/nghĩa vụ & mốc xử lý `02 ngày làm việc` / `10–15 ngày` / `15 ngày` / `20–30 ngày`, thông báo sự cố `72 giờ`, giới hạn `16 tuổi trở lên`), và chuyển ghi nhận bản quyền MIT `vnlogos` (Nguyễn Văn Rin) + nhãn hiệu quán ăn vào Mục 6 của `/privacy`.
   - Xoá dòng footer `.p-profile-attribution` ngoài trang Hồ sơ (`apps/pwa/src/pages/profile.ts`).
   - Thêm checkbox đồng ý chủ động (mặc định không tích sẵn) + modal xem nhanh Chính sách bảo mật tại chỗ ở bước cuối `apps/pwa/src/pages/onboarding.ts`, cùng bộ test `apps/pwa/src/pages/privacy.test.ts`.
+- [x] **Nâng cấp trợ lý AI `@boi` sang kiến trúc lai 3 tầng (Gemini 3.8 Flash → Gemini 3.5 Flash-Lite → Cloudflare Workers AI) + Observability + chẩn đoán Admin live**:
+  - Cập nhật `apps/api/wrangler.toml` (đã được user duyệt) + `apps/api/src/config/env.ts`: gắn `[ai] binding = "AI"`, bật `[observability] enabled = true`, và nâng cấp chuỗi model mặc định sang `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `@cf/google/gemma-4-26b-a4b-it` (thay thế `gemini-2.5-flash` đã ngừng từ `01/12/2026`).
+  - Nâng cấp `apps/api/src/services/gemini-boi.ts` + `apps/api/src/utils/rate-limit.ts`: gửi API key qua header `x-goog-api-key`, cấu hình `thinkingConfig` chuẩn theo dòng (`low` cho `gemini-3.8-flash`, `minimal` cho `flash-lite`, `thinkingBudget: 0` cho `2.5`) với `maxOutputTokens: 1024`, lọc `part.thought`, cắt tin `model` ở đầu `contents`, nhảy thẳng sang Workers AI khi gặp `400` chặn vùng/`401` auth, chỉ trừ quota và chỉ gửi push cho đối phương khi trả lời thành công, và lưu `provider` trong `system_event_json`.
+  - Thêm route chẩn đoán Admin `POST /api/admin/boi/health` (`apps/api/src/routes/admin/index.ts`), đồng bộ nội dung Cloudflare Workers AI vào `/privacy` (`apps/pwa/src/pages/privacy.ts`), mở rộng test `gemini-boi.test.ts` + `privacy.test.ts`, triển khai API + PWA và đo live 3/3 tầng trả **200 OK** trên `api.couple.io.vn`.
 
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), và bản nâng cấp Chính sách bảo mật chuẩn Luật VN `91/2025/QH15` + Onboarding Consent đã hoàn thành 100%.**
+- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), Chính sách bảo mật chuẩn Luật VN `91/2025/QH15` và nâng cấp `@boi` 3 tầng đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **48 file / 235 test pass**.
-  - `npm run build --workspace=apps/pwa` + deploy Cloudflare Pages (`couple.io.vn`): xanh 100%.
+  - `npm test`: **48 file / 237 test pass**.
+  - `npm run build --workspace=apps/api` + `npm run build --workspace=apps/pwa`: xanh 100%.
+  - Live `POST https://api.couple.io.vn/api/admin/boi/health`: **3/3 tầng 200 OK** (`gemini-3.8-flash` `4.46s`, `gemini-3.5-flash-lite` `6.58s`, `@cf/google/gemma-4-26b-a4b-it` `6.70s`, `cfColo: SIN`, `GEMINI_API_KEY` hợp lệ).
   - Android Release APK hiện hành: `v0.0.53` (`versionCode = 65`), đã ký release tại `app-release.apk` (`11.82 MB`).
-- **Đã hoàn tất bước 1 (`GEMINI_API_KEY` do user gắn). Lưu ý còn lại nếu chưa tắt**:
+- **Lưu ý còn lại nếu chưa tắt**:
   - Tắt Public Development URL (`r2.dev`) của bucket `check-in-love-storage` trong Cloudflare Dashboard → R2 → Settings (để vô hiệu hoá hoàn toàn link `pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev`).
 
 ## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
-1. Cài secret `GEMINI_API_KEY` trên Cloudflare Workers và tắt `r2.dev` public URL trong R2 Dashboard.
-2. Hậu kiểm thực tế trên `couple.io.vn` và Android APK `v0.0.53`: Dark Mode Obsidian Graphite, Bản đồ sáng, Long-press Glass Bottom Sheet, Tìm kiếm tin nhắn & Online Presence, `@boi` AI, tải ảnh riêng tư không nhảy tab và trang `/privacy`.
+1. Tắt `r2.dev` public URL trong Cloudflare R2 Dashboard nếu chưa tắt.
+2. Hậu kiểm thực tế gọi `@boi` trên `couple.io.vn` và Android APK `v0.0.53`.
 3. Khi nâng cấp gói `vnlogos` trong tương lai: chạy `npm run vnlogos:check` trước khi chạy `npm run vnlogos:sync`.
 
 ## 4. Ràng buộc bất khả xâm phạm (chi tiết: PROMPT.md mục 1)
