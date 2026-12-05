@@ -428,3 +428,11 @@ Mẫu mỗi mục:
 - Kiểm: lint ✅ · test ✅ (48 file / 237 test) · build PWA ✅ · deploy Cloudflare Pages (`couple.io.vn`) ✅.
 - Dở: không có.
 - Bước tiếp: Hậu kiểm thực tế thao tác bấm giữ tin nhắn trên APK hiện tại (không cần cài lại APK).
+
+## 2026-12-06 00:54 — Nâng cấp tốc độ, tư duy, sơ đồ tư duy & thời tiết live cho `@boi` (Gemini)
+- Làm:
+  - Đổi chuỗi 3 tầng sang `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` → `@cf/aisingapore/gemma-sea-lion-v4-27b-it` trong `apps/api/wrangler.toml` & `apps/api/src/config/env.ts` (loại bỏ timeout 16s của `gemini-3.8-flash` và lỗi trả chuỗi rỗng của `gemma-4`).
+  - Tích hợp tra cứu thời tiết trực tiếp miễn phí qua Open-Meteo (hôm nay + 2 ngày tới, múi giờ VN) dùng chung cho cả 3 tầng; truyền ngày giờ VN vào System Prompt; nâng `maxOutputTokens` lên `2560` (Gemini) / `2048` (Workers AI); nâng cấp System Prompt hỗ trợ trả lời sâu, làm sơ đồ tư duy bằng nhánh cây chữ (`├── └──`) gọn đẹp cho chat plain-text (`apps/api/src/services/gemini-boi.ts`, `routes/admin/index.ts`, `gemini-boi.test.ts`).
+- Kiểm: lint ✅ · test ✅ (48 file / 237 test) · build API ✅ · live `/api/admin/boi/health` 3/3 tầng `200 OK` (thời tiết `0.96s–2.79s`, sơ đồ tư duy `1.69s–4.65s`) ✅.
+- Dở: không có.
+- Bước tiếp: Hậu kiểm thực tế `@boi` hỏi thời tiết & vẽ sơ đồ tư duy trong chat.

@@ -134,9 +134,9 @@ export function resolveConfig(raw?: Partial<WorkerEnv>): AppConfig {
     MOCK_EMAIL: parseBool(src.MOCK_EMAIL, nodeEnv === 'test'),
 
     GEMINI_API_KEY: (src.GEMINI_API_KEY ?? '').trim(),
-    GEMINI_MODEL: (src.GEMINI_MODEL ?? 'gemini-3.8-flash').trim() || 'gemini-3.8-flash',
-    GEMINI_FALLBACK_MODEL: (src.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
-    WORKERS_AI_MODEL: (src.WORKERS_AI_MODEL ?? '@cf/google/gemma-4-26b-a4b-it').trim() || '@cf/google/gemma-4-26b-a4b-it',
+    GEMINI_MODEL: (src.GEMINI_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
+    GEMINI_FALLBACK_MODEL: (src.GEMINI_FALLBACK_MODEL ?? 'gemini-3.1-flash-lite').trim() || 'gemini-3.1-flash-lite',
+    WORKERS_AI_MODEL: (src.WORKERS_AI_MODEL ?? '@cf/aisingapore/gemma-sea-lion-v4-27b-it').trim() || '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
     GEMINI_DAILY_LIMIT: parseIntSafe(src.GEMINI_DAILY_LIMIT, 60),
   };
 }

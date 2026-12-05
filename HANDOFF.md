@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-06 00:31 bởi Gemini (Antigravity)
+Updated: 2026-12-06 00:54 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -80,7 +80,10 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Cập nhật `apps/api/wrangler.toml` (đã được user duyệt) + `apps/api/src/config/env.ts`: gắn `[ai] binding = "AI"`, bật `[observability] enabled = true`, và nâng cấp chuỗi model mặc định sang `gemini-3.8-flash` → `gemini-3.5-flash-lite` → `@cf/google/gemma-4-26b-a4b-it` (thay thế `gemini-2.5-flash` đã ngừng từ `01/12/2026`).
   - Nâng cấp `apps/api/src/services/gemini-boi.ts` + `apps/api/src/utils/rate-limit.ts`: gửi API key qua header `x-goog-api-key`, cấu hình `thinkingConfig` chuẩn theo dòng (`low` cho `gemini-3.8-flash`, `minimal` cho `flash-lite`, `thinkingBudget: 0` cho `2.5`) với `maxOutputTokens: 1024`, lọc `part.thought`, cắt tin `model` ở đầu `contents`, nhảy thẳng sang Workers AI khi gặp `400` chặn vùng/`401` auth, chỉ trừ quota và chỉ gửi push cho đối phương khi trả lời thành công, và lưu `provider` trong `system_event_json`.
   - Thêm route chẩn đoán Admin `POST /api/admin/boi/health` (`apps/api/src/routes/admin/index.ts`), đồng bộ nội dung Cloudflare Workers AI vào `/privacy` (`apps/pwa/src/pages/privacy.ts`), mở rộng test `gemini-boi.test.ts` + `privacy.test.ts`, triển khai API + PWA và đo live 3/3 tầng trả **200 OK** trên `api.couple.io.vn`.
-- [x] **Sửa lỗi sập chiều cao Bottom Sheet bấm giữ tin nhắn (`.c-sheet`) trên Android APK WebView**:
+- [x] **Tối ưu tốc độ, tư duy & thời tiết thời gian thực cho `@boi` (Open-Meteo + SEA-LION + Gemini 3.5/3.1 Flash-Lite)**:
+  - Chuyển chuỗi 3 tầng sang `gemini-3.5-flash-lite` (Tầng 1, `~0.5–1.5s`, thay `gemini-3.8-flash` hay timeout `16s`) → `gemini-3.1-flash-lite` (Tầng 2, `~1.0–1.9s`) → Cloudflare Workers AI `@cf/aisingapore/gemma-sea-lion-v4-27b-it` (Tầng 3, `~1.4–4.6s`, chuyên tiếng Việt, thay `gemma-4` hay trả rỗng vì thinking tokens) trong `apps/api/wrangler.toml` & `apps/api/src/config/env.ts`.
+  - Tích hợp tra cứu thời tiết miễn phí qua **Open-Meteo** (hiện tại + 3 ngày, 23 tỉnh/thành VN, mặc định Hà Nội & TP.HCM nếu không nêu tỉnh) hoạt động trên cả 3 tầng kể cả khi Cloudflare đi qua `HKG`; truyền ngày/giờ Việt Nam hiện tại vào System Prompt; nâng `maxOutputTokens` lên `2560` (Gemini) / `2048` (Workers AI) và hướng dẫn vẽ sơ đồ tư duy dạng nhánh cây chữ (`├── └──`) không dùng Markdown nặng (`apps/api/src/services/gemini-boi.ts`, `gemini-boi.test.ts`).
+  - Triển khai API Worker và kiểm chứng live `POST /api/admin/boi/health` xanh **3/3 tầng `200 OK`** cho cả bài test thời tiết lẫn sơ đồ tư duy.
   - Chuyển `.c-sheet` sang `display: block; overflow: hidden;` kèm padding đáy hỗ trợ `var(--android-nav-bar, var(--safe-bottom))` (`overlays.css`), áp đặt giới hạn `max-height` theo pixel trực tiếp (inline priority) trên `.c-sheet` và `.c-sheet__body` trong `overlays.ts` & `date-wheel.ts` (vô hiệu hoá ngay rule `max-height: 88vh !important` cũ từ `StickerWebView.kt` trên APK hiện tại mà không cần cài lại APK), dùng `focus({ preventScroll: true })`, chặn bắn trùng `longPressTimer` + `contextmenu` (`bubble.ts`, `action-sheet.ts`), và gỡ `max-height: 88vh !important` trong `StickerWebView.kt` cho bản APK tương lai.
 
 ## 2. Trạng thái hiện tại

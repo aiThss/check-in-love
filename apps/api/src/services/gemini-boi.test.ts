@@ -53,9 +53,9 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
       GEMINI_API_KEY: 'test-gemini-key',
-      GEMINI_MODEL: 'gemini-3.8-flash',
-      GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
-      WORKERS_AI_MODEL: '@cf/google/gemma-4-26b-a4b-it',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
+      GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite',
+      WORKERS_AI_MODEL: '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
       GEMINI_DAILY_LIMIT: '3',
     } as unknown as WorkerEnv;
 
@@ -132,7 +132,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       calledHeaders.push((init?.headers ?? {}) as Record<string, string>);
       lastRequestBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
       requestBodies.push(lastRequestBody);
-      if (url.includes('gemini-3.8-flash:')) {
+      if (url.includes('gemini-3.5-flash-lite:')) {
         return new Response('Rate limited', { status: 429 });
       }
       return new Response(
@@ -167,19 +167,22 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(reply!.text).toContain('lẩu bò');
     expect(reply!.text).not.toContain('Suy nghĩ nội bộ');
 
-    // Verify URL has no raw API key query param & uses x-goog-api-key header
+    // Verify URL has no raw API key query param & uses x-goog-api-key header (search tool off by default on Free Tier)
     expect(calledUrls).toHaveLength(2);
-    expect(calledUrls[0]).toContain('gemini-3.8-flash:generateContent');
+    expect(calledUrls[0]).toContain('gemini-3.5-flash-lite:generateContent');
     expect(calledUrls[0]).not.toContain('key=');
-    expect(calledUrls[1]).toContain('gemini-3.5-flash-lite:generateContent');
+    expect(calledUrls[1]).toContain('gemini-3.1-flash-lite:generateContent');
     expect(calledHeaders[0]['x-goog-api-key']).toBe('test-gemini-key');
+    expect(requestBodies[0].tools).toBeUndefined();
 
-    // Verify thinkingConfig (tier 1 gemini-3.8-flash -> low, tier 2 gemini-3.5-flash-lite -> minimal) & leading model message stripped
+    // Verify thinkingConfig (flash-lite -> minimal), maxOutputTokens 2560, VN timestamp & leading model message stripped
     const tier1GenCfg = requestBodies[0].generationConfig as { thinkingConfig?: { thinkingLevel?: string }; maxOutputTokens?: number };
-    expect(tier1GenCfg.thinkingConfig?.thinkingLevel).toBe('low');
+    expect(tier1GenCfg.thinkingConfig?.thinkingLevel).toBe('minimal');
     const genCfg = lastRequestBody.generationConfig as { thinkingConfig?: { thinkingLevel?: string }; maxOutputTokens?: number };
     expect(genCfg.thinkingConfig?.thinkingLevel).toBe('minimal');
-    expect(genCfg.maxOutputTokens).toBe(1024);
+    expect(genCfg.maxOutputTokens).toBe(2560);
+    expect(JSON.stringify(requestBodies[0].systemInstruction)).toContain('giờ Việt Nam UTC+7');
+    expect(JSON.stringify(requestBodies[0].systemInstruction)).toContain('sơ đồ tư duy');
     const contents = lastRequestBody.contents as Array<{ role: string; parts: Array<{ text: string }> }>;
     expect(contents[0].role).toBe('user');
     expect(JSON.stringify(contents)).not.toContain('Tin cũ của Boi ở đầu cửa sổ');
@@ -187,7 +190,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
 
     const sysEvent = JSON.parse(reply!.system_event_json ?? '{}') as { provider?: string; model?: string };
     expect(sysEvent.provider).toBe('gemini');
-    expect(sysEvent.model).toBe('gemini-3.5-flash-lite');
+    expect(sysEvent.model).toBe('gemini-3.1-flash-lite');
 
     // Partner (Lan, not the trigger user) MUST also be allowed to delete @boi's message
     const app = createApp();
@@ -242,11 +245,11 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     });
     expect(fetchAllFail).toHaveBeenCalledTimes(2);
     expect(aiRunMock).toHaveBeenCalledTimes(1);
-    expect(aiRunMock.mock.calls[0][0]).toBe('@cf/google/gemma-4-26b-a4b-it');
+    expect(aiRunMock.mock.calls[0][0]).toBe('@cf/aisingapore/gemma-sea-lion-v4-27b-it');
     expect(replyA!.text).toBe('Hai đứa ra quán ốc nóng ở quận 4 ăn cho ấm bụng nha!');
     expect(JSON.parse(replyA!.system_event_json ?? '{}')).toMatchObject({
       provider: 'workers_ai',
-      model: '@cf/google/gemma-4-26b-a4b-it',
+      model: '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
     });
 
     // Case B: Tier 1 returns 400 geo-block -> jump straight to Tier 3 without calling Tier 2
@@ -343,7 +346,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
         cfCountry: 'VN',
         fetcher: vi.fn(async (input: RequestInfo | URL) => {
           const url = String(input);
-          if (url.includes('gemini-3.8-flash')) {
+          if (url.includes('gemini-3.5-flash-lite')) {
             return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chào hai bạn!' }] } }] }), { status: 200 });
           }
           return new Response('Quota exceeded', { status: 429 });
@@ -356,10 +359,52 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(report.geminiApiKeyConfigured).toBe(true);
     expect(report.workersAiBindingConfigured).toBe(true);
     expect(report.tiers).toHaveLength(3);
-    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-3.8-flash', ok: true, status: 200 });
-    expect(report.tiers[1]).toMatchObject({ tier: 2, provider: 'gemini', model: 'gemini-3.5-flash-lite', ok: false, status: 429 });
-    expect(report.tiers[2]).toMatchObject({ tier: 3, provider: 'workers_ai', model: '@cf/google/gemma-4-26b-a4b-it', ok: true, status: 200 });
+    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-3.5-flash-lite', ok: true, status: 200 });
+    expect(report.tiers[1]).toMatchObject({ tier: 2, provider: 'gemini', model: 'gemini-3.1-flash-lite', ok: false, status: 429 });
+    expect(report.tiers[2]).toMatchObject({ tier: 3, provider: 'workers_ai', model: '@cf/aisingapore/gemma-sea-lion-v4-27b-it', ok: true, status: 200 });
     expect(JSON.stringify(report)).not.toContain('test-gemini-key');
+
+    // Weather question automatically fetches live Open-Meteo forecast and injects into system prompt
+    let weatherSystemPrompt = '';
+    const weatherFetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.open-meteo.com')) {
+        return new Response(
+          JSON.stringify({
+            current: { temperature_2m: 19.2, apparent_temperature: 18.5, relative_humidity_2m: 72, weather_code: 2 },
+            daily: {
+              time: ['2026-12-06', '2026-12-07'],
+              weather_code: [2, 61],
+              temperature_2m_min: [15.4, 14.1],
+              temperature_2m_max: [23.6, 20.8],
+              precipitation_probability_max: [15, 70],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      const parsedBody = JSON.parse(String(init?.body ?? '{}')) as { systemInstruction?: { parts?: Array<{ text?: string }> } };
+      weatherSystemPrompt = parsedBody.systemInstruction?.parts?.[0]?.text ?? '';
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Hà Nội hôm nay 15-24°C ít mưa, ngày mai 14-21°C có khả năng mưa 70% nha!' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const weatherReply = await handleBoiReply({
+      env,
+      config: resolveConfig(env),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_weather', '@boi thời tiết Hà Nội hôm nay và ngày mai thế nào?'),
+      triggerUser: user1,
+      partner: user2,
+      fetcher: weatherFetcher,
+    });
+    expect(weatherSystemPrompt).toContain('Open-Meteo');
+    expect(weatherSystemPrompt).toContain('Hà Nội');
+    expect(weatherSystemPrompt).toContain('15–24°C');
+    expect(weatherSystemPrompt).toContain('xác suất mưa 70%');
+    expect(weatherReply?.text).toContain('70%');
 
     // Route rejects non-admin user
     const app = createApp();

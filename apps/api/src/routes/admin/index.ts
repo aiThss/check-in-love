@@ -79,9 +79,12 @@ adminRoutes.get('/summary', authenticateAdmin, async (c) => {
 
 adminRoutes.post('/boi/health', authenticateAdmin, async (c) => {
   const cf = (c.req.raw as Request & { cf?: { colo?: string; country?: string } }).cf;
+  const body = (await c.req.json().catch(() => null)) as { prompt?: string; enableSearch?: boolean } | null;
   const report = await runBoiHealthCheck(c.env, c.get('config'), {
     cfColo: cf?.colo ?? null,
     cfCountry: cf?.country ?? null,
+    probePrompt: typeof body?.prompt === 'string' ? body.prompt.slice(0, 200) : undefined,
+    enableSearch: typeof body?.enableSearch === 'boolean' ? body.enableSearch : false,
   });
   return c.json(report);
 });
