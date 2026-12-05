@@ -144,4 +144,62 @@
     font-weight: var(--font-weight-bold);
     text-decoration: none;
   }
+
+  .p-privacy-modal-scroll {
+    max-height: 420px;
+    overflow-y: auto;
+    padding-right: 4px;
+    text-align: left;
+  }
+
+  .p-privacy-modal-scroll .p-privacy-card {
+    padding: var(--space-3);
+  }
+
+  /* ── Explicit Privacy Consent Checkbox (Onboarding · VN PDPL 91/2025/QH15) ── */
+  .p-auth-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-canvas);
+    border: 1.5px solid var(--border-subtle);
+    text-align: left;
+    cursor: pointer;
+    min-height: 44px;
+    transition: border-color var(--dur-fast) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
+  }
+
+  .p-auth-consent:has(.p-auth-consent__input:checked) {
+    border-color: var(--accent-500);
+    background: var(--surface-paper);
+  }
+
+  .p-auth-consent.is-invalid {
+    border-color: var(--danger);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent);
+  }
+
+  .p-auth-consent__input {
+    width: 20px;
+    height: 20px;
+    margin: 1px 0 0;
+    accent-color: var(--accent-600);
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+
+  .p-auth-consent__text {
+    font-size: var(--text-xs);
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .p-auth-consent__link {
+    color: var(--accent-700);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
 }

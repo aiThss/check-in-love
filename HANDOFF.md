@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-05 03:30 bởi Gemini (Antigravity)
+Updated: 2026-12-05 12:35 bởi Gemini (Antigravity)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -72,17 +72,20 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - [x] **Header Chat nâng cấp + Realtime Presence + Tìm kiếm tin nhắn** (`realtime/hub.ts`, `routes/events.ts`, `routes/messages.ts`, `pages/messages/index.ts`, `chat-layout.css`): hiển thị Avatar đối phương + chấm xanh online `.c-avatar__presence--online` + trạng thái thời gian thực (`Đang hoạt động` / `Hoạt động X phút trước` / `Đang nhập...` / `Boi đang suy nghĩ...`) trên toàn app (không có nút `<` Back); 2 nút tròn bên phải Đổi nền chat & Tìm kiếm tin nhắn (`GET /api/messages/search` hỗ trợ tiếng Việt không dấu, bấm kết quả nhảy thẳng tới tin gốc).
   - [x] **Trợ lý AI `@boi` (Gemini API)** (`services/gemini-boi.ts`, `routes/messages.ts`, `routes/admin/index.ts`, `pages/messages/bubble.ts`, `pages/messages/index.ts`, `chat-bubbles.css`): gọi bằng `@boi` hoặc reply trực tiếp tin nhắn của Boi; nhớ 10 tin nhắn gần nhất + tên 2 bạn + số ngày yêu nhau; chạy `gemini-2.5-flash` có fallback `gemini-2.5-flash-lite`; quota `60` lượt/ngày/cặp đôi lưu trong `system_kv`; cả 2 người đều thu hồi được tin của Boi; tách bot `system_bot_boi` khỏi thống kê/danh sách Admin.
   - [x] **Khóa chặt bảo mật Media riêng tư + Web Hardening + `/privacy`** (`services/media-signing.ts`, `routes/media.ts`, `services/storage.ts`, `app.ts`, `services/realtime.ts`, `services/push.ts`, `utils/rate-limit.ts`, `routes/auth.ts`, `routes/password-reset.ts`, `utils/media-download.ts`, `message-image-viewer.ts`, `public/_headers`, `public/robots.txt`, `pages/privacy.ts`, `styles/20-pages/privacy.css`, `sw.js` `lovecheck-v13`): thay link `r2.dev` công khai bằng URL ký HMAC-SHA256 có hạn (`/api/media/s/:exp/:sig/*`, giữ nguyên `?lc-media=sticker`), khóa cứng `/uploads/*` (`403`), tải ảnh qua `/api/media/download` xác thực JWT + sở hữu cặp đôi D1 + `Content-Disposition: attachment` (tải trực tiếp không nhảy sang URL ảnh), bổ sung header CSP/HSTS/X-Frame-Options/Referrer-Policy/Permissions-Policy, rate-limit OTP/login, `robots.txt` và trang công khai `/privacy`.
+- [x] **Hoàn thiện Chính sách bảo mật `/privacy` chuẩn Luật BVDLCN Việt Nam `91/2025/QH15` + NĐ `356/2025/NĐ-CP`, đồng ý chủ động ở Onboarding & chuyển bản quyền MIT `vnlogos` vào `/privacy`**:
+  - Cập nhật `apps/pwa/src/pages/privacy.ts` & `styles/20-pages/privacy.css`: xoá hẳn mục `1.2 Nội dung cặp đôi`, rút gọn mục 2 & 4.1 sang ngôn ngữ đời thường (bỏ tên kỹ thuật nội bộ `HMAC/JWT/couple_id/Durable Objects/HSTS`), sửa mục `@boi` chuẩn Free Tier (`Google Gemini API` + gửi kèm số ngày yêu nhau + quyền không dùng AI), bổ sung đầy đủ yêu cầu Luật `91/2025/QH15` & NĐ `356/2025/NĐ-CP` (mục đích xử lý bắt buộc/tự nguyện, thời gian lưu trữ, chuyển dữ liệu ra nước ngoài, quyền/nghĩa vụ & mốc xử lý `02 ngày làm việc` / `10–15 ngày` / `15 ngày` / `20–30 ngày`, thông báo sự cố `72 giờ`, giới hạn `16 tuổi trở lên`), và chuyển ghi nhận bản quyền MIT `vnlogos` (Nguyễn Văn Rin) + nhãn hiệu quán ăn vào Mục 6 của `/privacy`.
+  - Xoá dòng footer `.p-profile-attribution` ngoài trang Hồ sơ (`apps/pwa/src/pages/profile.ts`).
+  - Thêm checkbox đồng ý chủ động (mặc định không tích sẵn) + modal xem nhanh Chính sách bảo mật tại chỗ ở bước cuối `apps/pwa/src/pages/onboarding.ts`, cùng bộ test `apps/pwa/src/pages/privacy.test.ts`.
 
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), và Phase D (`v0.0.53` — Obsidian Graphite Dark Mode, Bản đồ sáng, Long-Press Glass Sheet, Realtime Presence + Search, `@boi` Gemini AI, Khóa Media HMAC + Web Hardening + `/privacy`) đã hoàn thành 100%.**
+- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), và bản nâng cấp Chính sách bảo mật chuẩn Luật VN `91/2025/QH15` + Onboarding Consent đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **47 file / 232 test pass**.
-  - `npm run build --workspace=apps/pwa` + `tsc --noEmit -p apps/api/tsconfig.json`: xanh 100%.
+  - `npm test`: **48 file / 235 test pass**.
+  - `npm run build --workspace=apps/pwa` + deploy Cloudflare Pages (`couple.io.vn`): xanh 100%.
   - Android Release APK hiện hành: `v0.0.53` (`versionCode = 65`), đã ký release tại `app-release.apk` (`11.82 MB`).
-- **2 bước thao tác một lần trên Cloudflare cho user (nếu chưa làm)**:
-  1. Gắn API key Gemini cho `@boi`: `npx wrangler secret put GEMINI_API_KEY --config apps/api/wrangler.toml`
-  2. Tắt Public Development URL (`r2.dev`) của bucket `check-in-love-storage` trong Cloudflare Dashboard → R2 → Settings (để vô hiệu hoá hoàn toàn link `pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev`).
+- **Đã hoàn tất bước 1 (`GEMINI_API_KEY` do user gắn). Lưu ý còn lại nếu chưa tắt**:
+  - Tắt Public Development URL (`r2.dev`) của bucket `check-in-love-storage` trong Cloudflare Dashboard → R2 → Settings (để vô hiệu hoá hoàn toàn link `pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev`).
 
 ## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
 1. Cài secret `GEMINI_API_KEY` trên Cloudflare Workers và tắt `r2.dev` public URL trong R2 Dashboard.

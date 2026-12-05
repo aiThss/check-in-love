@@ -7,6 +7,8 @@ import { store } from '../store/index';
 import { startOnboarding, sendOtp, verifyOtp, loginWithGoogle } from '../api/auth';
 import { ApiError } from '../api/client';
 import { showToast } from '../components/toast';
+import { showModal } from '../components/modal';
+import { createPrivacyPolicySections } from './privacy';
 import { MOCK_PREVIEW_TOKEN, seedMockPreviewData } from '../dev/mock-data';
 import { iconMarkup, type IconName } from '../ui/icons/icons';
 import { createBadge, createButton, createIconButton } from '../ui/primitives';
@@ -72,6 +74,8 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
     // Mandatory account connection when not Google-authenticated
     useAccount: !isGoogleUser,
     emailVerified: isGoogleUser,
+    // Explicit privacy consent (must remain unchecked by default per Vietnam PDPL 91/2025/QH15)
+    privacyAccepted: false,
   };
 
   // If browser refreshed on OTP or Date step before account was authenticated, return to Step 3 so password can be entered
@@ -994,6 +998,56 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       wheel.setValue(nativeDateInput.value, { animate: true });
     });
 
+    const consentWrap = document.createElement('label');
+    consentWrap.className = 'p-auth-consent';
+    consentWrap.htmlFor = 'onboarding-privacy-consent';
+
+    const consentCheckbox = document.createElement('input');
+    consentCheckbox.type = 'checkbox';
+    consentCheckbox.id = 'onboarding-privacy-consent';
+    consentCheckbox.className = 'p-auth-consent__input';
+    consentCheckbox.checked = formData.privacyAccepted;
+    consentCheckbox.addEventListener('change', () => {
+      formData.privacyAccepted = consentCheckbox.checked;
+      if (formData.privacyAccepted) {
+        consentWrap.classList.remove('is-invalid');
+      }
+      triggerHaptic('select');
+    });
+
+    const consentText = document.createElement('span');
+    consentText.className = 'p-auth-consent__text';
+    consentText.innerHTML =
+      'Tôi xác nhận từ đủ 16 tuổi (hoặc có sự đồng ý của người đại diện hợp pháp) và đồng ý với <a href="/privacy" id="onboarding-privacy-modal-link" class="p-auth-consent__link">Chính sách bảo mật</a> của Check IN Love.';
+
+    const policyModalLink = consentText.querySelector<HTMLAnchorElement>('#onboarding-privacy-modal-link');
+    policyModalLink?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const modalBody = document.createElement('div');
+      modalBody.className = 'p-privacy-modal-scroll';
+      modalBody.appendChild(createPrivacyPolicySections());
+      showModal({
+        title: 'Chính sách bảo mật',
+        content: modalBody,
+        confirmText: 'Đã hiểu',
+        cancelText: '',
+      });
+    });
+
+    consentWrap.append(consentCheckbox, consentText);
+
+    const validateConsent = (): boolean => {
+      if (formData.privacyAccepted) return true;
+      consentWrap.classList.remove('is-invalid');
+      void consentWrap.offsetWidth;
+      consentWrap.classList.add('is-invalid');
+      triggerHaptic('warning');
+      showToast('Vui lòng đồng ý với Chính sách bảo mật trước khi tạo tài khoản', 'error');
+      consentCheckbox.focus();
+      return false;
+    };
+
     const finishCtrl = createButton({
       label: 'Mở không gian hai đứa',
       variant: 'primary',
@@ -1001,7 +1055,10 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       pill: true,
       block: true,
       leadingIcon: 'heart',
-      onClick: () => void handleSubmit(finishCtrl, false),
+      onClick: () => {
+        if (!validateConsent()) return;
+        void handleSubmit(finishCtrl, false);
+      },
     });
 
     const skipBtn = createButton({
@@ -1010,10 +1067,13 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       size: 'sm',
       pill: true,
       block: true,
-      onClick: () => void handleSubmit(finishCtrl, true),
+      onClick: () => {
+        if (!validateConsent()) return;
+        void handleSubmit(finishCtrl, true);
+      },
     });
 
-    body.append(finishCtrl.element, skipBtn.element);
+    body.append(consentWrap, finishCtrl.element, skipBtn.element);
 
     // Sync initial state + re-align scrollTop after layout paint
     formData.loveStartDate = wheel.getValue();
