@@ -436,3 +436,14 @@ Mẫu mỗi mục:
 - Kiểm: lint ✅ · test ✅ (48 file / 237 test) · build API ✅ · live `/api/admin/boi/health` 3/3 tầng `200 OK` (thời tiết `0.96s–2.79s`, sơ đồ tư duy `1.69s–4.65s`) ✅.
 - Dở: không có.
 - Bước tiếp: Hậu kiểm thực tế `@boi` hỏi thời tiết & vẽ sơ đồ tư duy trong chat.
+
+
+## 2026-12-08 00:10 — Nâng cấp bảo mật toàn diện API · PWA · Admin · Android APK (Antigravity)
+- Làm:
+  - **P0 Bí mật & Keystore**: tạo keystore mới RSA 4096 ngoài git (`~/.lovecheck-signing/lovecheck-release.keystore`), gỡ khỏi git `release.keystore`, `app-release.apk`, `google-services*.json`; đổi `apps/android/app/build.gradle.kts` đọc khóa từ `LC_*` Gradle properties; đặt lại phiên bản `v0.0.1` (`versionCode 1`).
+  - **P1–P2 API & Admin**: thêm migration `0005_sessions.sql`, dịch vụ `sessions.ts` (access token 15 phút có `sid`, refresh token xoay vòng, ân hạn 30s, tự thu hồi khi replay, `/api/auth/refresh`, `/api/auth/logout`, `/api/me/sessions`), chặn brute-force OTP tối đa 5 lần (`otp_codes.attempts`), vé SSE 30s (`/api/events/ticket`), `ADMIN_JWT_SECRET` riêng (1h), `safeEqualStrings`, `ADMIN_ENABLE_TEST_RESET = "false"`, siết CORS/headers, nâng `zod@^4.6.7`.
+  - **P3 PWA & Admin**: CSP `script-src` bỏ `'unsafe-inline'` dùng hash SHA-256 tự đồng bộ qua Vite plugin cho cả `_headers` và `nginx.conf`; single-flight refresh & thu hồi phiên khi đăng xuất; vá 7 điểm XSS (`toast`, `anniversary-cards`, `cards-studio`, `onboarding`, `profile`, `test-mail`, `random`, `checkin`, + `sanitizeUrl`/`sanitizeCssUrl`/`sanitizeCssColor` trong `utils/html.ts`); khóa PIN PBKDF2 (`ui/app-lock.ts`) & quản lý phiên trong Hồ sơ.
+  - **P4 Android APK**: `allowBackup="false"`, `network_security_config.xml`, R8 minify + shrinkResources + `proguard-rules.pro`, `SecureTokenStore.kt` (Android Keystore AES-256-GCM + auto-refresh nền trong `NotificationReplyReceiver.kt`), `BiometricPrompt` + `FLAG_SECURE` (`MainActivity.kt` & `PhotoViewerActivity.kt`), origin guard cho toàn bộ `LoveCheckBridge`, kiểm tra URL/filename tải xuống và kiểm tra URL GitHub + SHA-256 trong bộ tự cập nhật.
+- Kiểm: `npm run lint` ✅ · `npm test` ✅ (50 file / 248 test) · `npm run build` ✅ · `npm audit --omit=dev` ✅ (0 lỗ hổng) · `gradlew assembleRelease` ✅ (`v0.0.1`, `versionCode 1`, R8 minify, `apksigner verify` khớp khóa mới) · `git ls-files` sạch `.keystore`/`.apk`/`google-services` ✅.
+- Dở: Việc vận hành ngoài code (thêm SHA-1/SHA-256 vào Firebase/Google OAuth, chạy D1 migration `0005`, đặt `ADMIN_JWT_SECRET`, bật Cloudflare WAF & Access, xoá release APK cũ).
+- Bước tiếp: Deploy migration + API + PWA + Admin và phát hành APK `v0.0.1`.
