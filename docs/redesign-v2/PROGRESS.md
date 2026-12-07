@@ -447,3 +447,11 @@ Mẫu mỗi mục:
 - Kiểm: `npm run lint` ✅ · `npm test` ✅ (50 file / 248 test) · `npm run build` ✅ · `npm audit --omit=dev` ✅ (0 lỗ hổng) · `gradlew assembleRelease` ✅ (`v0.0.1`, `versionCode 1`, R8 minify, `apksigner verify` khớp khóa mới) · `git ls-files` sạch `.keystore`/`.apk`/`google-services` ✅.
 - Dở: Việc vận hành ngoài code (thêm SHA-1/SHA-256 vào Firebase/Google OAuth, chạy D1 migration `0005`, đặt `ADMIN_JWT_SECRET`, bật Cloudflare WAF & Access, xoá release APK cũ).
 - Bước tiếp: Deploy migration + API + PWA + Admin và phát hành APK `v0.0.1`.
+
+## 2026-12-08 00:22 — Push thông báo FCM báo bản cập nhật APK mới (Antigravity)
+- Làm:
+  - Backend (`apps/api/src/services/push.ts`, `routes/admin/index.ts`, `services/cron.ts`): thêm `actionType = 'app_update'`, hàm `broadcastAppUpdatePush` gửi FCM tới mọi thiết bị Android đang hoạt động & tự dọn token hết hạn, endpoint `POST /api/admin/app-update/notify`, và tác vụ cron tự quét GitHub Releases mỗi 15 phút (`checkAndNotifyNewApkRelease`, lưu mốc tại `system_kv['apk:last_notified_version']`).
+  - Admin UI (`apps/admin/src/api/admin.ts`, `pages/dashboard.ts`): thêm thẻ **"Thông báo cập nhật APK (FCM)"** trên Dashboard cho phép gửi push ngay với version/nội dung tùy chọn (để trống = tự lấy release mới nhất).
+  - Android APK (`MyFirebaseMessagingService.kt`, `MainActivity.kt`): xử lý `actionType == "app_update"` trên kênh riêng `app_updates` (tự bỏ qua nếu APK đã ở phiên bản `>= version`), chạm vào thông báo sẽ mở app với `forceCheckUpdate = true` để hiện ngay thanh tải cập nhật.
+- Kiểm: `npm run lint` ✅ (0 lỗi, 0 cảnh báo) · `npm run build` ✅ · `npm test` ✅ (51 file / 250 test, gồm `app-update-push.test.ts`) · `gradlew assembleRelease` ✅ (`app-release.apk` `v0.0.1`, SHA-256 `37f6d97159680f173c6e5aedd52dd0522d1488cb723e2f5490a2174a84a1fcb4`).
+- Dở: không có.

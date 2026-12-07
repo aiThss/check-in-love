@@ -332,4 +332,17 @@ export const adminApi = {
   getResetStatus(): Promise<ResetStatus> {
     return get<ResetStatus>('/admin/maintenance/reset');
   },
+
+  notifyApkUpdate(payload: { version?: string; title?: string; body?: string } = {}): Promise<{
+    success: boolean;
+    version: string;
+    usersTargeted: number;
+    tokensTargeted: number;
+    fcmSent: number;
+    fcmFailed: number;
+    tokensPruned: number;
+    fcmConfigured: boolean;
+  }> {
+    return post('/admin/app-update/notify', payload);
+  },
 };

@@ -13,6 +13,11 @@ import {
 } from '../../db/types';
 import { authenticateAdmin } from '../../middleware/auth';
 import { runBoiHealthCheck } from '../../services/gemini-boi';
+import {
+  broadcastAppUpdatePush,
+  fetchLatestGithubApkRelease,
+  recordLastNotifiedApkVersion,
+} from '../../services/push';
 import { deleteStoredFile } from '../../services/storage';
 import type { HonoAppEnv } from '../../types/hono';
 import { safeEqualStrings, signJwt } from '../../utils/crypto';
@@ -655,5 +660,40 @@ adminRoutes.get('/random-events', authenticateAdmin, async (c) => {
       limit,
       totalPages: Math.max(1, Math.ceil(total / limit)),
     },
+  });
+});
+
+const notifyAppUpdateSchema = z.object({
+  version: z.string().trim().max(40).optional(),
+  title: z.string().trim().max(120).optional(),
+  body: z.string().trim().max(260).optional(),
+});
+
+adminRoutes.post('/app-update/notify', authenticateAdmin, async (c) => {
+  const raw = await c.req.json().catch(() => ({}));
+  const parsed = notifyAppUpdateSchema.safeParse(raw ?? {});
+  if (!parsed.success) {
+    throw new AppError(parsed.error.issues[0]?.message || 'Dữ liệu thông báo không hợp lệ', 400, 'VALIDATION_ERROR');
+  }
+
+  let version = parsed.data.version?.replace(/^v/i, '').trim() || '';
+  if (!version) {
+    const latest = await fetchLatestGithubApkRelease();
+    if (!latest) {
+      throw new AppError('Không lấy được phiên bản mới nhất từ GitHub; hãy nhập version thủ công.', 502, 'RELEASE_LOOKUP_FAILED');
+    }
+    version = latest.version;
+  }
+
+  const result = await broadcastAppUpdatePush(c.env, c.get('config'), {
+    version,
+    title: parsed.data.title,
+    body: parsed.data.body,
+  });
+  await recordLastNotifiedApkVersion(c.env.DB, version);
+
+  return c.json({
+    success: true,
+    ...result,
   });
 });

@@ -81,6 +81,27 @@ export function renderDashboardPage(): HTMLElement {
     </div>
   `;
 
+  const apkUpdateCard = document.createElement('div');
+  apkUpdateCard.className = 'card';
+  apkUpdateCard.innerHTML = `
+    <div class="card-header">
+      <span class="card-title">Thông báo cập nhật APK (FCM)</span>
+      <span class="badge badge-info">Android</span>
+    </div>
+    <div class="card-body">
+      <div class="danger-zone">
+        <div>
+          <div class="danger-zone-title">Đẩy thông báo có bản cập nhật mới lên máy Android</div>
+          <div class="danger-zone-desc">
+            Gửi push FCM tới toàn bộ thiết bị đang cài APK (tự động bỏ qua máy đã ở bản mới nhất).
+            Hệ thống cũng tự kiểm tra GitHub Releases mỗi 15 phút.
+          </div>
+        </div>
+        <button class="btn btn-primary" id="notify-apk-update-btn">Gửi thông báo cập nhật</button>
+      </div>
+    </div>
+  `;
+
   const testToolsCard = document.createElement('div');
   testToolsCard.className = 'card danger-zone-card';
   testToolsCard.innerHTML = `
@@ -111,6 +132,7 @@ export function renderDashboardPage(): HTMLElement {
   content.appendChild(sectionTitle);
   content.appendChild(statsGrid);
   content.appendChild(recentCard);
+  content.appendChild(apkUpdateCard);
   content.appendChild(testToolsCard);
   main.appendChild(content);
 
@@ -125,6 +147,9 @@ export function renderDashboardPage(): HTMLElement {
 
   reloadDashboard();
   loadResetStatus(testToolsCard);
+  apkUpdateCard
+    .querySelector<HTMLButtonElement>('#notify-apk-update-btn')
+    ?.addEventListener('click', () => openApkUpdateModal());
   testToolsCard
     .querySelector<HTMLButtonElement>('#reset-data-btn')
     ?.addEventListener('click', () => openResetModal(reloadDashboard));
@@ -244,6 +269,50 @@ async function loadRecentActivity(container: HTMLElement | null): Promise<void> 
   } catch (err) {
     container.innerHTML = `<div class="alert alert-danger">⚠️ ${escapeHtml(errorMessage(err, 'Không thể tải hoạt động gần đây.'))}</div>`;
   }
+}
+
+function openApkUpdateModal(): void {
+  const content = document.createElement('div');
+  content.innerHTML = `
+    <div class="form-group">
+      <label class="form-label" for="apk-update-version">Phiên bản (để trống = tự lấy bản mới nhất trên GitHub)</label>
+      <input class="form-input" id="apk-update-version" placeholder="Ví dụ: 0.0.2" autocomplete="off" />
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="apk-update-body">Nội dung thông báo (tùy chọn)</label>
+      <input class="form-input" id="apk-update-body" placeholder="Chạm để mở ứng dụng và cập nhật phiên bản mới nhất." autocomplete="off" />
+    </div>
+  `;
+
+  const versionInput = content.querySelector<HTMLInputElement>('#apk-update-version')!;
+  const bodyInput = content.querySelector<HTMLInputElement>('#apk-update-body')!;
+
+  showFormModal({
+    title: 'Đẩy thông báo cập nhật APK',
+    content,
+    confirmLabel: 'Gửi push ngay',
+    onConfirm: async () => {
+      try {
+        const res = await adminApi.notifyApkUpdate({
+          version: versionInput.value.trim() || undefined,
+          body: bodyInput.value.trim() || undefined,
+        });
+        if (!res.fcmConfigured) {
+          showToast('API chưa cấu hình FCM_SERVICE_ACCOUNT_JSON.', 'error');
+          return;
+        }
+        showToast(
+          `Đã gửi thông báo v${res.version} tới ${res.fcmSent}/${res.tokensTargeted} thiết bị Android.`,
+          'success',
+        );
+      } catch (err) {
+        showToast(errorMessage(err, 'Không gửi được thông báo cập nhật APK.'), 'error');
+        throw err;
+      }
+    },
+  });
+
+  setTimeout(() => versionInput.focus(), 80);
 }
 
 function openResetModal(onDone: () => void): void {

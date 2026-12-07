@@ -9,7 +9,7 @@ import {
   resolveRecipientCardForDate,
   type OccasionCardRow,
 } from './occasion-schedule';
-import { sendPushToUser } from './push';
+import { checkAndNotifyNewApkRelease, sendPushToUser } from './push';
 import { deleteStoredFile } from './storage';
 import { getVNDateKey } from './streak';
 
@@ -447,6 +447,19 @@ export async function runScheduledTasks(env: WorkerEnv, now: Date = new Date()):
       }
     } catch (err) {
       logger.error('Cron cleanup error', err);
+    }
+  }
+
+  // 5) Every 15 minutes: detect newly published GitHub APK release and push FCM to Android devices
+  if (vnClock.minute % 15 === 0) {
+    const bucketKey = `${vnClock.dateKey}-${String(vnClock.hour).padStart(2, '0')}:${String(vnClock.minute).padStart(2, '0')}`;
+    const locked = await claimDailyCronLock(env.DB, 'cron:apk-update-check', bucketKey);
+    if (locked) {
+      try {
+        await checkAndNotifyNewApkRelease(env, config);
+      } catch (err) {
+        logger.error('Cron APK update check error', err);
+      }
     }
   }
 }

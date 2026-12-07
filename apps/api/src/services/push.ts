@@ -1,5 +1,5 @@
 import type { AppConfig, WorkerEnv } from '../config/env';
-import { execute, findUserById, queryAll } from '../db/d1';
+import { execute, findUserById, queryAll, queryOne } from '../db/d1';
 import { parseJsonSafe, type PushSubscriptionRow } from '../db/types';
 import { base64UrlEncode } from '../utils/crypto';
 import { logger } from '../utils/logger';
@@ -14,7 +14,8 @@ export type PushActionType =
   | 'message'
   | 'journey'
   | 'occasion_revealed'
-  | 'occasion_prep';
+  | 'occasion_prep'
+  | 'app_update';
 
 export interface PushPayload {
   title: string;
@@ -32,6 +33,7 @@ export interface PushPayload {
   senderName?: string;
   senderAvatar?: string;
   photoUrl?: string;
+  version?: string;
 }
 
 function normalizePushActionType(payload: PushPayload): PushActionType {
@@ -53,6 +55,8 @@ function normalizePushActionType(payload: PushPayload): PushActionType {
       return 'occasion_revealed';
     case 'occasion_prep':
       return 'occasion_prep';
+    case 'app_update':
+      return 'app_update';
     default:
       return 'reminder';
   }
@@ -188,6 +192,7 @@ async function sendSingleFcm(
   };
   if (payload.checkinId) dataPayload.checkinId = payload.checkinId;
   if (payload.messageId) dataPayload.messageId = payload.messageId;
+  if (payload.version) dataPayload.version = payload.version;
   if (senderAvatar) dataPayload.senderAvatar = senderAvatar;
 
   const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(sa.project_id)}/messages:send`;
@@ -337,4 +342,194 @@ export async function sendPushToUser(
   }
 
   return { webSent, fcmSent };
+}
+
+export const APK_UPDATE_KV_KEY = 'apk:last_notified_version';
+const GITHUB_LATEST_RELEASE_URL = 'https://api.github.com/repos/aiThss/check-in-love/releases/latest';
+
+export interface LatestApkRelease {
+  version: string;
+  tagName: string;
+  hasApkAsset: boolean;
+}
+
+export async function fetchLatestGithubApkRelease(): Promise<LatestApkRelease | null> {
+  try {
+    const res = await fetch(GITHUB_LATEST_RELEASE_URL, {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'CheckInLoveAPI',
+      },
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      tag_name?: string;
+      assets?: Array<{ name?: string }>;
+    };
+    const tagName = (json.tag_name ?? '').trim();
+    const version = tagName.replace(/^v/i, '');
+    if (!version) return null;
+    const hasApkAsset = Boolean(json.assets?.some((a) => (a.name ?? '').toLowerCase().endsWith('.apk')));
+    return { version, tagName, hasApkAsset };
+  } catch (err) {
+    logger.warn('Failed to fetch latest GitHub APK release', { err: String(err) });
+    return null;
+  }
+}
+
+export interface AppUpdateBroadcastResult {
+  version: string;
+  usersTargeted: number;
+  tokensTargeted: number;
+  fcmSent: number;
+  fcmFailed: number;
+  tokensPruned: number;
+  fcmConfigured: boolean;
+}
+
+/**
+ * Broadcasts a high-priority FCM data push to every active Android APK device so users get
+ * notified immediately when a new APK release is published.
+ */
+export async function broadcastAppUpdatePush(
+  env: Pick<WorkerEnv, 'DB'>,
+  config: AppConfig,
+  params: { version: string; title?: string; body?: string },
+): Promise<AppUpdateBroadcastResult> {
+  const version = params.version.trim().replace(/^v/i, '');
+  const title = params.title?.trim() || `Check IN Love có bản cập nhật v${version} ✨`;
+  const body =
+    params.body?.trim() ||
+    'Chạm để mở ứng dụng và tải phiên bản mới nhất với các cải tiến mới.';
+
+  const rows = await queryAll<{ id: string; fcm_tokens_json: string }>(
+    env.DB,
+    `SELECT id, fcm_tokens_json FROM users
+     WHERE status = 'active' AND role = 'user'
+       AND fcm_tokens_json IS NOT NULL AND fcm_tokens_json != '[]'`,
+  );
+
+  const userTokens = rows
+    .map((row) => ({
+      userId: row.id,
+      tokens: parseJsonSafe<string[]>(row.fcm_tokens_json, []).filter(Boolean),
+    }))
+    .filter((entry) => entry.tokens.length > 0);
+
+  const usersTargeted = userTokens.length;
+  const tokensTargeted = userTokens.reduce((sum, entry) => sum + entry.tokens.length, 0);
+  const sa = parseServiceAccount(config.FCM_SERVICE_ACCOUNT_JSON);
+  if (!sa) {
+    return {
+      version,
+      usersTargeted,
+      tokensTargeted,
+      fcmSent: 0,
+      fcmFailed: 0,
+      tokensPruned: 0,
+      fcmConfigured: false,
+    };
+  }
+  if (tokensTargeted === 0) {
+    return {
+      version,
+      usersTargeted: 0,
+      tokensTargeted: 0,
+      fcmSent: 0,
+      fcmFailed: 0,
+      tokensPruned: 0,
+      fcmConfigured: true,
+    };
+  }
+
+  const accessToken = await getFcmAccessToken(sa);
+  const payload: PushPayload = {
+    title,
+    body,
+    actionType: 'app_update',
+    kind: 'app_update',
+    type: 'app_update',
+    targetUrl: '/app/profile',
+    url: '/app/profile',
+    senderName: 'Check IN Love',
+    version,
+  };
+
+  let fcmSent = 0;
+  let fcmFailed = 0;
+  let tokensPruned = 0;
+
+  for (const entry of userTokens) {
+    const tokensToRemove = new Set<string>();
+    await Promise.all(
+      entry.tokens.map(async (token) => {
+        const result = await sendSingleFcm(sa, accessToken, token, payload, config.PUBLIC_BASE_URL);
+        if (result.ok) {
+          fcmSent += 1;
+        } else {
+          fcmFailed += 1;
+          if (result.removeToken) tokensToRemove.add(token);
+        }
+      }),
+    );
+
+    if (tokensToRemove.size > 0) {
+      tokensPruned += tokensToRemove.size;
+      const remaining = entry.tokens.filter((t) => !tokensToRemove.has(t));
+      await execute(
+        env.DB,
+        'UPDATE users SET fcm_tokens_json = ?, updated_at = ? WHERE id = ?',
+        [JSON.stringify(remaining), new Date().toISOString(), entry.userId],
+      );
+    }
+  }
+
+  return {
+    version,
+    usersTargeted,
+    tokensTargeted,
+    fcmSent,
+    fcmFailed,
+    tokensPruned,
+    fcmConfigured: true,
+  };
+}
+
+export async function recordLastNotifiedApkVersion(db: D1Database, version: string): Promise<void> {
+  await execute(
+    db,
+    `INSERT INTO system_kv (key, value, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [APK_UPDATE_KV_KEY, version.trim().replace(/^v/i, ''), new Date().toISOString()],
+  );
+}
+
+/**
+ * Checks GitHub Releases for a new APK version. Seeds on first run (never spams old releases),
+ * then automatically broadcasts an FCM push once whenever a newer release with an APK asset appears.
+ */
+export async function checkAndNotifyNewApkRelease(
+  env: Pick<WorkerEnv, 'DB'>,
+  config: AppConfig,
+): Promise<{ action: 'noop' | 'seeded' | 'notified'; version?: string; result?: AppUpdateBroadcastResult }> {
+  const latest = await fetchLatestGithubApkRelease();
+  if (!latest || !latest.hasApkAsset) return { action: 'noop' };
+
+  const stored = await queryOne<{ value: string }>(
+    env.DB,
+    'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
+    [APK_UPDATE_KV_KEY],
+  );
+  if (!stored?.value) {
+    await recordLastNotifiedApkVersion(env.DB, latest.version);
+    return { action: 'seeded', version: latest.version };
+  }
+  if (stored.value === latest.version) {
+    return { action: 'noop', version: latest.version };
+  }
+
+  await recordLastNotifiedApkVersion(env.DB, latest.version);
+  const result = await broadcastAppUpdatePush(env, config, { version: latest.version });
+  return { action: 'notified', version: latest.version, result };
 }

@@ -53,6 +53,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         val targetUrl: String
         val photoUrl: String?
         val messageId: String?
+        val appVersion: String?
 
         if (data.isNotEmpty()) {
             title = data["title"] ?: notification?.title ?: "Check in Love"
@@ -63,6 +64,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             targetUrl = data["targetUrl"] ?: "/app/home"
             photoUrl = data["photoUrl"]
             messageId = data["messageId"]
+            appVersion = data["version"]
         } else if (notification != null) {
             title = notification.title ?: "Check in Love"
             body = notification.body ?: ""
@@ -72,7 +74,16 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             targetUrl = "/app/home"
             photoUrl = null
             messageId = null
+            appVersion = null
         } else {
+            return
+        }
+
+        if (actionType == "app_update") {
+            if (!appVersion.isNullOrBlank() && isInstalledVersionAtLeast(appVersion)) {
+                return
+            }
+            showAppUpdateNotification(title, body, targetUrl)
             return
         }
 
@@ -96,6 +107,81 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Widget update failed", e)
+        }
+    }
+
+    private fun isInstalledVersionAtLeast(targetVersion: String): Boolean {
+        val current = try {
+            packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+        if (current.isBlank()) return false
+        val leftParts = current.removePrefix("v").split(".", "-", "_").map { it.toIntOrNull() ?: 0 }
+        val rightParts = targetVersion.removePrefix("v").split(".", "-", "_").map { it.toIntOrNull() ?: 0 }
+        val max = maxOf(leftParts.size, rightParts.size)
+        for (i in 0 until max) {
+            val l = leftParts.getOrElse(i) { 0 }
+            val r = rightParts.getOrElse(i) { 0 }
+            if (l != r) return l > r
+        }
+        return true
+    }
+
+    private fun showAppUpdateNotification(title: String, body: String, targetUrl: String) {
+        try {
+            val channelId = "app_updates"
+            val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val channel = NotificationChannel(
+                    channelId,
+                    "Cập nhật ứng dụng",
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = "Thông báo khi Check IN Love có phiên bản APK mới"
+                    enableLights(true)
+                    enableVibration(true)
+                    lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                }
+                notificationManager.createNotificationChannel(channel)
+            }
+
+            val intent = Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+                putExtra("targetUrl", targetUrl)
+                putExtra("forceCheckUpdate", true)
+            }
+            val pendingIntent = PendingIntent.getActivity(
+                this,
+                APP_UPDATE_NOTIFICATION_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+            val largeIcon = BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher)
+            val notification = NotificationCompat.Builder(this, channelId)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setLargeIcon(largeIcon)
+                .setColor(ContextCompat.getColor(this, R.color.notification_color))
+                .setContentTitle(title.ifBlank { "Check IN Love có bản cập nhật mới" })
+                .setContentText(body.ifBlank { "Chạm để mở ứng dụng và cập nhật ngay." })
+                .setStyle(
+                    NotificationCompat.BigTextStyle()
+                        .setBigContentTitle(title.ifBlank { "Check IN Love có bản cập nhật mới" })
+                        .bigText(body.ifBlank { "Chạm để mở ứng dụng và cập nhật ngay." }),
+                )
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setSound(defaultSoundUri)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .build()
+
+            notificationManager.notify(APP_UPDATE_NOTIFICATION_ID, notification)
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to show app update notification", e)
         }
     }
 
@@ -345,6 +431,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
         private const val TAG = "LoveCheckFCM"
+        private const val APP_UPDATE_NOTIFICATION_ID = 9001
         private val notificationIdGenerator = AtomicInteger(1000)
     }
 }

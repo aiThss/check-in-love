@@ -624,6 +624,8 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private var pendingForceUpdateCheck = false
+
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -631,6 +633,10 @@ class MainActivity : FragmentActivity() {
         applySecureFlag()
         if (SecureTokenStore.isAppLockEnabled(this)) {
             appLocked = true
+        }
+        if (intent?.getBooleanExtra("forceCheckUpdate", false) == true) {
+            intent.removeExtra("forceCheckUpdate")
+            pendingForceUpdateCheck = true
         }
         captureIncomingShare(intent)
 
@@ -856,7 +862,13 @@ class MainActivity : FragmentActivity() {
             appLocked = false
         }
         backgroundedAtMs = 0L
-        if (!restorePendingUpdateDownload()) {
+        if (pendingForceUpdateCheck) {
+            pendingForceUpdateCheck = false
+            synchronized(updateCheckLock) { lastUpdateCheckAt = 0L }
+            if (!restorePendingUpdateDownload()) {
+                checkUpdate(force = true)
+            }
+        } else if (!restorePendingUpdateDownload()) {
             checkUpdate()
         }
     }
@@ -959,6 +971,13 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        if (intent.getBooleanExtra("forceCheckUpdate", false)) {
+            intent.removeExtra("forceCheckUpdate")
+            synchronized(updateCheckLock) { lastUpdateCheckAt = 0L }
+            if (!restorePendingUpdateDownload()) {
+                checkUpdate(force = true)
+            }
+        }
         captureIncomingShare(intent)
         val url = initialUrlFromIntent(intent)
         if (url != APP_URL) {
@@ -1288,11 +1307,11 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
-    private fun checkUpdate() {
+    private fun checkUpdate(force: Boolean = false) {
         val now = android.os.SystemClock.elapsedRealtime()
         synchronized(updateCheckLock) {
             if (updateCheckRunning || updateUiState != null) return
-            if (now - lastUpdateCheckAt < UPDATE_CHECK_INTERVAL_MS) return
+            if (!force && now - lastUpdateCheckAt < UPDATE_CHECK_INTERVAL_MS) return
             updateCheckRunning = true
             lastUpdateCheckAt = now
         }
