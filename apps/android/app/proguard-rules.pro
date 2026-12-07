@@ -12,10 +12,10 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
-# Keep Credential Manager / Google ID classes used reflectively
+# Keep Credential Manager / Google ID / Play Services Auth Parcelables used reflectively
 -keep class androidx.credentials.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
--keep class com.google.android.gms.auth.api.identity.** { *; }
+-keep class com.google.android.gms.auth.** { *; }
 
 # Keep Firebase Messaging service
 -keep class com.example.lovecheck.MyFirebaseMessagingService { *; }
