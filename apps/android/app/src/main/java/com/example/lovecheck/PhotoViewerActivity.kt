@@ -51,6 +51,9 @@ class PhotoViewerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (SecureTokenStore.isAppLockEnabled(this)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        }
 
         val photoUrl  = intent.getStringExtra("photoUrl")  ?: ""
         val caption   = intent.getStringExtra("caption")   ?: ""
@@ -73,14 +76,27 @@ class PhotoViewerActivity : ComponentActivity() {
 
     private fun downloadPhoto(url: String, fileName: String) {
         if (url.isEmpty()) return
+        val uri = Uri.parse(url)
+        val host = uri.host?.lowercase(java.util.Locale.US) ?: return
+        if (!uri.scheme.equals("https", ignoreCase = true) ||
+            !(host == "couple.io.vn" || host == "api.couple.io.vn" || host.endsWith(".r2.dev"))
+        ) {
+            return
+        }
+        val safeName = fileName.substringAfterLast('/').substringAfterLast('\\')
+            .replace("..", "")
+            .replace(Regex("[^0-9A-Za-z._-]"), "_")
+            .trim('.', '_')
+            .take(80)
+            .ifBlank { "checkin-love.jpg" }
         try {
-            val request = DownloadManager.Request(Uri.parse(url))
-                .setTitle(fileName)
+            val request = DownloadManager.Request(uri)
+                .setTitle(safeName)
                 .setDescription("Đang tải ảnh check-in...")
                 .setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
                 )
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
 
             val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             dm.enqueue(request)

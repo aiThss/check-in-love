@@ -11,6 +11,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -27,11 +28,13 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.provider.Settings
 import android.util.Log
 import android.util.Base64
 import android.view.View
+import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -39,14 +42,16 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialException
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -88,6 +93,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import java.io.File
 import java.io.IOException
 import java.net.URL
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -100,7 +106,9 @@ import org.json.JSONObject
 
 class LoveCheckBridge(
     private val context: Context,
+    private val isTrustedPage: () -> Boolean,
     private val onGoogleSignInRequested: () -> Unit,
+    private val onAppLockChanged: (Boolean) -> Unit,
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -112,8 +120,31 @@ class LoveCheckBridge(
         return "https://couple.io.vn/${trimmedUrl.trimStart('/')}"
     }
 
+    private fun isAllowedDownloadUrl(rawUrl: String): Boolean {
+        val uri = Uri.parse(rawUrl)
+        val host = uri.host?.lowercase(Locale.US) ?: return false
+        return uri.scheme.equals("https", ignoreCase = true) &&
+            (host == "couple.io.vn" || host == "api.couple.io.vn")
+    }
+
+    private fun isAllowedMediaUrl(rawUrl: String): Boolean {
+        val uri = Uri.parse(rawUrl)
+        val host = uri.host?.lowercase(Locale.US) ?: return false
+        return uri.scheme.equals("https", ignoreCase = true) &&
+            (host == "couple.io.vn" || host == "api.couple.io.vn" || host.endsWith(".r2.dev"))
+    }
+
+    private fun sanitizeFilename(rawName: String): String {
+        val leaf = rawName.substringAfterLast('/').substringAfterLast('\\')
+            .replace("..", "")
+            .replace(Regex("[^0-9A-Za-z._-]"), "_")
+            .trim('.', '_')
+        return leaf.take(80).ifBlank { "lovecheck-media.jpg" }
+    }
+
     @JavascriptInterface
     fun updateWidget(streak: Int, partnerName: String) {
+        if (!isTrustedPage()) return
         LoveCheckWidgetProvider.updateWidgetData(context, streak, partnerName)
     }
 
@@ -125,24 +156,33 @@ class LoveCheckBridge(
         imageUrl: String?,
         timestamp: String?,
     ) {
+        if (!isTrustedPage()) return
+        val safeImageUrl = imageUrl?.let(::resolveRemoteUrl)?.takeIf(::isAllowedMediaUrl)
         LoveCheckQuickWidgetProvider.updatePartnerCheckin(
             context,
             partnerName,
             checkinType,
             text,
-            imageUrl,
+            safeImageUrl,
             timestamp,
         )
     }
 
     @JavascriptInterface
     fun downloadFile(url: String, filename: String) {
+        if (!isTrustedPage()) return
         try {
-            val request = DownloadManager.Request(Uri.parse(resolveRemoteUrl(url)))
-                .setTitle(filename)
+            val resolved = resolveRemoteUrl(url)
+            if (!isAllowedDownloadUrl(resolved)) {
+                Log.w("LoveCheckBridge", "Blocked download from untrusted URL")
+                return
+            }
+            val safeName = sanitizeFilename(filename)
+            val request = DownloadManager.Request(Uri.parse(resolved))
+                .setTitle(safeName)
                 .setDescription("Đang tải ảnh check-in...")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
 
             val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             downloadManager.enqueue(request)
@@ -159,14 +199,19 @@ class LoveCheckBridge(
         dateStr: String,
         fileName: String,
     ) {
+        if (!isTrustedPage()) return
         try {
             val resolvedPhotoUrl = resolveRemoteUrl(photoUrl)
+            if (!isAllowedMediaUrl(resolvedPhotoUrl)) {
+                Log.w("LoveCheckBridge", "Blocked PhotoViewer URL outside allowed media hosts")
+                return
+            }
             val intent = Intent(context, PhotoViewerActivity::class.java).apply {
                 putExtra("photoUrl", resolvedPhotoUrl)
                 putExtra("caption", caption)
                 putExtra("ownerName", ownerName)
                 putExtra("dateStr", dateStr)
-                putExtra("fileName", fileName)
+                putExtra("fileName", sanitizeFilename(fileName))
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             context.startActivity(intent)
@@ -177,6 +222,7 @@ class LoveCheckBridge(
 
     @JavascriptInterface
     fun signInWithGoogle() {
+        if (!isTrustedPage()) return
         mainHandler.post(onGoogleSignInRequested)
     }
 
@@ -187,20 +233,47 @@ class LoveCheckBridge(
      */
     @JavascriptInterface
     fun getFcmToken(): String {
+        if (!isTrustedPage()) return ""
         val prefs = context.getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
         return prefs.getString("fcm_token", "").orEmpty()
     }
 
     @JavascriptInterface
     fun setAuthToken(token: String?) {
-        val prefs = context.getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
-        prefs.edit().apply {
-            if (token.isNullOrBlank()) remove("auth_token") else putString("auth_token", token)
-        }.apply()
+        if (!isTrustedPage()) return
+        if (token.isNullOrBlank()) {
+            SecureTokenStore.clear(context)
+        } else {
+            SecureTokenStore.saveAccessToken(context, token)
+        }
+    }
+
+    @JavascriptInterface
+    fun setAuthSession(accessToken: String?, refreshToken: String?) {
+        if (!isTrustedPage()) return
+        if (accessToken.isNullOrBlank()) {
+            SecureTokenStore.clear(context)
+        } else {
+            SecureTokenStore.saveSession(context, accessToken, refreshToken)
+        }
+    }
+
+    @JavascriptInterface
+    fun setAppLock(enabled: Boolean) {
+        if (!isTrustedPage()) return
+        SecureTokenStore.setAppLockEnabled(context, enabled)
+        mainHandler.post { onAppLockChanged(enabled) }
+    }
+
+    @JavascriptInterface
+    fun isAppLockEnabled(): Boolean {
+        if (!isTrustedPage()) return false
+        return SecureTokenStore.isAppLockEnabled(context)
     }
 
     @JavascriptInterface
     fun getFcmDebugInfo(): String {
+        if (!isTrustedPage()) return "{}"
         val prefs = context.getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
         val token = prefs.getString("fcm_token", "").orEmpty()
         val error = prefs.getString("fcm_error", "").orEmpty()
@@ -211,6 +284,7 @@ class LoveCheckBridge(
 
     @JavascriptInterface
     fun getPendingShareData(): String {
+        if (!isTrustedPage()) return "{\"text\":\"\",\"images\":[]}"
         val prefs = context.getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
         val text = prefs.getString("pending_share_text", "").orEmpty()
         val uriValues = prefs.getString("pending_share_uris", "").orEmpty()
@@ -329,6 +403,7 @@ class LoveCheckBridge(
         senderAvatar: String?,
         messageId: String?
     ) {
+        if (!isTrustedPage()) return
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 val displayTitle = normalizeLocalNotificationTitle(title)
@@ -453,7 +528,7 @@ class LoveCheckBridge(
     }
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var fileChooserActive = false
@@ -461,8 +536,14 @@ class MainActivity : ComponentActivity() {
     private var cameraPhotoUri: Uri? = null
     private var cameraPhotoFile: File? = null
     private var webView: WebView? = null
+    @Volatile private var currentPageUrl: String? = APP_URL
     private var pendingFcmToken: String? = null
     private var webPageLoaded = false
+    private var appLocked by mutableStateOf(false)
+    private var backgroundedAtMs: Long = 0L
+    private var biometricPromptInFlight = false
+    private val isDebuggableApp: Boolean
+        get() = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
     private var pendingShareUris: List<Uri> = emptyList()
     private var pendingShareText: String = ""
     private val updateCheckLock = Any()
@@ -546,6 +627,11 @@ class MainActivity : ComponentActivity() {
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WebView.setWebContentsDebuggingEnabled(isDebuggableApp)
+        applySecureFlag()
+        if (SecureTokenStore.isAppLockEnabled(this)) {
+            appLocked = true
+        }
         captureIncomingShare(intent)
 
         val filter = IntentFilter("com.example.lovecheck.FCM_TOKEN_UPDATE")
@@ -591,8 +677,8 @@ class MainActivity : ComponentActivity() {
                         settings.javaScriptEnabled = true
                         settings.domStorageEnabled = true
                         settings.databaseEnabled = true
-                        settings.allowFileAccess = true
-                        settings.allowContentAccess = true
+                        settings.allowFileAccess = false
+                        settings.allowContentAccess = false
                         settings.mediaPlaybackRequiresUserGesture = false
                         settings.loadsImagesAutomatically = true
                         settings.javaScriptCanOpenWindowsAutomatically = true
@@ -607,14 +693,36 @@ class MainActivity : ComponentActivity() {
                             settings.userAgentString + " LoveCheckAndroidWrapper/$versionName"
 
                         addJavascriptInterface(
-                            LoveCheckBridge(context.applicationContext) {
-                                startNativeGoogleSignIn()
-                            },
+                            LoveCheckBridge(
+                                context = context.applicationContext,
+                                isTrustedPage = { isTrustedBridgePage() },
+                                onGoogleSignInRequested = { startNativeGoogleSignIn() },
+                                onAppLockChanged = { applySecureFlag() },
+                            ),
                             "LoveCheckAndroid",
                         )
 
                         webViewClient = object : WebViewClient() {
+                            override fun onPageStarted(
+                                view: WebView,
+                                url: String?,
+                                favicon: Bitmap?,
+                            ) {
+                                currentPageUrl = url
+                                super.onPageStarted(view, url, favicon)
+                            }
+
+                            override fun doUpdateVisitedHistory(
+                                view: WebView,
+                                url: String?,
+                                isReload: Boolean,
+                            ) {
+                                currentPageUrl = url
+                                super.doUpdateVisitedHistory(view, url, isReload)
+                            }
+
                             override fun onPageFinished(view: WebView, url: String) {
+                                currentPageUrl = url
                                 super.onPageFinished(view, url)
                                 webPageLoaded = true
                                 dispatchPendingShareToWeb()
@@ -658,7 +766,7 @@ class MainActivity : ComponentActivity() {
                                     return true
                                 }
 
-                                if (isAllowedInWebView(request.url)) {
+                                if (isAllowedInWebView(request.url, isDebuggableApp)) {
                                     return false
                                 }
 
@@ -725,6 +833,10 @@ class MainActivity : ComponentActivity() {
                         onSecondary = { onUpdateSecondaryAction(state) },
                     )
                 }
+
+                if (appLocked) {
+                    AppLockOverlay(onUnlock = { promptBiometricUnlock() })
+                }
             }
         }
 
@@ -733,9 +845,80 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        applySecureFlag()
+        if (SecureTokenStore.isAppLockEnabled(this)) {
+            val awayMs = if (backgroundedAtMs > 0L) SystemClock.elapsedRealtime() - backgroundedAtMs else 0L
+            if (appLocked || awayMs >= APP_LOCK_TIMEOUT_MS) {
+                appLocked = true
+                promptBiometricUnlock()
+            }
+        } else {
+            appLocked = false
+        }
+        backgroundedAtMs = 0L
         if (!restorePendingUpdateDownload()) {
             checkUpdate()
         }
+    }
+
+    override fun onStop() {
+        backgroundedAtMs = SystemClock.elapsedRealtime()
+        super.onStop()
+    }
+
+    private fun applySecureFlag() {
+        if (SecureTokenStore.isAppLockEnabled(this)) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        }
+    }
+
+    private fun isTrustedBridgePage(): Boolean {
+        val raw = currentPageUrl ?: return false
+        val uri = Uri.parse(raw)
+        val host = uri.host?.lowercase(Locale.US) ?: return false
+        if (uri.scheme.equals("https", ignoreCase = true) && host == "couple.io.vn") {
+            return true
+        }
+        return isDebuggableApp && host in debugAllowedHosts
+    }
+
+    private fun promptBiometricUnlock() {
+        if (biometricPromptInFlight || !appLocked) return
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        val canAuth = BiometricManager.from(this).canAuthenticate(authenticators)
+        if (canAuth != BiometricManager.BIOMETRIC_SUCCESS) {
+            appLocked = false
+            return
+        }
+        biometricPromptInFlight = true
+        val executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(
+            this,
+            executor,
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    biometricPromptInFlight = false
+                    appLocked = false
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    biometricPromptInFlight = false
+                }
+
+                override fun onAuthenticationFailed() {
+                    // Prompt remains open for retry.
+                }
+            },
+        )
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Mở khóa Check IN Love")
+            .setSubtitle("Xác thực vân tay, khuôn mặt hoặc PIN thiết bị")
+            .setAllowedAuthenticators(authenticators)
+            .build()
+        prompt.authenticate(info)
     }
 
     override fun onPause() {
@@ -894,11 +1077,11 @@ class MainActivity : ComponentActivity() {
                 "$APP_URL${if (targetUrl.startsWith("/")) "" else "/"}$targetUrl"
             }
             val uri = Uri.parse(fullUrl)
-            if (isAllowedInWebView(uri)) return fullUrl
+            if (isAllowedInWebView(uri, isDebuggableApp)) return fullUrl
         }
 
         val data = intent?.data ?: return APP_URL
-        return if (isAllowedInWebView(data)) data.toString() else APP_URL
+        return if (isAllowedInWebView(data, isDebuggableApp)) data.toString() else APP_URL
     }
 
     private fun installAndroidCardLayoutGuard(view: WebView) {
@@ -1138,18 +1321,27 @@ class MainActivity : ComponentActivity() {
                     if (compareVersions(latestVersion, currentVersion) > 0) {
                         val assets = json.getJSONArray("assets")
                         var apkUrl: String? = null
+                        var expectedSha256: String? = null
+                        val releaseBody = json.optString("body", "")
 
                         for (i in 0 until assets.length()) {
                             val asset = assets.getJSONObject(i)
                             if (asset.getString("name").endsWith(".apk", ignoreCase = true)) {
-                                apkUrl = asset.getString("browser_download_url")
+                                val candidate = asset.getString("browser_download_url")
+                                if (isTrustedUpdateApkUrl(candidate)) {
+                                    apkUrl = candidate
+                                    expectedSha256 = extractExpectedSha256(
+                                        asset.optString("digest", ""),
+                                        releaseBody,
+                                    )
+                                }
                                 break
                             }
                         }
 
                         if (apkUrl != null) {
                             runOnUiThread {
-                                showUpdateAvailable(latestVersion, apkUrl)
+                                showUpdateAvailable(latestVersion, apkUrl, expectedSha256)
                             }
                         }
                     }
@@ -1165,7 +1357,7 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
-    private fun showUpdateAvailable(version: String, url: String) {
+    private fun showUpdateAvailable(version: String, url: String, expectedSha256: String? = null) {
         if (isFinishing || isDestroyed || updateUiState != null) return
 
         val stickerPatchNote = if (compareVersions(version, STICKER_PATCH_VERSION) >= 0) {
@@ -1177,13 +1369,14 @@ class MainActivity : ComponentActivity() {
             stage = UpdateStage.AVAILABLE,
             version = version,
             apkUrl = url,
+            expectedSha256 = expectedSha256,
             detail = "Đã có Check IN Love v$version.$stickerPatchNote",
         )
     }
 
     private fun onUpdatePrimaryAction(state: UpdateUiState) {
         when (state.stage) {
-            UpdateStage.AVAILABLE -> startUpdateDownload(state.version, state.apkUrl)
+            UpdateStage.AVAILABLE -> startUpdateDownload(state.version, state.apkUrl, state.expectedSha256)
             UpdateStage.DOWNLOADING -> Unit
             UpdateStage.READY -> installDownloadedUpdate()
             UpdateStage.FAILED -> {
@@ -1193,7 +1386,7 @@ class MainActivity : ComponentActivity() {
                     synchronized(updateCheckLock) { lastUpdateCheckAt = 0L }
                     checkUpdate()
                 } else {
-                    startUpdateDownload(state.version, state.apkUrl)
+                    startUpdateDownload(state.version, state.apkUrl, state.expectedSha256)
                 }
             }
         }
@@ -1213,8 +1406,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startUpdateDownload(version: String, apkUrl: String?) {
-        if (apkUrl.isNullOrBlank()) return
+    private fun startUpdateDownload(version: String, apkUrl: String?, expectedSha256: String? = null) {
+        if (apkUrl.isNullOrBlank() || !isTrustedUpdateApkUrl(apkUrl)) {
+            Log.w(TAG, "Blocked APK update download from untrusted URL")
+            return
+        }
 
         clearStoredUpdateDownload(removeDownload = true)
         val fileVersion = version.replace(Regex("[^0-9A-Za-z._-]"), "_")
@@ -1234,6 +1430,7 @@ class MainActivity : ComponentActivity() {
                 .putLong(UPDATE_DOWNLOAD_ID, downloadId)
                 .putString(UPDATE_DOWNLOAD_VERSION, version)
                 .putString(UPDATE_DOWNLOAD_URL, apkUrl)
+                .putString(UPDATE_DOWNLOAD_SHA256, expectedSha256.orEmpty())
                 .apply()
             updateUiState = UpdateUiState(
                 stage = UpdateStage.DOWNLOADING,
@@ -1422,6 +1619,16 @@ class MainActivity : ComponentActivity() {
             return
         }
 
+        val expectedSha256 = updatePreferences().getString(UPDATE_DOWNLOAD_SHA256, "").orEmpty()
+        if (expectedSha256.isNotBlank() && !verifyApkSha256(apkUri, expectedSha256)) {
+            clearStoredUpdateDownload(removeDownload = true)
+            updateUiState = updateUiState?.copy(
+                stage = UpdateStage.FAILED,
+                detail = "Tệp cập nhật không khớp mã kiểm tra SHA-256. Đã hủy cài đặt.",
+            )
+            return
+        }
+
         try {
             startActivity(
                 Intent(Intent.ACTION_VIEW).apply {
@@ -1473,7 +1680,27 @@ class MainActivity : ComponentActivity() {
             .remove(UPDATE_DOWNLOAD_ID)
             .remove(UPDATE_DOWNLOAD_VERSION)
             .remove(UPDATE_DOWNLOAD_URL)
+            .remove(UPDATE_DOWNLOAD_SHA256)
             .apply()
+    }
+
+    private fun verifyApkSha256(apkUri: Uri, expectedHex: String): Boolean {
+        return try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            contentResolver.openInputStream(apkUri)?.use { input ->
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read <= 0) break
+                    digest.update(buffer, 0, read)
+                }
+            } ?: return false
+            val actualHex = digest.digest().joinToString("") { "%02x".format(it) }
+            actualHex.equals(expectedHex.trim(), ignoreCase = true)
+        } catch (error: Exception) {
+            Log.e(TAG, "Unable to verify downloaded APK SHA-256", error)
+            false
+        }
     }
 
     private fun updatePreferences() =
@@ -1498,11 +1725,16 @@ class MainActivity : ComponentActivity() {
         private const val UPDATE_DOWNLOAD_ID = "download_id"
         private const val UPDATE_DOWNLOAD_VERSION = "download_version"
         private const val UPDATE_DOWNLOAD_URL = "download_url"
+        private const val UPDATE_DOWNLOAD_SHA256 = "download_sha256"
         private const val FILE_CHOOSER_BACK_GUARD_MS = 1200L
+        private const val APP_LOCK_TIMEOUT_MS = 30_000L
 
-        private val allowedHosts = setOf(
+        private val releaseAllowedHosts = setOf(
             "couple.io.vn",
             "api.couple.io.vn",
+        )
+
+        private val debugAllowedHosts = setOf(
             "localhost",
             "127.0.0.1",
             "10.0.2.2",
@@ -1522,9 +1754,31 @@ class MainActivity : ComponentActivity() {
             return 0
         }
 
-        private fun isAllowedInWebView(uri: Uri): Boolean {
-            val host = uri.host ?: return false
-            return host in allowedHosts
+        private fun isAllowedInWebView(uri: Uri, allowDebugHosts: Boolean): Boolean {
+            val host = uri.host?.lowercase(Locale.US) ?: return false
+            if (uri.scheme.equals("https", ignoreCase = true) && host in releaseAllowedHosts) {
+                return true
+            }
+            return allowDebugHosts && host in debugAllowedHosts
+        }
+
+        private fun isTrustedUpdateApkUrl(rawUrl: String): Boolean {
+            val uri = Uri.parse(rawUrl)
+            val host = uri.host?.lowercase(Locale.US) ?: return false
+            val path = uri.path.orEmpty()
+            return uri.scheme.equals("https", ignoreCase = true) &&
+                host == "github.com" &&
+                path.startsWith("/aiThss/check-in-love/releases/download/") &&
+                path.endsWith(".apk", ignoreCase = true)
+        }
+
+        private fun extractExpectedSha256(assetDigest: String, releaseBody: String): String? {
+            val cleanDigest = assetDigest.trim().removePrefix("sha256:").trim()
+            if (Regex("^[0-9a-fA-F]{64}$").matches(cleanDigest)) {
+                return cleanDigest.lowercase(Locale.US)
+            }
+            val bodyMatch = Regex("""(?i)sha-?256\s*[:=]\s*([0-9a-f]{64})""").find(releaseBody)
+            return bodyMatch?.groupValues?.getOrNull(1)?.lowercase(Locale.US)
         }
 
         private fun buildErrorHtml(): String = """
@@ -1599,9 +1853,49 @@ private data class UpdateUiState(
     val stage: UpdateStage,
     val version: String,
     val apkUrl: String?,
+    val expectedSha256: String? = null,
     val progress: Int = 0,
     val detail: String,
 )
+
+@Composable
+private fun AppLockOverlay(onUnlock: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF0D0E14)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = "Check IN Love đã khóa",
+                color = Color(0xFFF4F0E8),
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "Xác thực vân tay, khuôn mặt hoặc PIN của thiết bị để tiếp tục.",
+                color = Color(0xFFA8A5B3),
+                fontSize = 14.sp,
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Button(
+                onClick = onUnlock,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color(0xFFFF5C93),
+                    contentColor = Color.White,
+                ),
+                shape = RoundedCornerShape(999.dp),
+            ) {
+                Text("Mở khóa", fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
 
 private data class UpdateDownloadSnapshot(
     val status: Int,

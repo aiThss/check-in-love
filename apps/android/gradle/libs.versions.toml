@@ -20,6 +20,7 @@ coil = "3.2.0"
 googleServices = "4.4.2"
 work = "2.11.2"
 backdrop = "2.0.1"
+androidxBiometric = "1.1.0"
 
 
 [libraries]
@@ -53,6 +54,7 @@ coil-compose = { module = "io.coil-kt.coil3:coil-compose", version.ref = "coil" 
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coil" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
+androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "androidxBiometric" }
 
 
 [plugins]

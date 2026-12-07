@@ -33,7 +33,8 @@ android {
         release {
             // Missing LC_* props => AGP fails assembleRelease with "missing storeFile" (no silent fallback).
             signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -120,4 +121,7 @@ dependencies {
 
   // LoveMusic Liquid Glass shader backdrop
   implementation(libs.backdrop)
+
+  // Biometric / device credential app lock
+  implementation(libs.androidx.biometric)
 }

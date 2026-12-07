@@ -8,7 +8,7 @@ import { revokeRefreshToken } from './api/auth-tokens';
 /** Clear all data that belongs to the signed-in couple without reloading the app. */
 export function clearPrivateClientState(): void {
   // Revoke the session server-side too, otherwise a copied refresh token would outlive the sign-out.
-  revokeRefreshToken(getApiUrl(), store.getRefreshToken());
+  revokeRefreshToken(getApiUrl(), store.getRefreshToken?.() ?? null);
   try {
     localStorage.removeItem('lovecheck_app_lock_v1');
     window.LoveCheckAndroid?.setAppLock?.(false);

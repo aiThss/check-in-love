@@ -26,10 +26,10 @@ class NotificationReplyReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         Thread {
             try {
-                val token = context
-                    .getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
-                    .getString("auth_token", "")
-                    .orEmpty()
+                var token = SecureTokenStore.getAccessToken(context)
+                if (token.isBlank()) {
+                    token = SecureTokenStore.refreshAccessTokenBlocking(context).orEmpty()
+                }
                 if (token.isBlank()) {
                     throw IllegalStateException("No authenticated session is available")
                 }
@@ -44,23 +44,16 @@ class NotificationReplyReceiver : BroadcastReceiver() {
                     )
                 }.toString()
 
-                val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
-                    requestMethod = "POST"
-                    doOutput = true
-                    connectTimeout = 8_000
-                    readTimeout = 8_000
-                    setRequestProperty("Authorization", "Bearer $token")
-                    setRequestProperty("Content-Type", "application/json")
-                    setRequestProperty("Accept", "application/json")
+                var status = postReply(token, requestBody)
+                if (status == 401) {
+                    val refreshed = SecureTokenStore.refreshAccessTokenBlocking(context)
+                    if (!refreshed.isNullOrBlank()) {
+                        status = postReply(refreshed, requestBody)
+                    }
                 }
-                connection.outputStream.use { output ->
-                    output.write(requestBody.toByteArray(Charsets.UTF_8))
-                }
-                val status = connection.responseCode
                 if (status !in 200..299) {
                     throw IllegalStateException("Reply API returned HTTP $status")
                 }
-                connection.disconnect()
 
                 val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
                 if (notificationId >= 0) {
@@ -73,6 +66,26 @@ class NotificationReplyReceiver : BroadcastReceiver() {
                 pendingResult.finish()
             }
         }.start()
+    }
+
+    private fun postReply(token: String, requestBody: String): Int {
+        val connection = (URL(API_URL).openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            doOutput = true
+            connectTimeout = 8_000
+            readTimeout = 8_000
+            setRequestProperty("Authorization", "Bearer $token")
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+        }
+        return try {
+            connection.outputStream.use { output ->
+                output.write(requestBody.toByteArray(Charsets.UTF_8))
+            }
+            connection.responseCode
+        } finally {
+            connection.disconnect()
+        }
     }
 
     companion object {
