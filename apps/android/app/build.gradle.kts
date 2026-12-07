@@ -12,21 +12,26 @@ android {
         applicationId = "com.example.lovecheck"
         minSdk = 24
         targetSdk = 36
-        versionCode = 65
-        versionName = "0.0.53"
+        versionCode = 1
+        versionName = "0.0.1"
     }
 
     signingConfigs {
         create("release") {
-            storeFile = file("release.keystore")
-            storePassword = "lovecheck123"
-            keyAlias = "release"
-            keyPassword = "lovecheck123"
+            // Signing secrets live outside git (~/.gradle/gradle.properties or CI env).
+            val keystorePath = providers.gradleProperty("LC_KEYSTORE").orNull
+            if (keystorePath != null) {
+                storeFile = file(keystorePath)
+                storePassword = providers.gradleProperty("LC_STORE_PW").get()
+                keyAlias = providers.gradleProperty("LC_KEY_ALIAS").get()
+                keyPassword = providers.gradleProperty("LC_KEY_PW").get()
+            }
         }
     }
 
     buildTypes {
         release {
+            // Missing LC_* props => AGP fails assembleRelease with "missing storeFile" (no silent fallback).
             signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

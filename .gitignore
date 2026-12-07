@@ -101,3 +101,9 @@ apps/admin/.env*
 d1-seed*.sql
 mongo-backup*.json
 *mongo-backup*.enc
+
+# Signing & Firebase secrets (never commit)
+*.keystore
+*.jks
+google-services-*.json
+apps/android/app/google-services.json
