@@ -7,6 +7,7 @@ on:
     paths:
       - "apps/android/app/src/**"
       - "apps/android/app/build.gradle.kts"
+      - "apps/android/app/proguard-rules.pro"
       - ".github/workflows/android-patch-release.yml"
   workflow_dispatch:
 
@@ -76,21 +77,55 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Prepare signing keystore & google-services.json
+        if: steps.existing.outputs.exists != 'true'
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+          LC_STORE_PW: ${{ secrets.LC_STORE_PW }}
+          LC_KEY_ALIAS: ${{ secrets.LC_KEY_ALIAS }}
+          LC_KEY_PW: ${{ secrets.LC_KEY_PW }}
+        shell: bash
+        run: |
+          missing=()
+          [[ -z "$ANDROID_KEYSTORE_BASE64" ]] && missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -z "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" ]] && missing+=("ANDROID_GOOGLE_SERVICES_JSON_BASE64")
+          [[ -z "$LC_STORE_PW" ]] && missing+=("LC_STORE_PW")
+          [[ -z "$LC_KEY_ALIAS" ]] && missing+=("LC_KEY_ALIAS")
+          [[ -z "$LC_KEY_PW" ]] && missing+=("LC_KEY_PW")
+          if (( ${#missing[@]} > 0 )); then
+            echo "Missing required GitHub Actions secrets: ${missing[*]}" >&2
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$RUNNER_TEMP/lovecheck-release.keystore"
+          printf '%s' "$ANDROID_GOOGLE_SERVICES_JSON_BASE64" | tr -d '\r\n' | base64 --decode > "app/google-services.json"
+
       - name: Build signed release APK
         if: steps.existing.outputs.exists != 'true'
+        env:
+          LC_STORE_PW: ${{ secrets.LC_STORE_PW }}
+          LC_KEY_ALIAS: ${{ secrets.LC_KEY_ALIAS }}
+          LC_KEY_PW: ${{ secrets.LC_KEY_PW }}
         shell: bash
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease --no-daemon
+          ./gradlew :app:assembleRelease --no-daemon \
+            -PLC_KEYSTORE="$RUNNER_TEMP/lovecheck-release.keystore" \
+            -PLC_STORE_PW="$LC_STORE_PW" \
+            -PLC_KEY_ALIAS="$LC_KEY_ALIAS" \
+            -PLC_KEY_PW="$LC_KEY_PW"
 
       - name: Verify release APK
+        id: apk
         if: steps.existing.outputs.exists != 'true'
         shell: bash
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           cp "$APK" "app-release.apk"
-          sha256sum "app-release.apk"
+          APK_SHA256="$(sha256sum "app-release.apk" | awk '{print $1}')"
+          echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "APK SHA-256: $APK_SHA256"
 
       - name: Publish GitHub patch release
         if: steps.existing.outputs.exists != 'true'
@@ -99,10 +134,19 @@ jobs:
           TAG: ${{ steps.version.outputs.tag }}
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
         shell: bash
         run: |
           gh release create "$TAG" \
             "app-release.apk#app-release.apk" \
             --target "$GITHUB_SHA" \
-            --title "LoveCheck v$VERSION_NAME" \
-            --notes "Check IN Love Android v$VERSION_NAME (versionCode $VERSION_CODE)."
+            --title "Check IN Love v$VERSION_NAME" \
+            --notes "Check IN Love Android v$VERSION_NAME (versionCode $VERSION_CODE)
+
+SHA-256: $APK_SHA256"
+
+      - name: Clean up signing secrets
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$RUNNER_TEMP/lovecheck-release.keystore" "app/google-services.json"
