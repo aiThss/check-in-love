@@ -187,6 +187,7 @@ export interface OtpCodeRow {
   purpose: OtpPurpose;
   expires_at: string;
   verified: number;
+  attempts: number;
   created_at: string;
 }
 

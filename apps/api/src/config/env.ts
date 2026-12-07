@@ -10,6 +10,7 @@ export interface WorkerEnv {
 
   NODE_ENV?: string;
   JWT_SECRET?: string;
+  ADMIN_JWT_SECRET?: string;
   ADMIN_EMAIL?: string;
   ADMIN_PASSWORD?: string;
   ADMIN_ENABLE_TEST_RESET?: string;
@@ -48,6 +49,8 @@ export interface WorkerEnv {
 export interface AppConfig {
   NODE_ENV: 'development' | 'production' | 'test';
   JWT_SECRET: string;
+  /** Separate signing key for admin tokens; never falls back to JWT_SECRET in production. */
+  ADMIN_JWT_SECRET: string;
   ADMIN_EMAIL: string;
   ADMIN_PASSWORD: string;
   ADMIN_ENABLE_TEST_RESET: boolean;
@@ -107,6 +110,8 @@ export function resolveConfig(raw?: Partial<WorkerEnv>): AppConfig {
   return {
     NODE_ENV: nodeEnv,
     JWT_SECRET: (src.JWT_SECRET ?? '').trim() || (nodeEnv === 'test' ? 'test-jwt-secret-key-min-32-chars!!' : ''),
+    ADMIN_JWT_SECRET:
+      (src.ADMIN_JWT_SECRET ?? '').trim() || (nodeEnv === 'test' ? 'test-admin-jwt-secret-key-min-32-chars!' : ''),
     ADMIN_EMAIL: (src.ADMIN_EMAIL ?? '').trim().toLowerCase(),
     ADMIN_PASSWORD: src.ADMIN_PASSWORD ?? '',
     ADMIN_ENABLE_TEST_RESET: parseBool(src.ADMIN_ENABLE_TEST_RESET, false),

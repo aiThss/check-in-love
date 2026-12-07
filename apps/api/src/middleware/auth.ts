@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from 'hono';
 import { findUserById } from '../db/d1';
 import type { HonoAppEnv } from '../types/hono';
+import { isSessionActive, LEGACY_TOKEN_CUTOFF_MS } from '../services/sessions';
 import { verifyJwt } from '../utils/crypto';
 import { AppError } from '../utils/errors';
 
@@ -10,6 +11,8 @@ interface UserTokenPayload {
   sub?: string;
   coupleId?: string | null;
   role?: 'user' | 'admin';
+  sid?: string;
+  purpose?: string;
   [key: string]: unknown;
 }
 
@@ -24,8 +27,17 @@ export const authenticate: MiddlewareHandler<HonoAppEnv> = async (c, next) => {
   const payload = await verifyJwt<UserTokenPayload>(token, config.JWT_SECRET);
   const userId = payload?.userId ?? payload?.id ?? (payload?.role !== 'admin' ? payload?.sub : undefined);
 
-  if (!payload || !userId || payload.role === 'admin') {
+  if (!payload || !userId || payload.role === 'admin' || payload.purpose) {
     throw new AppError('Token hết hạn hoặc không hợp lệ', 401, 'UNAUTHORIZED');
+  }
+
+  if (payload.sid) {
+    if (!(await isSessionActive(c.env.DB, payload.sid, String(userId)))) {
+      throw new AppError('Phiên đăng nhập đã bị thu hồi', 401, 'UNAUTHORIZED');
+    }
+  } else if (config.NODE_ENV === 'production' && Date.now() >= LEGACY_TOKEN_CUTOFF_MS) {
+    // Pre-session tokens (30-day, irrevocable) are retired after the migration window.
+    throw new AppError('Phiên đăng nhập cũ đã hết hạn, vui lòng đăng nhập lại', 401, 'UNAUTHORIZED');
   }
 
   const userRow = await findUserById(c.env.DB, String(userId));
@@ -40,6 +52,7 @@ export const authenticate: MiddlewareHandler<HonoAppEnv> = async (c, next) => {
     id: userRow.id,
     coupleId: userRow.couple_id,
     role: userRow.role,
+    sessionId: payload.sid,
   });
 
   await next();
@@ -53,7 +66,7 @@ export const authenticateAdmin: MiddlewareHandler<HonoAppEnv> = async (c, next) 
 
   const token = authHeader.slice(7).trim();
   const config = c.get('config');
-  const payload = await verifyJwt<{ role?: string; sub?: string; email?: string }>(token, config.JWT_SECRET);
+  const payload = await verifyJwt<{ role?: string; sub?: string; email?: string }>(token, config.ADMIN_JWT_SECRET);
   if (!payload || payload.role !== 'admin' || payload.sub !== 'admin') {
     throw new AppError('Không có quyền truy cập quản trị', 403, 'FORBIDDEN');
   }

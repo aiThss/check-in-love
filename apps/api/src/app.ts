@@ -62,6 +62,11 @@ export function createApp(): Hono<HonoAppEnv> {
     c.res.headers.set('Referrer-Policy', 'no-referrer');
     c.res.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
     c.res.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    c.res.headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    c.res.headers.set('Cross-Origin-Resource-Policy', 'same-site');
+    if (/^\/api\/(auth|me)(\/|$)/.test(c.req.path) && !c.res.headers.has('Cache-Control')) {
+      c.res.headers.set('Cache-Control', 'no-store');
+    }
   });
 
   app.onError((err, c) => {

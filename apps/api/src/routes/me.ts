@@ -11,6 +11,7 @@ import { toCoupleDto, toUserDto } from '../db/types';
 import { authenticate } from '../middleware/auth';
 import { emitRealtimeEvent } from '../services/realtime';
 import { deleteStoredFile, isUploadedFile, saveUploadedImage } from '../services/storage';
+import { listUserSessions, revokeAllUserSessions, revokeSession } from '../services/sessions';
 import { recalculateCoupleStreak } from '../services/streak';
 import type { HonoAppEnv } from '../types/hono';
 import { AppError } from '../utils/errors';
@@ -240,3 +241,35 @@ async function handleAvatarUpload(c: Context<HonoAppEnv>, isPartnerAvatar: boole
 
 meRoutes.post('/me/avatar', authenticate, (c) => handleAvatarUpload(c, false));
 meRoutes.post('/me/partner-avatar', authenticate, (c) => handleAvatarUpload(c, true));
+
+meRoutes.get('/me/sessions', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  const sessions = await listUserSessions(c.env.DB, auth.id);
+  return c.json({
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      deviceLabel: s.device_label,
+      createdAt: s.created_at,
+      lastUsedAt: s.last_used_at,
+      current: s.id === auth.sessionId,
+    })),
+  });
+});
+
+// Log out every other device (keeps the caller's session).
+meRoutes.delete('/me/sessions', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  await revokeAllUserSessions(c.env.DB, auth.id, auth.sessionId);
+  return c.json({ message: 'Đã đăng xuất các thiết bị khác' });
+});
+
+meRoutes.delete('/me/sessions/:id', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  const sessionId = c.req.param('id');
+  const owned = (await listUserSessions(c.env.DB, auth.id)).some((s) => s.id === sessionId);
+  if (!owned) {
+    throw new AppError('Không tìm thấy phiên đăng nhập', 404, 'NOT_FOUND');
+  }
+  await revokeSession(c.env.DB, sessionId);
+  return c.json({ message: 'Đã đăng xuất thiết bị' });
+});

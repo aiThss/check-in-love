@@ -112,7 +112,7 @@ export async function ensureAlbumsSchema(db: D1Database): Promise<void> {
 }
 
 const albumNameSchema = z
-  .string({ required_error: 'Vui lòng nhập tên album', invalid_type_error: 'Tên album không hợp lệ' })
+  .string({ error: (iss) => (iss.input === undefined ? 'Vui lòng nhập tên album' : 'Tên album không hợp lệ') })
   .transform((val) => val.normalize('NFC').trim())
   .pipe(
     z
@@ -122,13 +122,13 @@ const albumNameSchema = z
   );
 
 const iconIdSchema = z
-  .string({ invalid_type_error: 'Mã biểu tượng không hợp lệ' })
+  .string({ error: 'Mã biểu tượng không hợp lệ' })
   .trim()
   .max(120, 'Mã biểu tượng tối đa 120 ký tự')
   .transform((val) => (val.length > 0 ? val : null));
 
 const checkinIdParamSchema = z
-  .string({ invalid_type_error: 'Mã ảnh không hợp lệ' })
+  .string({ error: 'Mã ảnh không hợp lệ' })
   .trim()
   .min(1, 'Mã ảnh không hợp lệ')
   .max(80, 'Mã ảnh không hợp lệ');
@@ -148,8 +148,7 @@ const updateAlbumSchema = z.object({
 const addAlbumItemsSchema = z.object({
   checkinIds: z
     .array(checkinIdParamSchema, {
-      required_error: 'Vui lòng chọn ít nhất một ảnh',
-      invalid_type_error: 'Danh sách ảnh không hợp lệ',
+      error: (iss) => (iss.input === undefined ? 'Vui lòng chọn ít nhất một ảnh' : 'Danh sách ảnh không hợp lệ'),
     })
     .min(1, 'Vui lòng chọn ít nhất một ảnh')
     .max(200, 'Tối đa 200 ảnh mỗi lần thêm'),

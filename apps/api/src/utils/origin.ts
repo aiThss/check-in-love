@@ -32,8 +32,9 @@ export function isAllowedOrigin(origin: string | undefined, config: AppConfig): 
   if (config.ALLOWED_ORIGINS.includes(origin) || isDevelopmentOrigin(origin, config.NODE_ENV)) {
     return origin;
   }
-  // Allow Capacitor / Cloudflare Pages preview origins under couple-io-vn if explicitly in ALLOWED_ORIGINS,
-  // plus standard *.pages.dev previews for check-in-love when requested securely via HTTPS.
+  // Production accepts only the exact ALLOWED_ORIGINS above. Cloudflare Pages previews are for non-production only,
+  // because credentialed CORS to a wildcard preview host widens the attack surface.
+  if (config.NODE_ENV === 'production') return null;
   try {
     const url = new URL(origin);
     if (

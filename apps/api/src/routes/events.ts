@@ -1,32 +1,51 @@
 import { Hono } from 'hono';
 import { findPartnerUser, findUserById } from '../db/d1';
 import type { HonoAppEnv } from '../types/hono';
-import { verifyJwt } from '../utils/crypto';
+import { authenticate } from '../middleware/auth';
+import { isSessionActive, LEGACY_TOKEN_CUTOFF_MS } from '../services/sessions';
+import { signJwt, verifyJwt } from '../utils/crypto';
 import { AppError } from '../utils/errors';
 
 export const eventRoutes = new Hono<HonoAppEnv>();
 
-eventRoutes.get('/events', async (c) => {
-  const authHeader = c.req.header('authorization');
-  const queryToken = c.req.query('token');
-  const token = authHeader?.startsWith('Bearer ')
-    ? authHeader.slice(7).trim()
-    : queryToken?.trim();
+// EventSource cannot send headers, so the PWA exchanges its access token for a 30s one-purpose ticket
+// and puts only that in the URL (the real access token never lands in logs or history).
+eventRoutes.post('/events/ticket', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  const ticket = await signJwt({ userId: auth.id, purpose: 'sse', sid: auth.sessionId }, c.get('config').JWT_SECRET, 30);
+  return c.json({ ticket, expiresIn: 30 });
+});
 
-  if (!token) {
+eventRoutes.get('/events', async (c) => {
+  const config = c.get('config');
+  const ticket = c.req.query('ticket')?.trim();
+  const authHeader = c.req.header('authorization');
+  const legacyToken = authHeader?.startsWith('Bearer ')
+    ? authHeader.slice(7).trim()
+    : c.req.query('token')?.trim();
+
+  if (!ticket && !legacyToken) {
     throw new AppError('Thiếu token xác thực SSE', 401, 'UNAUTHORIZED');
   }
 
-  const config = c.get('config');
-  const payload = await verifyJwt<{ userId?: string; id?: string; sub?: string; role?: string }>(
-    token,
-    config.JWT_SECRET,
-  );
+  let payload: { userId?: string; id?: string; sub?: string; role?: string; sid?: string; purpose?: string } | null;
+  if (ticket) {
+    payload = await verifyJwt(ticket, config.JWT_SECRET);
+    if (payload?.purpose !== 'sse') payload = null;
+  } else {
+    payload = await verifyJwt(legacyToken!, config.JWT_SECRET);
+    if (payload?.purpose) payload = null;
+    if (payload && !payload.sid && config.NODE_ENV === 'production' && Date.now() >= LEGACY_TOKEN_CUTOFF_MS) {
+      payload = null;
+    }
+  }
   const userId = payload?.userId ?? payload?.id ?? (payload?.role !== 'admin' ? payload?.sub : undefined);
   if (!payload || !userId || payload.role === 'admin') {
     throw new AppError('Token SSE không hợp lệ', 401, 'UNAUTHORIZED');
   }
-
+  if (payload.sid && !(await isSessionActive(c.env.DB, payload.sid, String(userId)))) {
+    throw new AppError('Phiên đăng nhập đã bị thu hồi', 401, 'UNAUTHORIZED');
+  }
   const user = await findUserById(c.env.DB, String(userId));
   if (!user || user.status === 'blocked') {
     throw new AppError('Tài khoản không khả dụng', 403, 'USER_BLOCKED');

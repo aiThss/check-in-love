@@ -18,6 +18,14 @@ import {
   type UserRow,
 } from '../db/types';
 import { sendOtpEmail } from '../services/email';
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  createSession,
+  labelDevice,
+  revokeSession,
+  revokeSessionByRefreshToken,
+  rotateRefreshToken,
+} from '../services/sessions';
 import type { HonoAppEnv } from '../types/hono';
 import {
   generateOtpCode,
@@ -70,6 +78,10 @@ const loginSchema = z
     message: 'Vui lòng nhập email và mật khẩu hoặc deviceId và mã cặp đôi',
   });
 
+const refreshSchema = z.object({
+  refreshToken: z.string().trim().min(20).max(200),
+});
+
 const googleLoginSchema = z.object({
   credential: z.string().trim().min(10, 'Google token không hợp lệ'),
   deviceId: z.string().trim().max(160).optional(),
@@ -84,6 +96,9 @@ function upsertTrustedDevice(rawJson: string, deviceId: string | undefined, nowI
   filtered.unshift({ deviceId, lastUsedAt: nowIso });
   return JSON.stringify(filtered);
 }
+
+/** A 6-digit OTP is dead after this many wrong guesses, regardless of the caller's IP. */
+const MAX_OTP_ATTEMPTS = 5;
 
 async function checkOtpCooldown(db: D1Database, email: string, purpose: OtpCodeRow['purpose']): Promise<void> {
   const latest = await queryOne<OtpCodeRow>(
@@ -116,7 +131,12 @@ async function verifyAndConsumeOtp(
      ORDER BY created_at DESC LIMIT 1`,
     [email, ...purposes, nowIso],
   );
-  if (!row || row.code !== code) return false;
+  if (!row) return false;
+  if (row.attempts >= MAX_OTP_ATTEMPTS) return false;
+  if (row.code !== code) {
+    await execute(db, 'UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?', [row.id]);
+    return false;
+  }
   await execute(db, 'UPDATE otp_codes SET verified = 1 WHERE id = ?', [row.id]);
   return true;
 }
@@ -176,23 +196,31 @@ async function createAndJoinCouple(
   return newCouple;
 }
 
+function signAccessToken(jwtSecret: string, user: UserRow, coupleId: string | null, sessionId: string) {
+  return signJwt(
+    { userId: user.id, coupleId, role: user.role, sid: sessionId },
+    jwtSecret,
+    ACCESS_TOKEN_TTL_SECONDS,
+  );
+}
+
 async function buildAuthPayload(
   db: D1Database,
   jwtSecret: string,
   user: UserRow,
   couple: CoupleRow | null,
   isNewUser = false,
+  userAgent?: string,
 ) {
   const memberIds = couple
     ? (await findCoupleMembers(db, couple.id)).map((m) => m.id)
     : [];
-  const token = await signJwt(
-    { userId: user.id, coupleId: couple?.id ?? null, role: user.role },
-    jwtSecret,
-    30 * 24 * 60 * 60,
-  );
+  const { sessionId, refreshToken } = await createSession(db, user.id, labelDevice(userAgent));
+  const token = await signAccessToken(jwtSecret, user, couple?.id ?? null, sessionId);
   return {
     token,
+    refreshToken,
+    expiresIn: ACCESS_TOKEN_TTL_SECONDS,
     user: toUserDto(user),
     couple: couple ? toCoupleDto(couple, memberIds) : null,
     isNewUser,
@@ -329,7 +357,7 @@ authRoutes.post('/auth/start', async (c) => {
     }
 
     const updatedUser = (await findUserById(c.env.DB, authUser.id))!;
-    const response = await buildAuthPayload(c.env.DB, config.JWT_SECRET, updatedUser, couple, false);
+    const response = await buildAuthPayload(c.env.DB, config.JWT_SECRET, updatedUser, couple, false, c.req.header('user-agent'));
     return c.json(response, 200);
   }
 
@@ -409,7 +437,7 @@ authRoutes.post('/auth/start', async (c) => {
   }
 
   const createdUser = (await findUserById(c.env.DB, userId))!;
-  const response = await buildAuthPayload(c.env.DB, config.JWT_SECRET, createdUser, couple, false);
+  const response = await buildAuthPayload(c.env.DB, config.JWT_SECRET, createdUser, couple, false, c.req.header('user-agent'));
   return c.json(response, 201);
 });
 
@@ -556,8 +584,45 @@ authRoutes.post('/auth/login', async (c) => {
     freshUser,
     couple,
     !freshUser.couple_id,
+    c.req.header('user-agent'),
   );
   return c.json(response, 200);
+});
+
+authRoutes.post('/auth/refresh', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = refreshSchema.safeParse(body);
+  if (!parsed.success) {
+    throw new AppError('Thiếu refresh token', 400, 'VALIDATION_ERROR');
+  }
+
+  const rotated = await rotateRefreshToken(c.env.DB, parsed.data.refreshToken);
+  const user = await findUserById(c.env.DB, rotated.userId);
+  if (!user) {
+    await revokeSession(c.env.DB, rotated.sessionId);
+    throw new AppError('Tài khoản không tồn tại', 401, 'UNAUTHORIZED');
+  }
+  if (user.status === 'blocked') {
+    await revokeSession(c.env.DB, rotated.sessionId);
+    throw new AppError('Tài khoản đã bị khóa', 403, 'USER_BLOCKED');
+  }
+
+  const token = await signAccessToken(c.get('config').JWT_SECRET, user, user.couple_id, rotated.sessionId);
+  return c.json({ token, refreshToken: rotated.refreshToken, expiresIn: ACCESS_TOKEN_TTL_SECONDS });
+});
+
+authRoutes.post('/auth/logout', async (c) => {
+  const body = await c.req.json().catch(() => null);
+  const parsed = refreshSchema.safeParse(body);
+  if (parsed.success) {
+    await revokeSessionByRefreshToken(c.env.DB, parsed.data.refreshToken);
+  }
+  const authHeader = c.req.header('authorization');
+  if (authHeader?.startsWith('Bearer ')) {
+    const payload = await verifyJwt<{ sid?: string }>(authHeader.slice(7).trim(), c.get('config').JWT_SECRET);
+    if (payload?.sid) await revokeSession(c.env.DB, payload.sid);
+  }
+  return c.json({ message: 'Đã đăng xuất' });
 });
 
 authRoutes.post('/auth/google', async (c) => {
@@ -575,7 +640,8 @@ authRoutes.post('/auth/google', async (c) => {
     throw new AppError(err instanceof Error ? err.message : 'Xác thực Google thất bại', 401, 'INVALID_GOOGLE_TOKEN');
   }
 
-  const normalizedEmail = payload.email?.trim().toLowerCase() ?? null;
+  // Never link/sign in by an email Google has not verified (account-takeover vector).
+  const normalizedEmail = String(payload.email_verified) === 'false' ? null : (payload.email?.trim().toLowerCase() ?? null);
   let user = await queryOne<UserRow>(
     c.env.DB,
     'SELECT * FROM users WHERE google_id = ? LIMIT 1',
@@ -614,7 +680,7 @@ authRoutes.post('/auth/google', async (c) => {
     const updatedUser = (await findUserById(c.env.DB, user.id))!;
     const couple = updatedUser.couple_id ? await findCoupleById(c.env.DB, updatedUser.couple_id) : null;
     return c.json(
-      await buildAuthPayload(c.env.DB, config.JWT_SECRET, updatedUser, couple, !updatedUser.couple_id),
+      await buildAuthPayload(c.env.DB, config.JWT_SECRET, updatedUser, couple, !updatedUser.couple_id, c.req.header('user-agent')),
       200,
     );
   }
@@ -641,5 +707,5 @@ authRoutes.post('/auth/google', async (c) => {
   );
 
   const createdUser = (await findUserById(c.env.DB, newUserId))!;
-  return c.json(await buildAuthPayload(c.env.DB, config.JWT_SECRET, createdUser, null, true), 201);
+  return c.json(await buildAuthPayload(c.env.DB, config.JWT_SECRET, createdUser, null, true, c.req.header('user-agent')), 201);
 });

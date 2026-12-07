@@ -229,3 +229,12 @@ export async function verifyGoogleIdToken(
 
   return payload;
 }
+
+/** Constant-time string comparison (hashes both sides first so length is not leaked). */
+export async function safeEqualStrings(a: string, b: string): Promise<boolean> {
+  const [da, db] = await Promise.all([
+    crypto.subtle.digest('SHA-256', encoder.encode(a)),
+    crypto.subtle.digest('SHA-256', encoder.encode(b)),
+  ]);
+  return timingSafeEqualBytes(new Uint8Array(da), new Uint8Array(db));
+}

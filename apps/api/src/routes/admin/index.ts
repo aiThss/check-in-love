@@ -15,7 +15,7 @@ import { authenticateAdmin } from '../../middleware/auth';
 import { runBoiHealthCheck } from '../../services/gemini-boi';
 import { deleteStoredFile } from '../../services/storage';
 import type { HonoAppEnv } from '../../types/hono';
-import { signJwt } from '../../utils/crypto';
+import { safeEqualStrings, signJwt } from '../../utils/crypto';
 import { AppError } from '../../utils/errors';
 
 export const adminRoutes = new Hono<HonoAppEnv>();
@@ -41,19 +41,21 @@ adminRoutes.post('/login', async (c) => {
   }
 
   const config = c.get('config');
+  const passwordMatches = await safeEqualStrings(parsed.data.password, config.ADMIN_PASSWORD);
   if (
     !config.ADMIN_EMAIL ||
     !config.ADMIN_PASSWORD ||
+    !config.ADMIN_JWT_SECRET ||
     parsed.data.email.toLowerCase() !== config.ADMIN_EMAIL.toLowerCase() ||
-    parsed.data.password !== config.ADMIN_PASSWORD
+    !passwordMatches
   ) {
     throw new AppError('Thông tin đăng nhập quản trị không đúng', 401, 'INVALID_CREDENTIALS');
   }
 
   const token = await signJwt(
     { sub: 'admin', role: 'admin', email: config.ADMIN_EMAIL },
-    config.JWT_SECRET,
-    7 * 24 * 60 * 60,
+    config.ADMIN_JWT_SECRET,
+    60 * 60,
   );
 
   return c.json({ token, admin: { email: config.ADMIN_EMAIL, role: 'admin' } });

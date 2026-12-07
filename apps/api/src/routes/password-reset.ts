@@ -5,6 +5,7 @@ import { parseJsonSafe, type OtpCodeRow } from '../db/types';
 import { sendOtpEmail } from '../services/email';
 import type { HonoAppEnv } from '../types/hono';
 import { generateOtpCode, hashPassword } from '../utils/crypto';
+import { revokeAllUserSessions } from '../services/sessions';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
 import { enforceMemoryRateLimit } from '../utils/rate-limit';
@@ -88,7 +89,11 @@ passwordResetRoutes.post('/auth/password-reset/confirm', async (c) => {
      ORDER BY created_at DESC LIMIT 1`,
     [email, nowIso],
   );
-  if (!otp || otp.code !== parsed.data.otpCode) {
+  if (!otp || otp.attempts >= 5) {
+    throw new AppError('Mã OTP không đúng hoặc đã hết hạn', 400, 'INVALID_OTP');
+  }
+  if (otp.code !== parsed.data.otpCode) {
+    await execute(c.env.DB, 'UPDATE otp_codes SET attempts = attempts + 1 WHERE id = ?', [otp.id]);
     throw new AppError('Mã OTP không đúng hoặc đã hết hạn', 400, 'INVALID_OTP');
   }
 
@@ -103,6 +108,8 @@ passwordResetRoutes.post('/auth/password-reset/confirm', async (c) => {
     "UPDATE users SET password_hash = ?, trusted_devices_json = '[]', updated_at = ? WHERE id = ?",
     [passwordHash, nowIso, user.id],
   );
+  // A password reset must kick out every existing login (possibly the attacker's).
+  await revokeAllUserSessions(c.env.DB, user.id);
   const aliases = parseJsonSafe<string[]>(user.email_aliases_json, []);
   const accountEmails = Array.from(
     new Set([email, user.email?.toLowerCase(), ...aliases.map((a) => a.toLowerCase())].filter(Boolean) as string[]),
