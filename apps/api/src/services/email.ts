@@ -17,6 +17,45 @@ function extractEmailAddress(fromHeader: string): string {
   return (match?.[1] ?? fromHeader).trim();
 }
 
+function encodeRfc2047(value: string): string {
+  return `=?UTF-8?B?${encodeBase64Utf8(value)}?=`;
+}
+
+function wrapBase64(b64: string, width = 76): string {
+  const lines: string[] = [];
+  for (let i = 0; i < b64.length; i += width) {
+    lines.push(b64.slice(i, i + width));
+  }
+  return lines.join('\r\n');
+}
+
+export function buildMimeSenderHeaders(
+  fromHeader: string,
+  smtpUser: string,
+): { envelopeFrom: string; from: string; replyTo: string | null } {
+  const configuredAddr = extractEmailAddress(fromHeader || smtpUser);
+  const smtpUserAddr = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(smtpUser.trim()) ? smtpUser.trim() : '';
+  const envelopeFrom = smtpUserAddr || configuredAddr;
+
+  const angleIdx = fromHeader.indexOf('<');
+  const rawDisplay = (angleIdx >= 0 ? fromHeader.slice(0, angleIdx) : '')
+    .trim()
+    .replace(/^"+|"+$/g, '');
+  const formattedDisplay = rawDisplay
+    ? /[^\x20-\x7E]/.test(rawDisplay)
+      ? encodeRfc2047(rawDisplay)
+      : `"${rawDisplay.replace(/["\\]/g, '\\$&')}"`
+    : '';
+
+  const from = formattedDisplay ? `${formattedDisplay} <${envelopeFrom}>` : `<${envelopeFrom}>`;
+  const replyTo =
+    configuredAddr && configuredAddr.toLowerCase() !== envelopeFrom.toLowerCase()
+      ? `<${configuredAddr}>`
+      : null;
+
+  return { envelopeFrom, from, replyTo };
+}
+
 function buildOtpEmailContent(
   code: string,
   purpose: OtpEmailPurpose,
@@ -171,8 +210,8 @@ async function sendSmtpViaWorkersSocket(params: {
     const authPass = await writeCmd(encodeBase64Utf8(params.pass));
     assertCode(authPass, 235, 'AUTH password');
 
-    const fromAddr = extractEmailAddress(params.from || params.user);
-    const mailFrom = await writeCmd(`MAIL FROM:<${fromAddr}>`);
+    const sender = buildMimeSenderHeaders(params.from || params.user, params.user);
+    const mailFrom = await writeCmd(`MAIL FROM:<${sender.envelopeFrom}>`);
     assertCode(mailFrom, 2, 'MAIL FROM');
 
     const rcptTo = await writeCmd(`RCPT TO:<${params.to}>`);
@@ -181,30 +220,32 @@ async function sendSmtpViaWorkersSocket(params: {
     const dataCmd = await writeCmd('DATA');
     assertCode(dataCmd, 354, 'DATA');
 
-    const encodedSubject = `=?UTF-8?B?${encodeBase64Utf8(params.subject)}?=`;
-    const bodyLines = params.html
-      .replace(/\r?\n/g, '\r\n')
-      .split('\r\n')
-      .map((line) => (line.startsWith('.') ? `.${line}` : line))
-      .join('\r\n');
+    const encodedSubject = encodeRfc2047(params.subject);
+    const encodedBody = wrapBase64(encodeBase64Utf8(params.html));
+    const domain = sender.envelopeFrom.split('@')[1] || 'couple.io.vn';
 
-    const message = [
-      `From: ${params.from}`,
+    const messageHeaders = [
+      `From: ${sender.from}`,
+      ...(sender.replyTo ? [`Reply-To: ${sender.replyTo}`] : []),
       `To: <${params.to}>`,
       `Subject: ${encodedSubject}`,
       `Date: ${new Date().toUTCString()}`,
-      `Message-ID: <${crypto.randomUUID()}@couple.io.vn>`,
+      `Message-ID: <${crypto.randomUUID()}@${domain}>`,
       'MIME-Version: 1.0',
       'Content-Type: text/html; charset=UTF-8',
-      'Content-Transfer-Encoding: 8bit',
-      '',
-      bodyLines,
-      '.',
-    ].join('\r\n');
+      'Content-Transfer-Encoding: base64',
+    ];
+    const message = [...messageHeaders, '', encodedBody, '.'].join('\r\n');
 
     await writer.write(encoder.encode(`${message}\r\n`));
     const dataDone = await reader.readResponse();
     assertCode(dataDone, 2, 'DATA end');
+    logger.info('SMTP OTP email accepted by relay', {
+      host: params.host,
+      envelopeFrom: sender.envelopeFrom,
+      smtpCode: dataDone.code,
+      smtpReply: dataDone.lines[0],
+    });
 
     await writeCmd('QUIT').catch(() => null);
   } finally {

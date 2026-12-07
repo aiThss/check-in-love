@@ -124,21 +124,23 @@ async function request<T>(path: string, options: ApiFetchOptions, retried: boole
     throw new ApiError('Không có kết nối mạng', 'NETWORK_ERROR', 0);
   }
 
+  const isAuthEndpoint = /^\/auth(\/|$)/.test(path);
+
   // Access tokens are short-lived: try one silent refresh before treating 401 as signed-out.
-  if (response.status === 401 && !retried && store.getRefreshToken()) {
+  if (response.status === 401 && !isAuthEndpoint && !retried && store.getRefreshToken()) {
     const outcome = await refreshSession(API_URL);
     if (outcome === 'ok') return request<T>(path, options, true);
     if (outcome === 'error') throw new ApiError('Không có kết nối mạng', 'NETWORK_ERROR', 0);
   }
 
-  // Handle 401 → not authenticated
-  if (response.status === 401 && !preserveSessionOnUnauthorized) {
+  // Handle 401 → not authenticated (never redirect away from login/onboarding on /auth/* credential errors)
+  if (response.status === 401 && !isAuthEndpoint && !preserveSessionOnUnauthorized) {
     clearPrivateClientState();
     navigate('/onboarding', true);
     throw new ApiError('Phiên đăng nhập hết hạn', 'UNAUTHORIZED', 401);
   }
 
-  if (response.status === 401) {
+  if (response.status === 401 && !isAuthEndpoint) {
     throw new ApiError('Phiên đăng nhập chưa sẵn sàng', 'UNAUTHORIZED', 401);
   }
 

@@ -15,6 +15,7 @@
 # Keep Credential Manager / Google ID classes used reflectively
 -keep class androidx.credentials.** { *; }
 -keep class com.google.android.libraries.identity.googleid.** { *; }
+-keep class com.google.android.gms.auth.api.identity.** { *; }
 
 # Keep Firebase Messaging service
 -keep class com.example.lovecheck.MyFirebaseMessagingService { *; }

@@ -123,6 +123,40 @@ describe('Sessions, refresh rotation, OTP attempts & admin hardening', () => {
     expect(sse.status).toBe(200);
   });
 
+  it('clones immutable Durable Object SSE responses so security/CORS middleware never throws 500', async () => {
+    const session = await login();
+    const ticketRes = await post('/api/events/ticket', {}, { Authorization: `Bearer ${session.token}` });
+    const { ticket } = (await ticketRes.json()) as { ticket: string };
+
+    const immutableResponse = new Response('data: {"type":"connected"}\n\n', {
+      status: 200,
+      headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+    });
+    immutableResponse.headers.set = () => {
+      throw new TypeError("Can't modify immutable headers.");
+    };
+    immutableResponse.headers.append = () => {
+      throw new TypeError("Can't modify immutable headers.");
+    };
+
+    const envWithHub = {
+      ...env,
+      REALTIME_HUB: {
+        idFromName: (name: string) => name as unknown as DurableObjectId,
+        get: () => ({ fetch: async () => immutableResponse }),
+      },
+    } as unknown as WorkerEnv;
+
+    const sse = await app.request(
+      `http://localhost/api/events?ticket=${ticket}`,
+      { headers: { Origin: 'https://couple.io.vn' } },
+      envWithHub,
+    );
+    expect(sse.status).toBe(200);
+    expect(sse.headers.get('content-type')).toContain('text/event-stream');
+    expect(sse.headers.get('x-content-type-options')).toBe('nosniff');
+  });
+
   it('destroys an OTP after 5 wrong guesses even when the right code is then supplied', async () => {
     await post('/api/auth/send-otp', { email: 'new@couple.test' });
     const row = await db

@@ -79,10 +79,17 @@ eventRoutes.get('/events', async (c) => {
   }
 
   const stub = c.env.REALTIME_HUB.get(c.env.REALTIME_HUB.idFromName(user.id));
-  return stub.fetch(
+  const upstream = await stub.fetch(
     new Request(connectUrl.toString(), {
       method: 'GET',
       signal: c.req.raw.signal,
     }),
   );
+  // Responses returned by Durable Object stub.fetch() have immutable headers in Workers runtime.
+  // Wrap in a fresh Response so the outer CORS / security-headers middleware can safely set headers.
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: new Headers(upstream.headers),
+  });
 });

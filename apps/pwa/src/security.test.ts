@@ -5,6 +5,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { disableAppLock, enablePinLock, isAppLockEnabled, verifyPin } from './ui/app-lock';
 import { refreshSession } from './api/auth-tokens';
+import { apiFetch, ApiError } from './api/client';
 import { showToast } from './components/toast';
 import { sanitizeCssColor, sanitizeCssUrl, sanitizeUrl } from './utils/html';
 import { store } from './store';
@@ -113,5 +114,27 @@ describe('PWA security hardening', () => {
     const toastMsg = document.querySelector('.toast-message');
     expect(toastMsg?.querySelector('img')).toBeNull();
     expect(toastMsg?.textContent).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('uses Google-GSI-compatible Referrer-Policy and preserves /auth/* 401 server errors without redirecting', async () => {
+    const pwaHeaders = readFileSync(resolve(process.cwd(), 'apps/pwa/public/_headers'), 'utf8');
+    expect(pwaHeaders).toContain('Referrer-Policy: no-referrer-when-downgrade');
+    expect(pwaHeaders).toContain('Cross-Origin-Opener-Policy: same-origin-allow-popups');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ message: 'Email hoặc mật khẩu không chính xác', code: 'INVALID_CREDENTIALS' }), {
+        status: 401,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+
+    await expect(
+      apiFetch('/auth/login/send-otp', { method: 'POST', body: JSON.stringify({ email: 'a@b.c', password: 'x' }) }),
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      message: 'Email hoặc mật khẩu không chính xác',
+      code: 'INVALID_CREDENTIALS',
+      status: 401,
+    } satisfies Partial<ApiError>);
   });
 });

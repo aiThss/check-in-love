@@ -1251,11 +1251,26 @@ class MainActivity : FragmentActivity() {
                 .addCredentialOption(accountOption)
                 .build()
 
-            credentialManager.getCredential(
-                request = accountRequest,
-                context = this@MainActivity,
-            )
+            try {
+                credentialManager.getCredential(
+                    request = accountRequest,
+                    context = this@MainActivity,
+                )
+            } catch (fallbackError: GetCredentialException) {
+                if (isGoogleConfigError(error) && !isGoogleConfigError(fallbackError)) {
+                    throw error
+                }
+                throw fallbackError
+            }
         }
+    }
+
+    private fun isGoogleConfigError(error: GetCredentialException): Boolean {
+        val msg = error.message ?: ""
+        return msg.contains("28444") ||
+            msg.contains("Developer console", ignoreCase = true) ||
+            msg.contains("Caller not whitelisted", ignoreCase = true) ||
+            msg.contains("DEVELOPER_ERROR", ignoreCase = true)
     }
 
     private fun isUserCancelledCredentialRequest(error: GetCredentialException): Boolean {
@@ -1269,6 +1284,8 @@ class MainActivity : FragmentActivity() {
     private fun nativeGoogleErrorMessage(error: GetCredentialException): String {
         val errorType = error::class.java.simpleName
         return when {
+            isGoogleConfigError(error) ->
+                "Lỗi cấu hình Google Sign-In (chữ ký SHA-1 chưa khớp trên Firebase/Google Cloud)."
             errorType.contains("NoCredential", ignoreCase = true) ->
                 "Chưa chọn tài khoản Google."
             errorType.contains("ProviderConfiguration", ignoreCase = true) ->
