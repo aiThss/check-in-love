@@ -1,5 +1,6 @@
 import '../styles/20-pages/cards-fan-deck.css';
 import '../styles/20-pages/cards-studio.css';
+import { sanitizeCssColor, sanitizeCssUrl } from '../utils/html';
 import {
   deleteAuthoredOccasionCard,
   getOccasionCardsDashboard,
@@ -281,9 +282,13 @@ export function renderCardsStudioPage(): HTMLElement {
       itemBtn.type = 'button';
       itemBtn.className = 'p-album-card';
       itemBtn.setAttribute('aria-label', `Mở lại thiệp ${card.title}`);
-      itemBtn.style.background = card.backgroundImageUrl
-        ? `linear-gradient(180deg, rgba(20,8,22,0.28), rgba(20,8,22,0.78)), url('${card.backgroundImageUrl}') center/cover`
-        : `linear-gradient(150deg, ${card.colors[0]}, ${card.colors[1]} 55%, ${card.colors[2]})`;
+      const safeBg = sanitizeCssUrl(card.backgroundImageUrl);
+      const c0 = sanitizeCssColor(card.colors[0], '#ff8fb1');
+      const c1 = sanitizeCssColor(card.colors[1], '#ff5f8f');
+      const c2 = sanitizeCssColor(card.colors[2], '#9f3564');
+      itemBtn.style.background = safeBg
+        ? `linear-gradient(180deg, rgba(20,8,22,0.28), rgba(20,8,22,0.78)), url('${safeBg}') center/cover`
+        : `linear-gradient(150deg, ${c0}, ${c1} 55%, ${c2})`;
       itemBtn.innerHTML = `
         <span class="p-album-card__date">${escapeHtml(entry.dateKey)}</span>
         <div class="p-album-card__body">
@@ -457,16 +462,18 @@ export function renderCardsStudioPage(): HTMLElement {
     bgBox.setAttribute('aria-label', 'Tải ảnh nền bên trong thiệp');
 
     const syncUploadBoxes = () => {
-      scratchBox.classList.toggle('has-img', Boolean(scratchCoverUrl));
-      scratchBox.style.backgroundImage = scratchCoverUrl ? `url('${scratchCoverUrl}')` : '';
+      const safeScratchUrl = sanitizeCssUrl(scratchCoverUrl);
+      scratchBox.classList.toggle('has-img', Boolean(safeScratchUrl));
+      scratchBox.style.backgroundImage = safeScratchUrl ? `url('${safeScratchUrl}')` : '';
       scratchBox.innerHTML = `
         ${iconMarkup('scratch-card', { size: 20, variant: scratchCoverUrl ? 'filled' : 'outline' })}
         <strong>${scratchCoverUrl ? 'Đã có ảnh lớp cào' : 'Ảnh lớp cào'}</strong>
         <small>${scratchCoverUrl ? 'Chạm để đổi ảnh khác' : 'Tải ảnh che mặt trước'}</small>
       `;
 
-      bgBox.classList.toggle('has-img', Boolean(backgroundImageUrl));
-      bgBox.style.backgroundImage = backgroundImageUrl ? `url('${backgroundImageUrl}')` : '';
+      const safeBgBoxUrl = sanitizeCssUrl(backgroundImageUrl);
+      bgBox.classList.toggle('has-img', Boolean(safeBgBoxUrl));
+      bgBox.style.backgroundImage = safeBgBoxUrl ? `url('${safeBgBoxUrl}')` : '';
       bgBox.innerHTML = `
         ${iconMarkup('gallery', { size: 20, variant: backgroundImageUrl ? 'filled' : 'outline' })}
         <strong>${backgroundImageUrl ? 'Đã có ảnh nền' : 'Ảnh nền thiệp'}</strong>
@@ -713,12 +720,14 @@ export function renderCardsStudioPage(): HTMLElement {
       customList.className = 'p-studio-list';
       customCards.forEach((c) => {
         const colors = c.colors ?? ['#ff8fb1', '#ff5f8f', '#9f3564'];
+        const c0 = sanitizeCssColor(colors[0], '#ff8fb1');
+        const c1 = sanitizeCssColor(colors[1], '#ff5f8f');
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `p-studio-item${c.enabled ? ' is-customized' : ''}`;
         btn.innerHTML = `
           <div class="p-studio-item__lead">
-            <span class="p-studio-item__swatch" style="background:linear-gradient(135deg,${colors[0]},${colors[1]});">
+            <span class="p-studio-item__swatch" style="background:linear-gradient(135deg,${c0},${c1});">
               ${iconMarkup('gift', { size: 20, variant: 'filled' })}
             </span>
             <div class="p-studio-item__copy">
@@ -768,9 +777,11 @@ export function renderCardsStudioPage(): HTMLElement {
         const rowBtn = document.createElement('button');
         rowBtn.type = 'button';
         rowBtn.className = `p-studio-item${isActiveCustom ? ' is-customized' : ''}`;
+        const r0 = sanitizeCssColor(colors[0], '#ff8fb1');
+        const r1 = sanitizeCssColor(colors[1], '#ff5f8f');
         rowBtn.innerHTML = `
           <div class="p-studio-item__lead">
-            <span class="p-studio-item__swatch" style="background:linear-gradient(135deg,${colors[0]},${colors[1]});">
+            <span class="p-studio-item__swatch" style="background:linear-gradient(135deg,${r0},${r1});">
               ${iconMarkup(entry.icon, { size: 20, variant: 'filled' })}
             </span>
             <div class="p-studio-item__copy">

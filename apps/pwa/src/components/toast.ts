@@ -297,8 +297,10 @@ export function showToast(message: string, type: ToastType = 'info'): void {
   toast.setAttribute('role', 'status');
   toast.innerHTML = `
     <span class="toast-icon" aria-hidden="true">${getIconMarkup(type)}</span>
-    <span class="toast-message">${message}</span>
+    <span class="toast-message"></span>
   `;
+  const msgEl = toast.querySelector('.toast-message');
+  if (msgEl) msgEl.textContent = message;
 
   container.appendChild(toast);
 

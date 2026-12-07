@@ -12,6 +12,7 @@ export type StoreListener = (state: AppState, previousState: AppState) => void;
 
 const STATE_KEY = 'lovecheck_state';
 const TOKEN_KEY = 'lovecheck_token';
+const REFRESH_KEY = 'lovecheck_refresh';
 
 const defaultState: AppState = {
   token: null,
@@ -54,7 +55,12 @@ function syncAndroidWidget(nextState: AppState): void {
 
 function syncAndroidAuthToken(token: string | null): void {
   try {
-    window.LoveCheckAndroid?.setAuthToken?.(token ?? '');
+    const bridge = window.LoveCheckAndroid;
+    if (bridge?.setAuthSession) {
+      bridge.setAuthSession(token ?? '', token ? (localStorage.getItem(REFRESH_KEY) ?? '') : '');
+    } else {
+      bridge?.setAuthToken?.(token ?? '');
+    }
   } catch {
     // Android bridge is best-effort only.
   }
@@ -118,6 +124,7 @@ export const store = {
     state = { ...defaultState };
     localStorage.removeItem(STATE_KEY);
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
     syncAndroidAuthToken(null);
     // Keep a resolved theme after clearing private state. Without this,
     // system dark mode receives dark tokens while light-only CSS selectors
@@ -131,6 +138,17 @@ export const store = {
   },
 
   setToken(token: string): void {
+    commit({ token }, true);
+  },
+
+  getRefreshToken(): string | null {
+    return localStorage.getItem(REFRESH_KEY);
+  },
+
+  /** Stores the access + rotating refresh token together (one sync to the Android bridge). */
+  setTokens(token: string, refreshToken?: string | null): void {
+    if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
+    else if (refreshToken === null) localStorage.removeItem(REFRESH_KEY);
     commit({ token }, true);
   },
 

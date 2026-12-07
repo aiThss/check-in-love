@@ -35,6 +35,8 @@ export interface GoogleLoginPayload {
 
 export interface AuthResponse {
   token: string;
+  /** Rotating refresh token (absent only for responses from very old servers). */
+  refreshToken?: string;
   user: import('./types').User;
   couple: import('./types').Couple | null;
   isNewUser?: boolean;

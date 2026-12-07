@@ -73,7 +73,9 @@ export function renderTestMailPage(): HTMLElement {
   page.appendChild(card);
 
   const showStatus = (message: string, kind: 'success' | 'error'): void => {
-    status.innerHTML = `${iconMarkup(kind === 'success' ? 'check' : 'alert', { size: 16 })}<span>${message}</span>`;
+    status.innerHTML = `${iconMarkup(kind === 'success' ? 'check' : 'alert', { size: 16 })}<span></span>`;
+    const span = status.querySelector('span');
+    if (span) span.textContent = message;
     status.className = `test-mail-status p-mail-status is-visible is-${kind}`;
   };
 

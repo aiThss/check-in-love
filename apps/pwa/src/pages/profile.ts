@@ -2,7 +2,21 @@ import '../styles/20-pages/profile.css';
 import { navigate } from '../router';
 import { clearPrivateClientState } from '../session';
 import { store, applyTheme } from '../store/index';
-import { updateProfile, uploadAvatar, uploadPartnerAvatar } from '../api/profile';
+import {
+  getActiveSessions,
+  revokeActiveSession,
+  revokeOtherSessions,
+  updateProfile,
+  uploadAvatar,
+  uploadPartnerAvatar,
+} from '../api/profile';
+import {
+  disableAppLock,
+  enablePinLock,
+  hasNativeAppLock,
+  isAppLockEnabled,
+  setNativeAppLock,
+} from '../ui/app-lock';
 import { getMe, type MeResponse } from '../api/auth';
 import { showToast } from '../components/toast';
 import { showModal } from '../components/modal';
@@ -23,6 +37,7 @@ import {
   setUiTheme,
   type UiThemePreference,
 } from '../ui/theme/index';
+import { escapeHtml, sanitizeUrl } from '../utils/html';
 import type { User, Couple } from '../api/types';
 
 function calcDaysTogether(loveStartDate?: string): number {
@@ -111,7 +126,8 @@ async function checkApkUpdate(
     const release = (await res.json()) as GitHubRelease;
     const latestVersion = normalizeVersion(release.tag_name || release.name);
     const apkAsset = release.assets?.find((a) => a.name.toLowerCase().endsWith('.apk'));
-    const updateUrl = apkAsset?.browser_download_url || release.html_url || GITHUB_RELEASES_PAGE;
+    const rawUpdateUrl = apkAsset?.browser_download_url || release.html_url || GITHUB_RELEASES_PAGE;
+    const updateUrl = sanitizeUrl(rawUpdateUrl, { requireHttps: true }) || GITHUB_RELEASES_PAGE;
     const currentVersion = getCurrentAndroidVersion();
 
     downloadButton.dataset.updateUrl = updateUrl;
@@ -394,7 +410,7 @@ export function renderProfilePage(): HTMLElement {
     codeBar.setAttribute('aria-label', 'Sao chép mã ghép đôi Couple Code');
     codeBar.innerHTML = `
       <span class="u-text-secondary" style="font-size:12px;font-weight:600;">Couple Code</span>
-      <code>${coupleCode}</code>
+      <code>${escapeHtml(coupleCode)}</code>
       ${iconMarkup('copy', { size: 16 })}
     `;
     codeBar.addEventListener('click', () => {
@@ -655,6 +671,25 @@ export function renderProfilePage(): HTMLElement {
       leadingIcon: 'shield',
     });
 
+    const appLockEnabled = isAppLockEnabled();
+    const appLockRow = createListRow({
+      title: 'Khóa ứng dụng',
+      subtitle: hasNativeAppLock()
+        ? (appLockEnabled ? 'Đang bật vân tay/PIN thiết bị & chặn chụp màn hình' : 'Khóa bằng vân tay/khuôn mặt & chặn chụp màn hình')
+        : (appLockEnabled ? 'Đang bảo vệ bằng mã PIN' : 'Đặt mã PIN 4–6 số khi mở lại ứng dụng'),
+      leadingIcon: 'lock',
+      chevron: true,
+      onClick: () => openAppLockDialog(data),
+    });
+
+    const sessionsRow = createListRow({
+      title: 'Thiết bị đang đăng nhập',
+      subtitle: 'Xem phiên hoạt động và đăng xuất thiết bị khác',
+      leadingIcon: 'shield',
+      chevron: true,
+      onClick: () => void openSessionsModal(),
+    });
+
     const installGuideRow = createListRow({
       title: 'Thêm app ra màn hình chính',
       subtitle: 'Cách cài về iPhone hoặc Android',
@@ -694,9 +729,176 @@ export function renderProfilePage(): HTMLElement {
     if (isAndroidApp()) {
       accountNodes.push(buildApkCard());
     }
-    accountNodes.push(createListGroup([securityRow, installGuideRow, privacyRow, logoutRow]));
+    accountNodes.push(createListGroup([securityRow, appLockRow, sessionsRow, installGuideRow, privacyRow, logoutRow]));
 
     settingsContainer.appendChild(buildSection('Tài khoản', ...accountNodes));
+  }
+
+  function openAppLockDialog(data: MeResponse): void {
+    const enabled = isAppLockEnabled();
+    if (hasNativeAppLock()) {
+      showModal({
+        title: enabled ? 'Tắt khóa ứng dụng?' : 'Bật khóa ứng dụng?',
+        content: enabled
+          ? 'Ứng dụng sẽ không hỏi vân tay/PIN và sẽ cho phép chụp màn hình trở lại.'
+          : 'Yêu cầu vân tay, khuôn mặt hoặc PIN của máy khi mở lại sau 30 giây, đồng thời chặn chụp màn hình và ảnh thu nhỏ.',
+        confirmText: enabled ? 'Tắt khóa' : 'Bật khóa',
+        cancelText: 'Huỷ',
+        center: true,
+        onConfirm: () => {
+          setNativeAppLock(!enabled);
+          showToast(enabled ? 'Đã tắt khóa ứng dụng' : 'Đã bật khóa ứng dụng', 'success');
+          renderSettings(data);
+        },
+      });
+      return;
+    }
+
+    if (enabled) {
+      showModal({
+        title: 'Tắt khóa mã PIN?',
+        content: 'Ứng dụng sẽ mở trực tiếp mà không yêu cầu mã PIN.',
+        confirmText: 'Tắt khóa PIN',
+        cancelText: 'Huỷ',
+        danger: true,
+        center: true,
+        onConfirm: () => {
+          disableAppLock();
+          showToast('Đã tắt khóa mã PIN', 'success');
+          renderSettings(data);
+        },
+      });
+      return;
+    }
+
+    const form = document.createElement('div');
+    form.style.cssText = 'display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;';
+    const l1 = document.createElement('label');
+    l1.className = 'c-field__label';
+    l1.textContent = 'Nhập mã PIN (4–6 chữ số)';
+    const pinInput = document.createElement('input');
+    pinInput.type = 'password';
+    pinInput.inputMode = 'numeric';
+    pinInput.maxLength = 6;
+    pinInput.className = 'c-input';
+    pinInput.placeholder = '••••';
+    const l2 = document.createElement('label');
+    l2.className = 'c-field__label';
+    l2.textContent = 'Nhập lại mã PIN';
+    const confirmInput = document.createElement('input');
+    confirmInput.type = 'password';
+    confirmInput.inputMode = 'numeric';
+    confirmInput.maxLength = 6;
+    confirmInput.className = 'c-input';
+    confirmInput.placeholder = '••••';
+    form.append(l1, pinInput, l2, confirmInput);
+
+    showModal({
+      title: 'Đặt mã PIN khóa ứng dụng',
+      content: form,
+      confirmText: 'Bật khóa',
+      cancelText: 'Huỷ',
+      center: true,
+      onConfirm: async () => {
+        const pin = pinInput.value.trim();
+        const confirmPin = confirmInput.value.trim();
+        if (!/^\d{4,6}$/.test(pin)) {
+          showToast('Mã PIN phải gồm 4 đến 6 chữ số', 'error');
+          throw new Error('INVALID_PIN');
+        }
+        if (pin !== confirmPin) {
+          showToast('Mã PIN xác nhận không khớp', 'error');
+          throw new Error('PIN_MISMATCH');
+        }
+        await enablePinLock(pin);
+        showToast('Đã bật khóa ứng dụng bằng mã PIN', 'success');
+        renderSettings(data);
+      },
+    });
+  }
+
+  async function openSessionsModal(): Promise<void> {
+    const body = document.createElement('div');
+    body.style.cssText = 'display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;max-height:55vh;overflow-y:auto;';
+    const loading = document.createElement('p');
+    loading.className = 'u-text-secondary';
+    loading.style.cssText = 'margin:0;font-size:13px;';
+    loading.textContent = 'Đang tải danh sách thiết bị...';
+    body.appendChild(loading);
+
+    const renderList = async (): Promise<void> => {
+      try {
+        const { sessions } = await getActiveSessions();
+        body.innerHTML = '';
+        if (sessions.length === 0) {
+          const empty = document.createElement('p');
+          empty.className = 'u-text-secondary';
+          empty.style.cssText = 'margin:0;font-size:13px;';
+          empty.textContent = 'Không có phiên đăng nhập nào.';
+          body.appendChild(empty);
+          return;
+        }
+        for (const s of sessions) {
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--bg-elevated,rgba(255,255,255,0.05));';
+
+          const info = document.createElement('div');
+          info.style.cssText = 'min-width:0;flex:1;';
+          const title = document.createElement('strong');
+          title.style.cssText = 'display:block;font-size:13px;';
+          title.textContent = (s.deviceLabel || 'Thiết bị không rõ') + (s.current ? ' (Hiện tại)' : '');
+          const meta = document.createElement('span');
+          meta.className = 'u-text-secondary';
+          meta.style.cssText = 'display:block;font-size:11px;margin-top:2px;';
+          meta.textContent = `Hoạt động: ${new Date(s.lastUsedAt).toLocaleString('vi-VN')}`;
+          info.append(title, meta);
+          row.appendChild(info);
+
+          if (!s.current) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-secondary';
+            btn.style.cssText = 'padding:6px 10px;font-size:12px;flex-shrink:0;';
+            btn.textContent = 'Đăng xuất';
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              try {
+                await revokeActiveSession(s.id);
+                showToast('Đã đăng xuất thiết bị', 'success');
+                await renderList();
+              } catch {
+                btn.disabled = false;
+                showToast('Không thể đăng xuất thiết bị này', 'error');
+              }
+            });
+            row.appendChild(btn);
+          }
+          body.appendChild(row);
+        }
+      } catch {
+        body.innerHTML = '';
+        const err = document.createElement('p');
+        err.className = 'u-text-secondary';
+        err.style.cssText = 'margin:0;font-size:13px;';
+        err.textContent = 'Không tải được danh sách thiết bị.';
+        body.appendChild(err);
+      }
+    };
+
+    void renderList();
+
+    showModal({
+      title: 'Thiết bị đang đăng nhập',
+      content: body,
+      confirmText: 'Đăng xuất thiết bị khác',
+      cancelText: 'Đóng',
+      danger: true,
+      center: true,
+      onConfirm: async () => {
+        await revokeOtherSessions();
+        showToast('Đã đăng xuất tất cả thiết bị khác', 'success');
+      },
+    });
   }
 
   function showEditProfileModal(user: User, couple: Couple): void {
@@ -709,13 +911,15 @@ export function renderProfilePage(): HTMLElement {
     form.innerHTML = `
       <div>
         <label class="c-field__label" for="edit-my-name">Tên hiển thị của bạn</label>
-        <input type="text" id="edit-my-name" class="c-input" value="${user.displayName || ''}" style="margin-top:4px;" required />
+        <input type="text" id="edit-my-name" class="c-input" style="margin-top:4px;" required />
       </div>
       <div>
         <label class="c-field__label" for="edit-partner-name">Tên người thương</label>
-        <input type="text" id="edit-partner-name" class="c-input" value="${user.partnerName || ''}" style="margin-top:4px;" required />
+        <input type="text" id="edit-partner-name" class="c-input" style="margin-top:4px;" required />
       </div>
     `;
+    (form.querySelector('#edit-my-name') as HTMLInputElement).value = user.displayName || '';
+    (form.querySelector('#edit-partner-name') as HTMLInputElement).value = user.partnerName || '';
 
     const loveDateField = createDateField({
       id: 'edit-love-date',

@@ -1,4 +1,40 @@
-import { defineConfig, loadEnv } from 'vite';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+
+/** Recomputes SHA-256 CSP script hashes from the emitted HTML so dist/_headers never drifts. */
+function syncCspScriptHashes(): Plugin {
+  return {
+    name: 'sync-csp-script-hashes',
+    closeBundle() {
+      const distDir = resolve(process.cwd(), 'dist');
+      const headersPath = resolve(distDir, '_headers');
+      if (!existsSync(headersPath)) return;
+
+      const hashes = new Set<string>();
+      for (const file of ['index.html', 'offline.html']) {
+        const htmlPath = resolve(distDir, file);
+        if (!existsSync(htmlPath)) continue;
+        const html = readFileSync(htmlPath, 'utf8');
+        for (const match of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+          const digest = createHash('sha256').update(match[1], 'utf8').digest('base64');
+          hashes.add(`'sha256-${digest}'`);
+        }
+      }
+      if (hashes.size === 0) return;
+
+      const headers = readFileSync(headersPath, 'utf8');
+      const updated = headers.replace(
+        /(script-src\s+'self')(?:\s+'sha256-[^']+')*/,
+        `$1 ${Array.from(hashes).join(' ')}`,
+      );
+      if (updated !== headers) {
+        writeFileSync(headersPath, updated, 'utf8');
+      }
+    },
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -6,6 +42,7 @@ export default defineConfig(({ mode }) => {
   const googleClientId = process.env.VITE_GOOGLE_CLIENT_ID || env.VITE_GOOGLE_CLIENT_ID || '';
 
   return {
+    plugins: [syncCspScriptHashes()],
     server: {
       host: true,
       port: 5173,

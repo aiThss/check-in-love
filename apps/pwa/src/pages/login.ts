@@ -429,7 +429,7 @@ export function renderLoginPage(): HTMLElement {
         user: result.user,
         couple: result.couple,
       });
-      localStorage.setItem('lovecheck_token', result.token);
+      store.setTokens(result.token, result.refreshToken ?? null);
       triggerHaptic('confirm');
       showToast('Đăng nhập thành công!', 'success');
       if (!isTestOrReduced()) {
@@ -476,7 +476,7 @@ async function handleGoogleLogin(
       user: result.user,
       couple: result.couple,
     });
-    localStorage.setItem('lovecheck_token', result.token);
+    store.setTokens(result.token, result.refreshToken ?? null);
 
     const isDevGoogleLogin = credential.startsWith('mock-google-');
     if (isDevGoogleLogin) {

@@ -2,9 +2,20 @@ import { clearQueryCache } from './api/query-cache';
 import { clearPageCache } from './router';
 import { store } from './store/index';
 import { clearMockNewUserData } from './dev/mock-data';
+import { getApiUrl } from './api/client';
+import { revokeRefreshToken } from './api/auth-tokens';
 
 /** Clear all data that belongs to the signed-in couple without reloading the app. */
 export function clearPrivateClientState(): void {
+  // Revoke the session server-side too, otherwise a copied refresh token would outlive the sign-out.
+  revokeRefreshToken(getApiUrl(), store.getRefreshToken());
+  try {
+    localStorage.removeItem('lovecheck_app_lock_v1');
+    window.LoveCheckAndroid?.setAppLock?.(false);
+    window.dispatchEvent(new CustomEvent('lovecheck:signed-out'));
+  } catch {
+    // ignore storage/bridge errors on sign-out
+  }
   store.clear();
   clearMockNewUserData();
   clearPageCache();

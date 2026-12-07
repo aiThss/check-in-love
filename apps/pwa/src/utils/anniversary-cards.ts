@@ -1,4 +1,5 @@
 import { getMe, type MeResponse } from '../api/auth';
+import { sanitizeCssColor, sanitizeCssUrl } from './html';
 import {
   getTodayOccasionCard,
   markOccasionCardRevealed,
@@ -991,13 +992,16 @@ export function openOccasionCardModal(card: OccasionCard, options: OpenOccasionC
   document.querySelector('.occasion-overlay')?.remove();
   const overlay = document.createElement('div');
   overlay.className = `occasion-overlay${options.skipScratch ? ' is-card-revealed' : ''}`;
-  const hasCustomBg = Boolean(card.backgroundImageUrl);
+  const safeBgUrl = sanitizeCssUrl(card.backgroundImageUrl);
+  const hasCustomBg = Boolean(safeBgUrl);
+  const safeColorA = sanitizeCssColor(card.colors[0], '#ff8fb1');
+  const safeColorB = sanitizeCssColor(card.colors[1], '#ff5f8f');
 
   overlay.innerHTML = `
-    <section class="occasion-shell${options.skipScratch ? ' is-revealed' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(card.title)}" style="--occasion-a:${card.colors[0]};--occasion-b:${card.colors[1]}">
+    <section class="occasion-shell${options.skipScratch ? ' is-revealed' : ''}" role="dialog" aria-modal="true" aria-label="${escapeHtml(card.title)}" style="--occasion-a:${safeColorA};--occasion-b:${safeColorB}">
       <button type="button" class="occasion-close-top" aria-label="Đóng thiệp">&times;</button>
-      <article class="occasion-paper${hasCustomBg ? ' has-custom-bg' : ''}" data-pattern="${card.pattern}" data-card-id="${escapeHtml(String(card.id))}">
-        ${hasCustomBg ? `<div class="occasion-custom-bg" style="background-image:url('${escapeHtml(card.backgroundImageUrl!)}')"></div>` : ''}
+      <article class="occasion-paper${hasCustomBg ? ' has-custom-bg' : ''}" data-pattern="${escapeHtml(card.pattern)}" data-card-id="${escapeHtml(String(card.id))}">
+        ${hasCustomBg ? `<div class="occasion-custom-bg" style="background-image:url('${safeBgUrl}')"></div>` : ''}
         <div class="occasion-border-frame"></div>
         <div class="occasion-corner top-left">✦</div>
         <div class="occasion-corner top-right">✦</div>

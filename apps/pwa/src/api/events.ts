@@ -1,6 +1,6 @@
 import { store } from '../store';
 import { logger } from '../utils/logger';
-import { getApiUrl } from './client';
+import { apiFetch, getApiUrl } from './client';
 import type { ChatBackgroundSnapshot } from './types';
 
 export interface RealtimeEventData {
@@ -42,7 +42,7 @@ let eventSource: EventSource | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function initRealtimeEvents(): void {
-  const connect = () => {
+  const connect = async () => {
     if (eventSource) {
       eventSource.close();
       eventSource = null;
@@ -52,8 +52,13 @@ export function initRealtimeEvents(): void {
     if (!token) return;
 
     try {
+      // EventSource cannot set headers: trade the access token for a 30s one-purpose ticket.
+      const { ticket } = await apiFetch<{ ticket: string }>('/events/ticket', {
+        method: 'POST',
+        preserveSessionOnUnauthorized: true,
+      });
       const base = getApiUrl().replace(/\/+$/, '');
-      const url = `${base}/events?token=${encodeURIComponent(token)}`;
+      const url = `${base}/events?ticket=${encodeURIComponent(ticket)}`;
       eventSource = new EventSource(url);
 
       eventSource.onmessage = (event) => {
@@ -108,20 +113,27 @@ export function initRealtimeEvents(): void {
         if (!reconnectTimer) {
           reconnectTimer = setTimeout(() => {
             reconnectTimer = null;
-            connect();
+            void connect();
           }, 5000);
         }
       };
     } catch (err) {
       logger.warn('[SSE] Connection error', err);
+      if (!reconnectTimer) {
+        reconnectTimer = setTimeout(() => {
+          reconnectTimer = null;
+          void connect();
+        }, 5000);
+      }
     }
   };
 
-  connect();
+  void connect();
 
+  // Access tokens rotate every ~15 min; only (re)connect when signing in/out, not on every refresh.
   store.subscribe((state, prev) => {
-    if (state.token !== prev.token) {
-      connect();
+    if (Boolean(state.token) !== Boolean(prev.token)) {
+      void connect();
     }
   });
 }

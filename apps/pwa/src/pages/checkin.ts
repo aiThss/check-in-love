@@ -477,7 +477,7 @@ export function renderCheckinPage(): HTMLElement {
 
     if (selectedPreviewUrl) {
       picker.innerHTML = `
-        <img class="photo-composer-image p-checkin-polaroid__img" src="${selectedPreviewUrl}" alt="Ảnh check-in đã chọn" />
+        <img class="photo-composer-image p-checkin-polaroid__img" alt="Ảnh check-in đã chọn" />
         <div class="photo-composer-vignette" aria-hidden="true"></div>
         <div class="photo-composer-topbar p-checkin-polaroid__topbar">
           <button type="button" id="remove-photo" class="photo-icon-button" aria-label="Bỏ chọn ảnh">&times;</button>
@@ -487,6 +487,8 @@ export function renderCheckinPage(): HTMLElement {
           <button id="change-photo" class="photo-action-button" type="button">Đổi ảnh</button>
         </div>
       `;
+      const imgEl = picker.querySelector<HTMLImageElement>('.photo-composer-image');
+      if (imgEl) imgEl.src = selectedPreviewUrl;
 
       picker.querySelector('#remove-photo')?.addEventListener('click', (e) => {
         e.stopPropagation();

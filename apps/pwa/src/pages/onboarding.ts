@@ -384,9 +384,11 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
         ${iconMarkup('google', { size: 20 })}
         <div class="p-onboard-google-connected__body">
           <span>Đã xác thực tài khoản Google</span>
-          <span class="p-onboard-google-connected__email">${formData.email || store.get().user?.email || 'Tài khoản Google của bạn'}</span>
+          <span class="p-onboard-google-connected__email"></span>
         </div>
       `;
+      const emailSpan = connectedBox.querySelector('.p-onboard-google-connected__email');
+      if (emailSpan) emailSpan.textContent = formData.email || store.get().user?.email || 'Tài khoản Google của bạn';
       body.appendChild(connectedBox);
 
       body.appendChild(
@@ -571,7 +573,7 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
         user: result.user,
         couple: result.couple,
       });
-      localStorage.setItem('lovecheck_token', result.token);
+      store.setTokens(result.token, result.refreshToken ?? null);
 
       const isDevGoogleLogin = credential.startsWith('mock-google-');
 
@@ -1119,7 +1121,7 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
         user: result.user,
         couple: result.couple,
       });
-      localStorage.setItem('lovecheck_token', result.token);
+      store.setTokens(result.token, result.refreshToken ?? null);
       showSuccessAndNavigate();
     } catch (err) {
       const canFallbackToLocalPreview =
@@ -1189,10 +1191,14 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
       'beforeend',
       `
       <div class="p-auth-emblem" style="margin-top:12px;">${iconMarkup('heart-burst', { size: 32, variant: 'filled' })}</div>
-      <h1 class="p-auth-title">Chào mừng, ${formData.displayName}!</h1>
-      <p class="p-auth-sub">Bắt đầu hành trình yêu thương cùng ${formData.partnerName} ngay thôi.</p>
+      <h1 class="p-auth-title"></h1>
+      <p class="p-auth-sub"></p>
     `,
     );
+    const titleEl = welcome.querySelector('.p-auth-title');
+    if (titleEl) titleEl.textContent = `Chào mừng, ${formData.displayName}!`;
+    const subEl = welcome.querySelector('.p-auth-sub');
+    if (subEl) subEl.textContent = `Bắt đầu hành trình yêu thương cùng ${formData.partnerName} ngay thôi.`;
     root.appendChild(welcome);
     setTimeout(() => navigate('/app/home', true), 1200);
   }

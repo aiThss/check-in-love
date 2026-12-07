@@ -15,6 +15,7 @@ import { ensurePushSubscription, setupAndroidFcm } from './api/push';
 import { initRealtimeEvents } from './api/events';
 import { icon } from './ui/icons/icons';
 import { initInstallPrompt, showUpdateToast } from './ui/pwa-prompts';
+import { initAppLock } from './ui/app-lock';
 
 store.initTheme();
 initUiThemeEngine();
@@ -26,6 +27,7 @@ initMessageStickerInput();
 initMessageThreadEnhancements();
 initProfileCopyright();
 initRealtimeEvents();
+initAppLock();
 
 const devHost = window.location.hostname;
 const isPrivateDevHost = devHost === 'localhost'

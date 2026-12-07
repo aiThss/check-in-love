@@ -106,10 +106,29 @@ const upsertCardSchema = z.object({
     .enum(['hearts', 'petals', 'confetti', 'stars', 'snow', 'ribbons', 'candy', 'lanterns'])
     .nullable()
     .optional(),
-  colors: z.tuple([z.string().max(24), z.string().max(24), z.string().max(24)]).nullable().optional(),
-  scratchCoverUrl: z.string().trim().max(500).nullable().optional(),
+  colors: z
+    .tuple([
+      z.string().regex(/^#[0-9a-fA-F]{3,8}$/, 'Mã màu không hợp lệ'),
+      z.string().regex(/^#[0-9a-fA-F]{3,8}$/, 'Mã màu không hợp lệ'),
+      z.string().regex(/^#[0-9a-fA-F]{3,8}$/, 'Mã màu không hợp lệ'),
+    ])
+    .nullable()
+    .optional(),
+  scratchCoverUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === '' || v.startsWith('/') || /^https?:\/\//i.test(v), 'URL không hợp lệ')
+    .nullable()
+    .optional(),
   scratchCoverStoragePath: z.string().trim().max(300).nullable().optional(),
-  backgroundImageUrl: z.string().trim().max(500).nullable().optional(),
+  backgroundImageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === '' || v.startsWith('/') || /^https?:\/\//i.test(v), 'URL không hợp lệ')
+    .nullable()
+    .optional(),
   backgroundStoragePath: z.string().trim().max(300).nullable().optional(),
 });
 

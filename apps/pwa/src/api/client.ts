@@ -1,7 +1,9 @@
 // ── API Base Client ───────────────────────────────────────────────────────────
 
 import { navigate } from '../router';
+import { store } from '../store';
 import { clearPrivateClientState } from '../session';
+import { refreshSession } from './auth-tokens';
 
 declare const __API_URL__: string;
 
@@ -82,7 +84,11 @@ export type ApiFetchOptions = RequestInit & {
 
 // ── Core fetch wrapper ────────────────────────────────────────────────────────
 
-export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+export function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
+  return request<T>(path, options, false);
+}
+
+async function request<T>(path: string, options: ApiFetchOptions, retried: boolean): Promise<T> {
   const token = localStorage.getItem('lovecheck_token');
   const { preserveSessionOnUnauthorized = false, ...requestOptions } = options;
 
@@ -116,6 +122,13 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     });
   } catch {
     throw new ApiError('Không có kết nối mạng', 'NETWORK_ERROR', 0);
+  }
+
+  // Access tokens are short-lived: try one silent refresh before treating 401 as signed-out.
+  if (response.status === 401 && !retried && store.getRefreshToken()) {
+    const outcome = await refreshSession(API_URL);
+    if (outcome === 'ok') return request<T>(path, options, true);
+    if (outcome === 'error') throw new ApiError('Không có kết nối mạng', 'NETWORK_ERROR', 0);
   }
 
   // Handle 401 → not authenticated

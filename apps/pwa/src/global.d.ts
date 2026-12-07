@@ -17,6 +17,9 @@ declare global {
         messageId?: string | null,
       ) => void;
       setAuthToken?: (token: string) => void;
+      setAuthSession?: (accessToken: string, refreshToken: string) => void;
+      setAppLock?: (enabled: boolean) => void;
+      isAppLockEnabled?: () => boolean;
       signInWithGoogle?: () => void;
       getPendingShareData?: () => string;
       openPhotoViewer?: (

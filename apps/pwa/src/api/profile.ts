@@ -56,3 +56,35 @@ export function uploadPartnerAvatar(file: File): Promise<any> {
     body: formData,
   });
 }
+
+export interface ActiveSession {
+  id: string;
+  deviceLabel: string | null;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
+export function getActiveSessions(): Promise<{ sessions: ActiveSession[] }> {
+  if (isMockPreviewMode()) {
+    const now = new Date().toISOString();
+    return Promise.resolve({
+      sessions: [{ id: 'mock-current', deviceLabel: 'Trình duyệt hiện tại', createdAt: now, lastUsedAt: now, current: true }],
+    });
+  }
+  return apiFetch<{ sessions: ActiveSession[] }>('/me/sessions');
+}
+
+export function revokeActiveSession(sessionId: string): Promise<{ message: string }> {
+  if (isMockPreviewMode()) return Promise.resolve({ message: 'Đã đăng xuất thiết bị' });
+  return apiFetch<{ message: string }>(`/me/sessions/${encodeURIComponent(sessionId)}`, {
+    method: 'DELETE',
+  });
+}
+
+export function revokeOtherSessions(): Promise<{ message: string }> {
+  if (isMockPreviewMode()) return Promise.resolve({ message: 'Đã đăng xuất các thiết bị khác' });
+  return apiFetch<{ message: string }>('/me/sessions', {
+    method: 'DELETE',
+  });
+}

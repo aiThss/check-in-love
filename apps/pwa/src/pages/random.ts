@@ -130,9 +130,11 @@ export function renderRandomPage(): HTMLElement {
     btn.setAttribute('aria-pressed', String(isSelected));
     btn.innerHTML = `
       <span class="p-random-cat__icon">${iconMarkup(iconName, { size: 20, variant: isSelected ? 'filled' : 'outline' })}</span>
-      <span class="p-random-cat__label">${label}</span>
+      <span class="p-random-cat__label"></span>
       ${usageCount > 0 ? `<span class="p-random-cat__meta">Rút ${usageCount} lần</span>` : ''}
     `;
+    const labelEl = btn.querySelector('.p-random-cat__label');
+    if (labelEl) labelEl.textContent = label;
     btn.addEventListener('click', () => {
       selectedCategory = catKey;
       triggerHaptic('select');
