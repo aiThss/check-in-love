@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-08 02:13 bởi Antigravity
+Updated: 2026-12-08 10:48 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -143,7 +143,7 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
   - **Việc vận hành ngoài code cần làm (để ngày mai xử lý)**:
     1. **[ĐÃ XONG]** SHA-1/SHA-256 keystore mới (`D8:08:...` / `31:63:...`) đã khớp trên Firebase & Google Cloud OAuth (`com.example.lovecheck`) và đã thay `apps/android/app/google-services.json` mới.
     2. **DNS Email Tino Mail (`couple.io.vn`)**: đăng nhập `https://tino.vn/clientarea` hoặc `https://mail.tino.vn` lấy bộ bản ghi `MX`, `TXT (SPF)`, `DKIM`, `DMARC` và đẩy lên Cloudflare DNS (zone `6fdb6ca648b137b671453a184d299b5a`) để Gmail nhận được OTP (hiện `smtp.tino.vn` đã xếp hàng `250 Message queued` nhưng Gmail chặn thẳng vì thiếu SPF/DKIM/MX).
-    3. **GitHub Actions Secrets & phát hành `v0.0.2`**: đã sửa `.github/workflows/android-patch-release.yml` để giải mã keystore + `google-services.json` từ GitHub Secrets và ghi `SHA-256` vào release notes; cần thêm 5 secrets vào repo GitHub (`ANDROID_KEYSTORE_BASE64`, `ANDROID_GOOGLE_SERVICES_JSON_BASE64`, `LC_STORE_PW`, `LC_KEY_ALIAS`, `LC_KEY_PW`) rồi bấm **Run workflow** (`Android patch release`) — hoặc tạo thủ công Release `v0.0.2` đính kèm `app-release.apk` (`2.61 MB`, `SHA-256: a5a53f47f6c5d3e8db50abeed111457d1562a19d56c4502962a2544e4dfe0f29`).
+    3. **[ĐÃ XONG]** Đã tạo đủ 5 GitHub Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_GOOGLE_SERVICES_JSON_BASE64`, `LC_STORE_PW`, `LC_KEY_ALIAS`, `LC_KEY_PW`), sửa workflow `.github/workflows/android-patch-release.yml`, chạy xanh 17/17 bước (run `47980891728`) và phát hành thành công GitHub Release **`v0.0.2`** (`app-release.apk`, `2.61 MB`, `SHA-256: 4c60049f0b52f9e628f70a45957aee353d49c0a425880be3dd149fa82c11cb64`). Fine-grained PAT cho repo nằm ngoài git tại `~/.lovecheck-signing/github-pat.txt` (dùng qua Node.js HTTPS; `gh` CLI trên Windows gặp lỗi TLS proxy Go).
     4. Bật Cloudflare WAF rate-limit `/api/auth/*` & Cloudflare Access bọc `admin.couple.io.vn`.
 - **Vá lỗi hậu kiểm Login & SSE + Build APK `v0.0.2` (2026-12-08 02:07)**:
   - Sửa `GET /api/events?ticket=...` trả `500` (`TypeError: Can't modify immutable headers`) bằng cách clone `Response` từ Durable Object `stub.fetch()` trong `apps/api/src/routes/events.ts` (đã xác nhận live `200 OK`).
