@@ -137,13 +137,12 @@ jobs:
           APK_SHA256: ${{ steps.apk.outputs.sha256 }}
         shell: bash
         run: |
+          NOTES="$(printf 'Check IN Love Android v%s (versionCode %s)\n\nSHA-256: %s' "$VERSION_NAME" "$VERSION_CODE" "$APK_SHA256")"
           gh release create "$TAG" \
             "app-release.apk#app-release.apk" \
             --target "$GITHUB_SHA" \
             --title "Check IN Love v$VERSION_NAME" \
-            --notes "Check IN Love Android v$VERSION_NAME (versionCode $VERSION_CODE)
-
-SHA-256: $APK_SHA256"
+            --notes "$NOTES"
 
       - name: Clean up signing secrets
         if: always()
