@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { buildMimeSenderHeaders, buildOtpEmailContent } from './email';
 
 describe('email OTP formatting and sender headers', () => {
-  it('RFC 2047-encodes non-ASCII display names while preserving configured SMTP_FROM address for sender avatar', () => {
+  it('RFC 2047-encodes non-ASCII display names and aligns From with authenticated SMTP_USER mailbox', () => {
     const result = buildMimeSenderHeaders('Check IN Love 💕 <support@couple.io.vn>', 'admin@couple.io.vn');
     expect(result.envelopeFrom).toBe('admin@couple.io.vn');
-    expect(result.from).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= <support@couple\.io\.vn>$/);
+    expect(result.from).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= <admin@couple\.io\.vn>$/);
     expect(result.from).not.toContain('💕');
     expect(result.replyTo).toBeNull();
   });

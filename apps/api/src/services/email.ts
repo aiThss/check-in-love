@@ -36,7 +36,6 @@ export function buildMimeSenderHeaders(
   const configuredAddr = extractEmailAddress(fromHeader || smtpUser);
   const smtpUserAddr = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(smtpUser.trim()) ? smtpUser.trim() : '';
   const envelopeFrom = smtpUserAddr || configuredAddr;
-  const headerFromAddr = configuredAddr || envelopeFrom;
 
   const angleIdx = fromHeader.indexOf('<');
   const rawDisplay = (angleIdx >= 0 ? fromHeader.slice(0, angleIdx) : '')
@@ -48,7 +47,7 @@ export function buildMimeSenderHeaders(
       : `"${rawDisplay.replace(/["\\]/g, '\\$&')}"`
     : '';
 
-  const from = formattedDisplay ? `${formattedDisplay} <${headerFromAddr}>` : `<${headerFromAddr}>`;
+  const from = formattedDisplay ? `${formattedDisplay} <${envelopeFrom}>` : `<${envelopeFrom}>`;
   return { envelopeFrom, from, replyTo: null };
 }
 
