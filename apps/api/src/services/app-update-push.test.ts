@@ -86,9 +86,15 @@ describe('APK update FCM push broadcast & auto-release cron', () => {
   it('broadcasts app_update FCM push via admin route, skips blocked users, and prunes dead tokens', async () => {
     const sent = mockFcmAndGithub('v0.0.2');
     const adminToken = await signJwt(
-      { sub: 'admin', role: 'admin', email: 'admin@couple.io.vn' },
+      {
+        sub: 'admin',
+        role: 'admin',
+        email: 'duongdanh245@gmail.com',
+        iss: 'admin.aiths.cloud',
+        aud: 'check-in-love',
+      },
       'test-admin-jwt-secret-key-min-32-chars!',
-      3600,
+      60,
     );
 
     const res = await app.request(

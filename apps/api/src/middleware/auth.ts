@@ -66,8 +66,25 @@ export const authenticateAdmin: MiddlewareHandler<HonoAppEnv> = async (c, next) 
 
   const token = authHeader.slice(7).trim();
   const config = c.get('config');
-  const payload = await verifyJwt<{ role?: string; sub?: string; email?: string }>(token, config.ADMIN_JWT_SECRET);
-  if (!payload || payload.role !== 'admin' || payload.sub !== 'admin') {
+  const payload = await verifyJwt<{
+    role?: string;
+    sub?: string;
+    email?: string;
+    iss?: string;
+    aud?: string;
+    iat?: number;
+    exp?: number;
+  }>(token, config.ADMIN_JWT_SECRET);
+  if (
+    !payload ||
+    payload.role !== 'admin' ||
+    payload.sub !== 'admin' ||
+    payload.iss !== 'admin.aiths.cloud' ||
+    payload.aud !== 'check-in-love' ||
+    typeof payload.iat !== 'number' ||
+    typeof payload.exp !== 'number' ||
+    payload.exp - payload.iat > 180
+  ) {
     throw new AppError('Không có quyền truy cập quản trị', 403, 'FORBIDDEN');
   }
 

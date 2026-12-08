@@ -3,7 +3,7 @@ import { createApp } from '../app';
 import type { WorkerEnv } from '../config/env';
 import { createTestD1Database, MemoryR2Bucket } from '../db/sqlite-test-d1';
 import { createVapidJwt, encryptWebPushPayload } from '../services/webpush';
-import { base64UrlEncode } from '../utils/crypto';
+import { base64UrlEncode, signJwt } from '../utils/crypto';
 
 describe('Auth, Admin, Random & WebPush Crypto (SQL + Workers)', () => {
   const secret = 'test-jwt-secret-key-min-32-chars!!';
@@ -18,6 +18,7 @@ describe('Auth, Admin, Random & WebPush Crypto (SQL + Workers)', () => {
       NODE_ENV: 'test',
       MOCK_EMAIL: 'true',
       JWT_SECRET: secret,
+      ADMIN_JWT_SECRET: 'test-admin-hub-secret-key-min-32-chars!',
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
       ADMIN_ENABLE_TEST_RESET: 'true',
@@ -132,7 +133,7 @@ describe('Auth, Admin, Random & WebPush Crypto (SQL + Workers)', () => {
     );
     expect(drawRes.status).toBe(201);
 
-    // 4) Admin login, summary, and maintenance reset
+    // 4) Legacy password login is disabled (404); Admin Hub short-lived JWT grants summary and reset
     const adminLoginRes = await app.request(
       'http://localhost/api/admin/login',
       {
@@ -142,8 +143,19 @@ describe('Auth, Admin, Random & WebPush Crypto (SQL + Workers)', () => {
       },
       env,
     );
-    expect(adminLoginRes.status).toBe(200);
-    const { token: adminToken } = (await adminLoginRes.json()) as { token: string };
+    expect(adminLoginRes.status).toBe(404);
+
+    const adminToken = await signJwt(
+      {
+        sub: 'admin',
+        role: 'admin',
+        email: 'duongdanh245@gmail.com',
+        iss: 'admin.aiths.cloud',
+        aud: 'check-in-love',
+      },
+      env.ADMIN_JWT_SECRET!,
+      60,
+    );
 
     const summaryRes = await app.request(
       'http://localhost/api/admin/summary',

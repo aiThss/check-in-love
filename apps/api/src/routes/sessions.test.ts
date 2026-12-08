@@ -34,6 +34,7 @@ describe('Sessions, refresh rotation, OTP attempts & admin hardening', () => {
       NODE_ENV: 'test',
       MOCK_EMAIL: 'true',
       JWT_SECRET: secret,
+      ADMIN_JWT_SECRET: 'test-admin-hub-secret-key-min-32-chars!',
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
     } as unknown as WorkerEnv;
@@ -171,16 +172,35 @@ describe('Sessions, refresh rotation, OTP attempts & admin hardening', () => {
     expect((await post('/api/auth/verify-otp', { email: 'new@couple.test', code: row!.code })).status).toBe(400);
   });
 
-  it('signs admin tokens with a separate secret and rejects user-secret admin forgeries', async () => {
-    const bad = await post('/api/admin/login', { email: 'admin@couple.io.vn', password: 'wrong-password' });
-    expect(bad.status).toBe(401);
+  it('disables password admin login (404) and enforces short-lived admin.aiths.cloud Hub JWTs', async () => {
+    const legacy = await post('/api/admin/login', { email: 'admin@couple.io.vn', password: 'StrongAdminPassword123' });
+    expect(legacy.status).toBe(404);
 
-    const ok = await post('/api/admin/login', { email: 'admin@couple.io.vn', password: 'StrongAdminPassword123' });
-    expect(ok.status).toBe(200);
-    const { token } = (await ok.json()) as { token: string };
-    expect((await get('/api/admin/summary', token)).status).toBe(200);
+    const validHubToken = await signJwt(
+      {
+        sub: 'admin',
+        role: 'admin',
+        email: 'duongdanh245@gmail.com',
+        iss: 'admin.aiths.cloud',
+        aud: 'check-in-love',
+      },
+      env.ADMIN_JWT_SECRET!,
+      60,
+    );
+    expect((await get('/api/admin/summary', validHubToken)).status).toBe(200);
 
-    const forged = await signJwt({ sub: 'admin', role: 'admin', email: 'admin@couple.io.vn' }, secret, 3600);
+    const longLived = await signJwt(
+      { sub: 'admin', role: 'admin', iss: 'admin.aiths.cloud', aud: 'check-in-love' },
+      env.ADMIN_JWT_SECRET!,
+      3600,
+    );
+    expect((await get('/api/admin/summary', longLived)).status).toBe(403);
+
+    const forged = await signJwt(
+      { sub: 'admin', role: 'admin', iss: 'admin.aiths.cloud', aud: 'check-in-love' },
+      secret,
+      60,
+    );
     expect((await get('/api/admin/summary', forged)).status).toBe(403);
   });
 });

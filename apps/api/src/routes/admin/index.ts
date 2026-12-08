@@ -20,17 +20,11 @@ import {
 } from '../../services/push';
 import { deleteStoredFile } from '../../services/storage';
 import type { HonoAppEnv } from '../../types/hono';
-import { safeEqualStrings, signJwt } from '../../utils/crypto';
 import { AppError } from '../../utils/errors';
 
 export const adminRoutes = new Hono<HonoAppEnv>();
 
 const RESET_CONFIRMATION = 'RESET CHECK IN LOVE';
-
-const adminLoginSchema = z.object({
-  email: z.string().trim().email(),
-  password: z.string().min(1),
-});
 
 function parsePageLimit(query: Record<string, string>) {
   const page = Math.max(1, Number.parseInt(query.page || '1', 10) || 1);
@@ -38,32 +32,8 @@ function parsePageLimit(query: Record<string, string>) {
   return { page, limit, offset: (page - 1) * limit };
 }
 
-adminRoutes.post('/login', async (c) => {
-  const body = await c.req.json().catch(() => null);
-  const parsed = adminLoginSchema.safeParse(body);
-  if (!parsed.success) {
-    throw new AppError('Email hoặc mật khẩu quản trị không hợp lệ', 400, 'VALIDATION_ERROR');
-  }
-
-  const config = c.get('config');
-  const passwordMatches = await safeEqualStrings(parsed.data.password, config.ADMIN_PASSWORD);
-  if (
-    !config.ADMIN_EMAIL ||
-    !config.ADMIN_PASSWORD ||
-    !config.ADMIN_JWT_SECRET ||
-    parsed.data.email.toLowerCase() !== config.ADMIN_EMAIL.toLowerCase() ||
-    !passwordMatches
-  ) {
-    throw new AppError('Thông tin đăng nhập quản trị không đúng', 401, 'INVALID_CREDENTIALS');
-  }
-
-  const token = await signJwt(
-    { sub: 'admin', role: 'admin', email: config.ADMIN_EMAIL },
-    config.ADMIN_JWT_SECRET,
-    60 * 60,
-  );
-
-  return c.json({ token, admin: { email: config.ADMIN_EMAIL, role: 'admin' } });
+adminRoutes.post('/login', (c) => {
+  return c.json({ error: 'Not Found' }, 404);
 });
 
 adminRoutes.get('/summary', authenticateAdmin, async (c) => {

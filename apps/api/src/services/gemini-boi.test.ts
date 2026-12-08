@@ -50,6 +50,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       STORAGE: new MemoryR2Bucket() as unknown as R2Bucket,
       NODE_ENV: 'test',
       JWT_SECRET: secret,
+      ADMIN_JWT_SECRET: 'test-admin-hub-secret-key-min-32-chars!',
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
       GEMINI_API_KEY: 'test-gemini-key',
@@ -202,17 +203,17 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(delRes.status).toBe(200);
 
     // Ensure system_bot_boi is excluded from admin user list
-    const adminLoginRes = await app.request(
-      'http://localhost/api/admin/login',
+    const adminToken = await signJwt(
       {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: 'admin@couple.io.vn', password: 'StrongAdminPassword123' }),
+        sub: 'admin',
+        role: 'admin',
+        email: 'duongdanh245@gmail.com',
+        iss: 'admin.aiths.cloud',
+        aud: 'check-in-love',
       },
-      env,
+      env.ADMIN_JWT_SECRET!,
+      60,
     );
-    expect(adminLoginRes.status).toBe(200);
-    const { token: adminToken } = (await adminLoginRes.json()) as { token: string };
     const adminRes = await app.request('http://localhost/api/admin/users', {
       headers: { Authorization: `Bearer ${adminToken}` },
     }, env);
