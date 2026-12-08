@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-08 10:48 bởi Antigravity
+Updated: 2026-12-08 10:54 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -142,7 +142,7 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
   - **P4–P5 Android APK**: `allowBackup="false"`, `usesCleartextTraffic="false"`, `network_security_config.xml`, R8 minify + resource shrinking (`proguard-rules.pro`), `SecureTokenStore.kt` (Android Keystore AES-256-GCM + tự refresh khi trả lời nền), khóa sinh trắc `BiometricPrompt` + `FLAG_SECURE`, khóa origin cho toàn bộ `@JavascriptInterface`, lọc HTTPS/host/filename khi tải ảnh, xác minh URL GitHub & SHA-256 trước khi cài APK cập nhật, nhận push FCM báo cập nhật mới (`actionType="app_update"` trên kênh `app_updates`, tự bỏ qua nếu máy đã lên bản mới, chạm mở kiểm tra cập nhật ngay + tự kiểm tra GitHub Release mỗi 15 phút trên cron & nút đẩy thủ công trên Admin Dashboard). Build APK `v0.0.1` (`app-release.apk`, SHA-256 `37f6d97159680f173c6e5aedd52dd0522d1488cb723e2f5490a2174a84a1fcb4`).
   - **Việc vận hành ngoài code cần làm (để ngày mai xử lý)**:
     1. **[ĐÃ XONG]** SHA-1/SHA-256 keystore mới (`D8:08:...` / `31:63:...`) đã khớp trên Firebase & Google Cloud OAuth (`com.example.lovecheck`) và đã thay `apps/android/app/google-services.json` mới.
-    2. **DNS Email Tino Mail (`couple.io.vn`)**: đăng nhập `https://tino.vn/clientarea` hoặc `https://mail.tino.vn` lấy bộ bản ghi `MX`, `TXT (SPF)`, `DKIM`, `DMARC` và đẩy lên Cloudflare DNS (zone `6fdb6ca648b137b671453a184d299b5a`) để Gmail nhận được OTP (hiện `smtp.tino.vn` đã xếp hàng `250 Message queued` nhưng Gmail chặn thẳng vì thiếu SPF/DKIM/MX).
+    2. **[ĐÃ XONG]** Đã thêm đủ 5 bản ghi DNS Email Tino Mail cho `couple.io.vn` trên Cloudflare (`MX 10 mx.tino.vn`, `MX 20 mxalt.tino.vn`, `TXT` SPF `v=spf1 include:spf1.tino.vn ~all`, `TXT` DKIM `tino._domainkey.couple.io.vn`, `TXT` DMARC `_dmarc.couple.io.vn`) và xác minh live DNS.
     3. **[ĐÃ XONG]** Đã tạo đủ 5 GitHub Actions secrets (`ANDROID_KEYSTORE_BASE64`, `ANDROID_GOOGLE_SERVICES_JSON_BASE64`, `LC_STORE_PW`, `LC_KEY_ALIAS`, `LC_KEY_PW`), sửa workflow `.github/workflows/android-patch-release.yml`, chạy xanh 17/17 bước (run `47980891728`) và phát hành thành công GitHub Release **`v0.0.2`** (`app-release.apk`, `2.61 MB`, `SHA-256: 4c60049f0b52f9e628f70a45957aee353d49c0a425880be3dd149fa82c11cb64`). Fine-grained PAT cho repo nằm ngoài git tại `~/.lovecheck-signing/github-pat.txt` (dùng qua Node.js HTTPS; `gh` CLI trên Windows gặp lỗi TLS proxy Go).
     4. Bật Cloudflare WAF rate-limit `/api/auth/*` & Cloudflare Access bọc `admin.couple.io.vn`.
 - **Vá lỗi hậu kiểm Login & SSE + Build APK `v0.0.2` (2026-12-08 02:07)**:
