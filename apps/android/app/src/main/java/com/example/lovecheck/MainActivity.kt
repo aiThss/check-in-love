@@ -879,11 +879,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun applySecureFlag() {
-        if (SecureTokenStore.isAppLockEnabled(this)) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 
     private fun isTrustedBridgePage(): Boolean {

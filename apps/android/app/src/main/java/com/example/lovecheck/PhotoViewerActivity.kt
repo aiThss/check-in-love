@@ -51,9 +51,6 @@ class PhotoViewerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (SecureTokenStore.isAppLockEnabled(this)) {
-            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
-        }
 
         val photoUrl  = intent.getStringExtra("photoUrl")  ?: ""
         val caption   = intent.getStringExtra("caption")   ?: ""

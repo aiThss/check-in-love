@@ -88,6 +88,8 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Triển khai API Worker và kiểm chứng live `POST /api/admin/boi/health` xanh **3/3 tầng `200 OK`** cho cả bài test thời tiết lẫn sơ đồ tư duy.
 - [x] **Nâng cấp Tầng 1 `@boi` lên `gemini-3.6-flash` (`thinkingLevel: 'minimal'`)**:
   - Đổi chuỗi 3 tầng sang `gemini-3.6-flash` (Tầng 1, hỗ trợ `thinkingLevel: 'minimal'` tránh timeout như `3.8-flash`) → `gemini-3.5-flash-lite` (Tầng 2 fallback) → `@cf/aisingapore/gemma-sea-lion-v4-27b-it` (Tầng 3) trong `apps/api/wrangler.toml`, `apps/api/src/config/env.ts`, `apps/api/src/services/gemini-boi.ts`, `gemini-boi.test.ts`; pass 5/5 unit tests + typecheck và đã deploy lên Cloudflare Workers (`05f5f31d-cca2-45fd-bc33-3f3a83a016b6`).
+- [x] **Android APK `v0.0.3` (`versionCode = 3`) — gỡ chặn chụp màn hình (`FLAG_SECURE`)**:
+  - Gỡ `WindowManager.LayoutParams.FLAG_SECURE` khỏi `MainActivity.kt` (`applySecureFlag()` luôn `clearFlags`) và `PhotoViewerActivity.kt` (giữ nguyên khóa ứng dụng vân tay/PIN), nâng `versionCode = 3` / `versionName = "0.0.3"` trong `apps/android/app/build.gradle.kts`, build và ký xác minh `app-release.apk` (`2.61 MB`, `apksigner verify` OK).
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), Chính sách bảo mật chuẩn Luật VN `91/2025/QH15`, sửa sập `.c-sheet` APK và nâng cấp `@boi` 3 tầng + Open-Meteo đã hoàn thành 100%.**
