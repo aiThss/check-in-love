@@ -36,6 +36,7 @@ export function buildMimeSenderHeaders(
   const configuredAddr = extractEmailAddress(fromHeader || smtpUser);
   const smtpUserAddr = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(smtpUser.trim()) ? smtpUser.trim() : '';
   const envelopeFrom = smtpUserAddr || configuredAddr;
+  const headerFromAddr = configuredAddr || envelopeFrom;
 
   const angleIdx = fromHeader.indexOf('<');
   const rawDisplay = (angleIdx >= 0 ? fromHeader.slice(0, angleIdx) : '')
@@ -47,48 +48,104 @@ export function buildMimeSenderHeaders(
       : `"${rawDisplay.replace(/["\\]/g, '\\$&')}"`
     : '';
 
-  const from = formattedDisplay ? `${formattedDisplay} <${envelopeFrom}>` : `<${envelopeFrom}>`;
-  const replyTo =
-    configuredAddr && configuredAddr.toLowerCase() !== envelopeFrom.toLowerCase()
-      ? `<${configuredAddr}>`
-      : null;
-
-  return { envelopeFrom, from, replyTo };
+  const from = formattedDisplay ? `${formattedDisplay} <${headerFromAddr}>` : `<${headerFromAddr}>`;
+  return { envelopeFrom, from, replyTo: null };
 }
 
-function buildOtpEmailContent(
+export function buildOtpEmailContent(
   code: string,
   purpose: OtpEmailPurpose,
 ): { subject: string; html: string } {
-  let heading = 'Mã xác thực tài khoản Check IN Love';
-  let lead = 'Nhập mã OTP 6 chữ số dưới đây để tiếp tục hành trình lưu giữ kỷ niệm cùng người thương.';
-  let subject = 'Mã xác thực OTP — Check IN Love';
+  const isLogin = purpose === 'login';
+  const isPasswordReset = purpose === 'reset';
 
-  if (purpose === 'reset') {
-    heading = 'Khôi phục mật khẩu Check IN Love';
-    lead = 'Sử dụng mã OTP bên dưới để đặt lại mật khẩu tài khoản của bạn.';
-    subject = 'Khôi phục mật khẩu OTP — Check IN Love';
-  } else if (purpose === 'login') {
-    heading = 'Xác thực thiết bị mới';
-    lead = 'Bạn đang đăng nhập trên một thiết bị mới. Nhập mã OTP bên dưới để xác nhận.';
-    subject = 'Mã xác thực đăng nhập — Check IN Love';
-  }
+  const headerLabel = isPasswordReset
+    ? 'Mã đặt lại mật khẩu'
+    : isLogin
+      ? 'Mã xác thực đăng nhập'
+      : 'Mã xác thực đăng ký tài khoản';
+  const actionCopy = isPasswordReset
+    ? 'đặt lại mật khẩu'
+    : isLogin
+      ? 'đăng nhập vào tài khoản'
+      : 'hoàn tất đăng ký tài khoản';
+  const subject = isPasswordReset
+    ? `${code} – Mã đặt lại mật khẩu Check IN Love`
+    : isLogin
+      ? `${code} – Mã đăng nhập Check IN Love`
+      : `${code} – Mã xác thực đăng ký Check IN Love`;
 
   const html = `
 <!DOCTYPE html>
 <html lang="vi">
-<head><meta charset="UTF-8" /></head>
-<body style="margin:0;padding:24px;background:#fff5f7;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#1f1620;">
-  <div style="max-width:460px;margin:0 auto;background:#ffffff;border-radius:24px;padding:28px;border:1px solid #ffd5e4;box-shadow:0 16px 40px rgba(255,59,127,0.12);">
-    <div style="font-size:20px;font-weight:800;color:#ff3b7f;margin-bottom:8px;">💕 Check IN Love</div>
-    <h1 style="font-size:18px;margin:0 0 10px;color:#1f1620;">${heading}</h1>
-    <p style="font-size:14px;line-height:1.6;color:#5a4a57;margin:0 0 22px;">${lead}</p>
-    <div style="background:linear-gradient(135deg,#fff0f6,#ffe5f0);border:1px solid #ffb3cf;border-radius:16px;padding:18px;text-align:center;margin-bottom:20px;">
-      <div style="font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#9d4a6e;font-weight:700;margin-bottom:6px;">Mã OTP của bạn</div>
-      <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#e11d67;">${code}</div>
-    </div>
-    <p style="font-size:12px;color:#7a6a77;margin:0;">Mã có hiệu lực trong <strong>5 phút</strong>. Nếu bạn không yêu cầu mã này, vui lòng bỏ qua email.</p>
-  </div>
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+</head>
+<body style="margin:0;padding:0;background:#0f0f10;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="background:#0f0f10;">
+    <tr>
+      <td align="center" style="padding:32px 16px;">
+        <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="max-width:480px;background:#1a1a2e;background-image:linear-gradient(145deg,#1a1a2e,#16213e);border-radius:24px;overflow:hidden;border:1px solid rgba(255,107,157,0.2);">
+          <!-- Header -->
+          <tr>
+            <td style="padding:36px 28px 24px;text-align:center;background:linear-gradient(135deg,rgba(255,107,157,0.16),rgba(255,168,107,0.08));">
+              <img src="https://couple.io.vn/icons/icon-192.png" alt="Check IN Love" width="56" height="56" style="display:block;margin:0 auto 12px;width:56px;height:56px;border-radius:14px;border:0;outline:none;text-decoration:none;" />
+              <h1 style="margin:0;font-size:22px;font-weight:700;color:#ffffff;letter-spacing:-0.4px;">Check IN Love</h1>
+              <p style="margin:6px 0 0;font-size:13px;color:rgba(255,255,255,0.55);">${headerLabel}</p>
+            </td>
+          </tr>
+
+          <!-- Body -->
+          <tr>
+            <td style="padding:28px 28px 12px;">
+              <p style="margin:0 0 8px;font-size:15px;font-weight:600;color:rgba(255,255,255,0.88);line-height:1.6;">
+                Xin chào!
+              </p>
+              <p style="margin:0 0 24px;font-size:15px;color:rgba(255,255,255,0.78);line-height:1.6;">
+                Đây là mã xác thực <strong style="color:#ff6b9d;">6 chữ số</strong> để ${actionCopy} Check IN Love <span style="white-space:nowrap;">của&nbsp;bạn:</span>
+              </p>
+
+              <!-- OTP Code Box -->
+              <div style="text-align:center;margin:0 0 24px;">
+                <div style="display:inline-block;background:rgba(255,107,157,0.08);border:2px solid rgba(255,107,157,0.32);border-radius:18px;padding:18px 24px;">
+                  <span style="display:inline-block;font-size:34px;font-weight:800;letter-spacing:10px;padding-left:10px;color:#ff6b9d;font-family:'Courier New',Courier,monospace;white-space:nowrap;line-height:1.1;">${code}</span>
+                </div>
+              </div>
+
+              <div style="background:rgba(255,255,255,0.04);border-radius:12px;padding:16px 18px;margin-bottom:20px;">
+                <table width="100%" cellpadding="0" cellspacing="0" role="presentation" style="font-size:13px;color:rgba(255,255,255,0.58);line-height:1.6;">
+                  <tr>
+                    <td width="24" valign="top" style="padding:0 8px 4px 0;">⏰</td>
+                    <td valign="top" style="padding:0 0 4px;">Mã có hiệu lực trong <strong style="color:rgba(255,255,255,0.86);">5 phút</strong></td>
+                  </tr>
+                  <tr>
+                    <td width="24" valign="top" style="padding:0 8px 4px 0;">🔒</td>
+                    <td valign="top" style="padding:0 0 4px;">Không chia sẻ mã này với bất kỳ ai</td>
+                  </tr>
+                  <tr>
+                    <td width="24" valign="top" style="padding:0 8px 0 0;">❌</td>
+                    <td valign="top">Nếu bạn không yêu cầu, hãy bỏ qua email này</td>
+                  </tr>
+                </table>
+              </div>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding:4px 28px 30px;text-align:center;">
+              <p style="margin:0;font-size:12px;color:rgba(255,255,255,0.45);line-height:1.65;">
+                &copy; 2026 &bull; Made by <strong style="color:rgba(255,255,255,0.72);">aiThs</strong><br/>
+                Contact for work<br/>
+                <a href="mailto:danhthai4560@gmail.com" style="color:rgba(255,255,255,0.62);text-decoration:none;">danhthai4560@gmail.com</a>
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
 </body>
 </html>`.trim();
 
