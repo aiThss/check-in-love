@@ -53,8 +53,8 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
       GEMINI_API_KEY: 'test-gemini-key',
-      GEMINI_MODEL: 'gemini-3.5-flash-lite',
-      GEMINI_FALLBACK_MODEL: 'gemini-3.1-flash-lite',
+      GEMINI_MODEL: 'gemini-3.6-flash',
+      GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
       WORKERS_AI_MODEL: '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
       GEMINI_DAILY_LIMIT: '3',
     } as unknown as WorkerEnv;
@@ -132,7 +132,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       calledHeaders.push((init?.headers ?? {}) as Record<string, string>);
       lastRequestBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
       requestBodies.push(lastRequestBody);
-      if (url.includes('gemini-3.5-flash-lite:')) {
+      if (url.includes('gemini-3.6-flash:')) {
         return new Response('Rate limited', { status: 429 });
       }
       return new Response(
@@ -169,9 +169,9 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
 
     // Verify URL has no raw API key query param & uses x-goog-api-key header (search tool off by default on Free Tier)
     expect(calledUrls).toHaveLength(2);
-    expect(calledUrls[0]).toContain('gemini-3.5-flash-lite:generateContent');
+    expect(calledUrls[0]).toContain('gemini-3.6-flash:generateContent');
     expect(calledUrls[0]).not.toContain('key=');
-    expect(calledUrls[1]).toContain('gemini-3.1-flash-lite:generateContent');
+    expect(calledUrls[1]).toContain('gemini-3.5-flash-lite:generateContent');
     expect(calledHeaders[0]['x-goog-api-key']).toBe('test-gemini-key');
     expect(requestBodies[0].tools).toBeUndefined();
 
@@ -190,7 +190,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
 
     const sysEvent = JSON.parse(reply!.system_event_json ?? '{}') as { provider?: string; model?: string };
     expect(sysEvent.provider).toBe('gemini');
-    expect(sysEvent.model).toBe('gemini-3.1-flash-lite');
+    expect(sysEvent.model).toBe('gemini-3.5-flash-lite');
 
     // Partner (Lan, not the trigger user) MUST also be allowed to delete @boi's message
     const app = createApp();
@@ -346,7 +346,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
         cfCountry: 'VN',
         fetcher: vi.fn(async (input: RequestInfo | URL) => {
           const url = String(input);
-          if (url.includes('gemini-3.5-flash-lite')) {
+          if (url.includes('gemini-3.6-flash')) {
             return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chào hai bạn!' }] } }] }), { status: 200 });
           }
           return new Response('Quota exceeded', { status: 429 });
@@ -359,8 +359,8 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(report.geminiApiKeyConfigured).toBe(true);
     expect(report.workersAiBindingConfigured).toBe(true);
     expect(report.tiers).toHaveLength(3);
-    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-3.5-flash-lite', ok: true, status: 200 });
-    expect(report.tiers[1]).toMatchObject({ tier: 2, provider: 'gemini', model: 'gemini-3.1-flash-lite', ok: false, status: 429 });
+    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-3.6-flash', ok: true, status: 200 });
+    expect(report.tiers[1]).toMatchObject({ tier: 2, provider: 'gemini', model: 'gemini-3.5-flash-lite', ok: false, status: 429 });
     expect(report.tiers[2]).toMatchObject({ tier: 3, provider: 'workers_ai', model: '@cf/aisingapore/gemma-sea-lion-v4-27b-it', ok: true, status: 200 });
     expect(JSON.stringify(report)).not.toContain('test-gemini-key');
 

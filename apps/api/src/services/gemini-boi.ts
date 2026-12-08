@@ -262,7 +262,7 @@ function buildGeminiGenerationConfig(model: string): Record<string, unknown> {
     maxOutputTokens: 2560,
     topP: 0.92,
   };
-  if (/^gemini-3.*lite/i.test(model)) {
+  if (/^gemini-3.*lite/i.test(model) || /^gemini-3\.6-flash/i.test(model)) {
     cfg.thinkingConfig = { thinkingLevel: 'minimal' };
   } else if (/^gemini-3/i.test(model)) {
     cfg.thinkingConfig = { thinkingLevel: 'low' };
