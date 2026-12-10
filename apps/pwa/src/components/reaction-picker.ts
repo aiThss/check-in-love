@@ -34,7 +34,7 @@ export function openReactionPicker(
   options?: OpenReactionPickerOptions,
 ): void {
   const content = document.createElement('div');
-  content.className = 'choice-reaction-picker';
+  content.className = 'c-ep-modal';
 
   const selectedSet = new Set<string>(
     (checkin.reactions ?? []).filter((r) => r.reactedByMe).map((r) => r.type),
@@ -68,6 +68,8 @@ export function openReactionPicker(
     title: 'Thả biểu tượng cảm xúc',
     content,
     center: true,
+    modalClass: 'c-ep-dialog',
+    autoFocus: false,
     onCancel: () => picker.destroy(),
   });
 }

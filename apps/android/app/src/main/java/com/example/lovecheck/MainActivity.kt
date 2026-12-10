@@ -21,6 +21,7 @@ import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.media.AudioAttributes
+import android.media.MediaRecorder
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -111,6 +112,9 @@ class LoveCheckBridge(
     private val onGoogleSignInRequested: () -> Unit,
     private val onAppLockChanged: (Boolean) -> Unit,
     private val onCheckUpdateRequested: () -> Unit = {},
+    private val onStartNativeVoiceRecording: (Int) -> Unit = {},
+    private val onStopNativeVoiceRecording: () -> Unit = {},
+    private val onCancelNativeVoiceRecording: () -> Unit = {},
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -232,6 +236,31 @@ class LoveCheckBridge(
     fun checkForUpdate() {
         if (!isTrustedPage()) return
         mainHandler.post(onCheckUpdateRequested)
+    }
+
+    @JavascriptInterface
+    fun canRecordNativeVoice(): Boolean {
+        if (!isTrustedPage()) return false
+        return true
+    }
+
+    @JavascriptInterface
+    fun startNativeVoiceRecording(maxDurationSec: Int) {
+        if (!isTrustedPage()) return
+        val clampedSec = maxDurationSec.coerceIn(3, 120)
+        mainHandler.post { onStartNativeVoiceRecording(clampedSec) }
+    }
+
+    @JavascriptInterface
+    fun stopNativeVoiceRecording() {
+        if (!isTrustedPage()) return
+        mainHandler.post(onStopNativeVoiceRecording)
+    }
+
+    @JavascriptInterface
+    fun cancelNativeVoiceRecording() {
+        if (!isTrustedPage()) return
+        mainHandler.post(onCancelNativeVoiceRecording)
     }
 
     /**
@@ -575,18 +604,191 @@ class MainActivity : FragmentActivity() {
     }
 
     private var pendingWebAudioPermissionRequest: PermissionRequest? = null
+    private var pendingNativeVoiceMaxSec: Int? = null
+    private var nativeMediaRecorder: MediaRecorder? = null
+    private var nativeVoiceFile: File? = null
+    private var nativeVoiceStartedAtMs: Long = 0L
+    private val nativeVoiceAmpHandler = Handler(Looper.getMainLooper())
+    private val nativeVoiceAmpRunnable = object : Runnable {
+        override fun run() {
+            val rec = nativeMediaRecorder ?: return
+            val rawAmp = try {
+                rec.maxAmplitude
+            } catch (_: Exception) {
+                0
+            }
+            val normalized = kotlin.math.sqrt((rawAmp.coerceIn(0, 32767) / 32767.0)).toFloat()
+            val level = (0.14f + normalized * 0.86f).coerceIn(0.14f, 1.0f)
+            webView?.evaluateJavascript(
+                "window.onNativeVoiceLevel && window.onNativeVoiceLevel(${String.format(Locale.US, "%.3f", level)});",
+                null,
+            )
+            nativeVoiceAmpHandler.postDelayed(this, 120L)
+        }
+    }
 
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
-        val pending = pendingWebAudioPermissionRequest
+        val pendingWeb = pendingWebAudioPermissionRequest
         pendingWebAudioPermissionRequest = null
-        if (pending == null) return@registerForActivityResult
-        if (granted) {
-            pending.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
-            pending.deny()
+        if (pendingWeb != null) {
+            if (granted) {
+                pendingWeb.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+            } else {
+                pendingWeb.deny()
+            }
         }
+
+        val pendingVoiceSec = pendingNativeVoiceMaxSec
+        pendingNativeVoiceMaxSec = null
+        if (pendingVoiceSec != null) {
+            if (granted) {
+                startNativeVoiceRecordingInternal(pendingVoiceSec)
+            } else {
+                emitNativeVoiceError(
+                    "permission_denied",
+                    "Bạn chưa cấp quyền Micro cho Check IN Love.",
+                )
+            }
+        }
+    }
+
+    private fun emitNativeVoiceError(code: String, message: String) {
+        val qCode = JSONObject.quote(code)
+        val qMsg = JSONObject.quote(message)
+        runOnUiThread {
+            webView?.evaluateJavascript(
+                "window.onNativeVoiceError && window.onNativeVoiceError($qCode, $qMsg);",
+                null,
+            )
+        }
+    }
+
+    private fun releaseNativeVoiceRecorder(deleteFile: Boolean) {
+        nativeVoiceAmpHandler.removeCallbacks(nativeVoiceAmpRunnable)
+        val rec = nativeMediaRecorder
+        nativeMediaRecorder = null
+        if (rec != null) {
+            try {
+                rec.stop()
+            } catch (_: Exception) {
+            }
+            try {
+                rec.reset()
+            } catch (_: Exception) {
+            }
+            try {
+                rec.release()
+            } catch (_: Exception) {
+            }
+        }
+        if (deleteFile) {
+            try {
+                nativeVoiceFile?.delete()
+            } catch (_: Exception) {
+            }
+            nativeVoiceFile = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun startNativeVoiceRecordingInternal(maxDurationSec: Int) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            pendingNativeVoiceMaxSec = maxDurationSec
+            audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+
+        releaseNativeVoiceRecorder(deleteFile = true)
+
+        try {
+            val outFile = File(cacheDir, "lovecheck_voice_${System.currentTimeMillis()}.m4a")
+            val rec = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                MediaRecorder(this)
+            } else {
+                MediaRecorder()
+            }
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            rec.setAudioChannels(1)
+            rec.setAudioSamplingRate(44100)
+            rec.setAudioEncodingBitRate(64000)
+            rec.setMaxDuration(maxDurationSec * 1000)
+            rec.setOutputFile(outFile.absolutePath)
+            rec.setOnInfoListener { _, what, _ ->
+                if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED) {
+                    stopNativeVoiceRecordingInternal()
+                }
+            }
+            rec.prepare()
+            rec.start()
+
+            nativeMediaRecorder = rec
+            nativeVoiceFile = outFile
+            nativeVoiceStartedAtMs = SystemClock.elapsedRealtime()
+            nativeVoiceAmpHandler.postDelayed(nativeVoiceAmpRunnable, 100L)
+
+            webView?.evaluateJavascript(
+                "window.onNativeVoiceStarted && window.onNativeVoiceStarted();",
+                null,
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Native voice recording failed to start", e)
+            releaseNativeVoiceRecorder(deleteFile = true)
+            emitNativeVoiceError(
+                "hardware_error",
+                "Không thể mở Micro lúc này. Hãy thử lại hoặc kiểm tra quyền Micro.",
+            )
+        }
+    }
+
+    private fun stopNativeVoiceRecordingInternal() {
+        val outFile = nativeVoiceFile
+        if (nativeMediaRecorder == null || outFile == null) {
+            releaseNativeVoiceRecorder(deleteFile = true)
+            return
+        }
+        val durationMs = (SystemClock.elapsedRealtime() - nativeVoiceStartedAtMs).coerceAtLeast(500L)
+        releaseNativeVoiceRecorder(deleteFile = false)
+        nativeVoiceFile = null
+
+        Thread {
+            try {
+                val bytes = if (outFile.exists()) outFile.readBytes() else ByteArray(0)
+                try {
+                    outFile.delete()
+                } catch (_: Exception) {
+                }
+                if (bytes.isEmpty()) {
+                    emitNativeVoiceError("empty_audio", "Bản ghi âm trống, bạn thử ghi lại nhé.")
+                    return@Thread
+                }
+                val payload = JSONObject()
+                    .put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                    .put("mimeType", "audio/mp4")
+                    .put("durationMs", durationMs)
+                runOnUiThread {
+                    webView?.evaluateJavascript(
+                        "window.onNativeVoiceRecorded && window.onNativeVoiceRecorded($payload);",
+                        null,
+                    )
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to read recorded voice file", e)
+                try {
+                    outFile.delete()
+                } catch (_: Exception) {
+                }
+                emitNativeVoiceError("read_error", "Không đọc được bản ghi âm, thử lại nhé.")
+            }
+        }.start()
+    }
+
+    private fun cancelNativeVoiceRecordingInternal() {
+        pendingNativeVoiceMaxSec = null
+        releaseNativeVoiceRecorder(deleteFile = true)
     }
 
     private val fileChooserLauncher = registerForActivityResult(
@@ -732,6 +934,15 @@ class MainActivity : FragmentActivity() {
                                     if (!restorePendingUpdateDownload()) {
                                         checkUpdate(force = true)
                                     }
+                                },
+                                onStartNativeVoiceRecording = { maxSec ->
+                                    startNativeVoiceRecordingInternal(maxSec)
+                                },
+                                onStopNativeVoiceRecording = {
+                                    stopNativeVoiceRecordingInternal()
+                                },
+                                onCancelNativeVoiceRecording = {
+                                    cancelNativeVoiceRecordingInternal()
                                 },
                             ),
                             "LoveCheckAndroid",
@@ -1371,6 +1582,7 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        cancelNativeVoiceRecordingInternal()
         pendingWebAudioPermissionRequest?.deny()
         pendingWebAudioPermissionRequest = null
         stopUpdateProgressTracking()

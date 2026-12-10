@@ -91,6 +91,7 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
   let isPreviewPlaying = false;
   let destroyed = false;
   let pendingQuickSend = false;
+  let usingNativeRecorder = false;
 
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
@@ -249,13 +250,129 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
     }
   }
 
+  function clearNativeVoiceCallbacks(): void {
+    if (typeof window === 'undefined') return;
+    if (window.onNativeVoiceStarted === handleNativeStarted) delete window.onNativeVoiceStarted;
+    if (window.onNativeVoiceLevel === handleNativeLevel) delete window.onNativeVoiceLevel;
+    if (window.onNativeVoiceRecorded === handleNativeRecorded) delete window.onNativeVoiceRecorded;
+    if (window.onNativeVoiceError === handleNativeError) delete window.onNativeVoiceError;
+  }
+
+  function decodeBase64ToBytes(b64: string): Uint8Array {
+    const binary = window.atob(b64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return bytes;
+  }
+
+  function finalizeClipFromBlob(blob: Blob, mimeType: string, ext: string, measuredMs: number): void {
+    const durationMs = Math.max(500, Math.min(maxDurationMs, measuredMs));
+    const waveform = downsampleWaveform(rawSamples, EXPORT_BARS);
+    const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType });
+    const blobUrl = URL.createObjectURL(blob);
+
+    activeClip = { file, blobUrl, durationMs, waveform, mimeType };
+    previewAudio = new Audio(blobUrl);
+    previewAudio.onended = () => stopPreviewAudio();
+
+    updateBarsFromSamples(waveform);
+    timerEl.textContent = formatVoiceTime(durationMs);
+    state = 'review';
+    syncUi();
+
+    if (pendingQuickSend) {
+      pendingQuickSend = false;
+      void submitActiveClip();
+    }
+  }
+
+  function handleNativeStarted(): void {
+    if (destroyed || !usingNativeRecorder) return;
+    startedAt = Date.now();
+    elapsedMs = 0;
+    state = 'recording';
+    syncUi();
+    triggerHaptic('tap');
+    if (tickTimer !== null) window.clearInterval(tickTimer);
+    tickTimer = window.setInterval(() => {
+      elapsedMs = Date.now() - startedAt;
+      timerEl.textContent = `${formatVoiceTime(elapsedMs)} / ${formatVoiceTime(maxDurationMs)}`;
+      if (elapsedMs >= maxDurationMs) {
+        stopAndReview();
+      }
+    }, 150);
+  }
+
+  function handleNativeLevel(level: number): void {
+    if (destroyed || !usingNativeRecorder || state !== 'recording') return;
+    const clamped = Math.max(0.12, Math.min(1, Number.isFinite(level) ? level : 0.2));
+    rawSamples.push(clamped);
+    updateBarsFromSamples(rawSamples);
+  }
+
+  function handleNativeRecorded(payload: { base64: string; mimeType?: string; durationMs?: number }): void {
+    clearNativeVoiceCallbacks();
+    stopHardware();
+    usingNativeRecorder = false;
+    if (destroyed) return;
+    try {
+      const mimeType = payload?.mimeType || 'audio/mp4';
+      const bytes = decodeBase64ToBytes(payload?.base64 || '');
+      if (bytes.byteLength === 0) {
+        state = 'error';
+        errorEl.textContent = 'Bản ghi âm trống, bạn thử ghi lại nhé.';
+        syncUi();
+        return;
+      }
+      const copy = new Uint8Array(bytes.byteLength);
+      copy.set(bytes);
+      const blob = new Blob([copy], { type: mimeType });
+      const measuredMs = payload.durationMs || elapsedMs || Date.now() - startedAt;
+      finalizeClipFromBlob(blob, mimeType, 'm4a', measuredMs);
+    } catch {
+      state = 'error';
+      errorEl.textContent = 'Không đọc được bản ghi âm, thử lại nhé.';
+      syncUi();
+    }
+  }
+
+  function handleNativeError(_code: string, message: string): void {
+    clearNativeVoiceCallbacks();
+    stopHardware();
+    usingNativeRecorder = false;
+    if (destroyed) return;
+    state = 'error';
+    errorEl.textContent = message || 'Không tìm thấy Micro để ghi âm.';
+    syncUi();
+  }
+
   async function start(): Promise<void> {
     if (destroyed) return;
     releaseClip();
     stopHardware();
+    clearNativeVoiceCallbacks();
     chunks = [];
     rawSamples = [];
     pendingQuickSend = false;
+    usingNativeRecorder = false;
+
+    // Prefer native Android MediaRecorder inside APK (reliable with Bluetooth earbuds & avoids WebView SCO bugs)
+    const bridge = typeof window !== 'undefined' ? window.LoveCheckAndroid : undefined;
+    if (
+      bridge?.canRecordNativeVoice?.()
+      && typeof bridge.startNativeVoiceRecording === 'function'
+      && typeof bridge.stopNativeVoiceRecording === 'function'
+    ) {
+      usingNativeRecorder = true;
+      window.onNativeVoiceStarted = handleNativeStarted;
+      window.onNativeVoiceLevel = handleNativeLevel;
+      window.onNativeVoiceRecorded = handleNativeRecorded;
+      window.onNativeVoiceError = handleNativeError;
+      bridge.startNativeVoiceRecording(Math.max(3, Math.round(options.maxDurationSec)));
+      return;
+    }
 
     if (
       typeof navigator === 'undefined'
@@ -270,14 +387,27 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
     }
 
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+      } catch (firstErr) {
+        const name = (firstErr as Error)?.name || '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          throw firstErr;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
     } catch (err) {
       state = 'error';
       const errName = (err as Error)?.name || '';
-      errorEl.textContent =
-        errName === 'NotAllowedError' || errName === 'PermissionDeniedError'
-          ? 'Bạn chưa cấp quyền Micro cho Check IN Love.'
-          : 'Không tìm thấy Micro để ghi âm.';
+      if (errName === 'NotAllowedError' || errName === 'PermissionDeniedError') {
+        errorEl.textContent = 'Bạn chưa cấp quyền Micro cho Check IN Love.';
+      } else if (errName === 'NotReadableError' || errName === 'AbortError') {
+        errorEl.textContent = 'Micro đang bận hoặc tai nghe chưa sẵn sàng, thử lại nhé.';
+      } else {
+        errorEl.textContent = 'Không tìm thấy Micro để ghi âm.';
+      }
       syncUi();
       return;
     }
@@ -318,25 +448,9 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
       if (destroyed) return;
       const mimeType = recorder?.mimeType || picked.mimeType || 'audio/webm';
       const blob = new Blob(chunks, { type: mimeType });
-      const durationMs = Math.max(500, Math.min(maxDurationMs, elapsedMs || Date.now() - startedAt));
-      const waveform = downsampleWaveform(rawSamples, EXPORT_BARS);
+      const measuredMs = elapsedMs || Date.now() - startedAt;
       const ext = mimeType.includes('mp4') ? 'm4a' : mimeType.includes('ogg') ? 'ogg' : picked.ext;
-      const file = new File([blob], `voice-${Date.now()}.${ext}`, { type: mimeType });
-      const blobUrl = URL.createObjectURL(blob);
-
-      activeClip = { file, blobUrl, durationMs, waveform, mimeType };
-      previewAudio = new Audio(blobUrl);
-      previewAudio.onended = () => stopPreviewAudio();
-
-      updateBarsFromSamples(waveform);
-      timerEl.textContent = formatVoiceTime(durationMs);
-      state = 'review';
-      syncUi();
-
-      if (pendingQuickSend) {
-        pendingQuickSend = false;
-        void submitActiveClip();
-      }
+      finalizeClipFromBlob(blob, mimeType, ext, measuredMs);
     };
 
     startedAt = Date.now();
@@ -360,6 +474,14 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
     if (state !== 'recording') return;
     elapsedMs = Date.now() - startedAt;
     triggerHaptic('select');
+    if (usingNativeRecorder) {
+      if (tickTimer !== null) {
+        window.clearInterval(tickTimer);
+        tickTimer = null;
+      }
+      window.LoveCheckAndroid?.stopNativeVoiceRecording?.();
+      return;
+    }
     if (recorder && recorder.state !== 'inactive') {
       recorder.stop();
     } else {
@@ -371,6 +493,11 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
 
   function cancel(): void {
     pendingQuickSend = false;
+    if (usingNativeRecorder) {
+      usingNativeRecorder = false;
+      clearNativeVoiceCallbacks();
+      window.LoveCheckAndroid?.cancelNativeVoiceRecording?.();
+    }
     if (recorder && recorder.state !== 'inactive') {
       recorder.onstop = null;
       try {
@@ -431,6 +558,11 @@ export function createVoiceRecorderBar(options: VoiceRecorderOptions): VoiceReco
     cancel,
     destroy: () => {
       destroyed = true;
+      if (usingNativeRecorder) {
+        usingNativeRecorder = false;
+        clearNativeVoiceCallbacks();
+        window.LoveCheckAndroid?.cancelNativeVoiceRecording?.();
+      }
       if (recorder && recorder.state !== 'inactive') {
         recorder.onstop = null;
         try {

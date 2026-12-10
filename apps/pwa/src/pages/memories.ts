@@ -9,7 +9,8 @@ import { createMessage } from '../api/messages';
 import { showToast } from '../components/toast';
 import { showModal } from '../components/modal';
 import { openReactionPicker } from '../components/reaction-picker';
-import { BESPOKE_REACTIONS, MOOD_ICON_LOOKUP, createReactionTray, renderReactionSymbolHtml } from '../ui/reactions';
+import { createEmojiPicker } from '../ui/emoji-picker';
+import { MOOD_ICON_LOOKUP, createReactionTray, renderReactionSymbolHtml } from '../ui/reactions';
 import { refreshIconMarkup, setRefreshButtonLoading } from '../components/refresh-icon';
 import { smilePlusIconMarkup } from '../components/smile-plus-icon';
 import { openPolaroidCoverModal } from '../components/polaroid-cover';
@@ -25,7 +26,7 @@ import {
   createMemoriesAlbumsController,
   readAlbumIdFromSearch,
 } from './memories-albums';
-import type { CheckIn, CheckInReply, Reaction, ReactionType } from '../api/types';
+import type { CheckIn, CheckInReply, ReactionType } from '../api/types';
 
 let cachedMemories: CheckIn[] = [];
 let cachedTotal = 0;
@@ -205,10 +206,6 @@ function formatFullDateTime(isoString: string): string {
   });
 }
 
-function getReaction(checkin: CheckIn, type: ReactionType): Reaction | undefined {
-  return checkin.reactions.find((reaction) => reaction.type === type);
-}
-
 function attachLongPress(target: HTMLElement, onLongPress: () => void): () => boolean {
   let timer: number | undefined;
   let longPressed = false;
@@ -262,40 +259,24 @@ function buildDetailReactionPicker(
   item: CheckIn,
   onReact: (type: ReactionType) => void,
 ): HTMLElement {
-  const picker = document.createElement('div');
-  picker.className = 'reaction-picker memory-reaction-picker p-reaction-drawer';
+  const drawer = document.createElement('div');
+  drawer.className = 'reaction-picker memory-reaction-picker p-reaction-drawer';
 
-  BESPOKE_REACTIONS.forEach(({ type, label }) => {
-    const existing = getReaction(item, type);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `reaction-option${existing?.reactedByMe ? ' selected' : ''}`;
-    btn.setAttribute('aria-label', `Thả cảm xúc ${label}`);
-    btn.innerHTML = `<span class="c-reaction-emoji" aria-hidden="true">${escapeHtml(type)}</span>`;
-    btn.addEventListener('click', () => {
-      triggerHaptic('tap');
-      onReact(type);
-    });
-    picker.appendChild(btn);
+  const selectedSet = new Set(
+    (item.reactions ?? []).filter((r) => r.reactedByMe).map((r) => r.type),
+  );
+
+  const pickerCtrl = createEmojiPicker({
+    mode: 'reaction',
+    compact: true,
+    selectedEmojis: selectedSet,
+    onSelect: (emoji) => {
+      onReact(emoji);
+    },
   });
 
-  const custom = document.createElement('form');
-  custom.className = 'reaction-custom-form';
-  custom.innerHTML = `
-    <input aria-label="Cảm xúc tùy chọn" maxlength="24" placeholder="Thả emoji / icon..." />
-    <button type="submit">Thả</button>
-  `;
-  custom.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const input = custom.querySelector<HTMLInputElement>('input');
-    const value = input?.value.trim();
-    if (!value) return;
-    onReact(value);
-    if (input) input.value = '';
-  });
-  picker.appendChild(custom);
-
-  return picker;
+  drawer.appendChild(pickerCtrl.element);
+  return drawer;
 }
 
 function renderReplies(container: HTMLElement, replies: CheckInReply[]): void {

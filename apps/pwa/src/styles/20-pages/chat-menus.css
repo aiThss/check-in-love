@@ -274,37 +274,19 @@
   }
 
   /* ── Long-Press Message Glass Action Sheet (Image 1) ───────── */
-  .c-msg-sheet-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding-bottom: 4px;
-  }
+  .c-msg-sheet-wrap { display: flex; flex-direction: column; gap: 12px; padding-bottom: 4px; }
 
   .c-msg-sheet-reacts {
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    gap: 4px;
-    padding: 8px 10px;
-    border-radius: var(--radius-pill);
-    background-color: var(--surface-elevated);
-    border: 2px solid var(--ink-stroke-color);
+    display: flex; align-items: center; justify-content: space-between; gap: 2px;
+    padding: 6px 8px; border-radius: var(--radius-pill);
+    background-color: var(--surface-elevated); border: 2px solid var(--ink-stroke-color);
     box-shadow: var(--sticker-shadow-sm);
   }
 
   .c-msg-sheet-react-btn {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    border: 0;
-    background: transparent;
-    font-size: 22px;
-    line-height: 1;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    touch-action: manipulation;
+    width: 38px; height: 38px; min-width: 38px; min-height: 38px; padding: 0;
+    border-radius: 50%; border: 0; background: transparent; font-size: 21px; line-height: 1;
+    display: grid; place-items: center; cursor: pointer; touch-action: manipulation;
     transition: transform var(--duration-fast) var(--ease-spring), background-color var(--duration-fast) var(--ease-standard);
   }
 

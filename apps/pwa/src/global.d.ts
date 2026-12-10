@@ -24,6 +24,10 @@ declare global {
       getPendingShareData?: () => string;
       downloadFile?: (url: string, filename: string) => void;
       checkForUpdate?: () => void;
+      canRecordNativeVoice?: () => boolean;
+      startNativeVoiceRecording?: (maxDurationSec: number) => void;
+      stopNativeVoiceRecording?: () => void;
+      cancelNativeVoiceRecording?: () => void;
       openPhotoViewer?: (
         photoUrl: string,
         caption: string,
@@ -33,5 +37,13 @@ declare global {
       ) => void;
     };
     onFcmTokenReceived?: (token: string) => void;
+    onNativeVoiceStarted?: () => void;
+    onNativeVoiceLevel?: (level: number) => void;
+    onNativeVoiceRecorded?: (payload: {
+      base64: string;
+      mimeType?: string;
+      durationMs?: number;
+    }) => void;
+    onNativeVoiceError?: (code: string, message: string) => void;
   }
 }

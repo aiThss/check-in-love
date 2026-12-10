@@ -289,36 +289,18 @@
 
   .p-reaction-drawer {
     display: none;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    padding: var(--space-3);
-    border-radius: var(--radius-lg);
-    background: var(--surface-paper);
-    border: 2px solid var(--ink-stroke-color);
-    box-shadow: var(--sticker-shadow);
+    width: 100%;
+    padding: 10px;
+    border-radius: 20px;
+    background: var(--surface-elevated);
+    border: 1.5px solid var(--border-strong);
+    box-shadow: var(--elev-3);
+    overflow: hidden;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .p-reaction-drawer.open { display: flex; }
-
-  .p-reaction-drawer .reaction-option {
-    display: inline-grid;
-    place-items: center;
-    width: 42px;
-    height: 42px;
-    min-height: 42px;
-    padding: 0;
-    border-radius: 50%;
-    border: 1.5px solid var(--border-subtle);
-    background: var(--bg-canvas);
-    font-size: 20px;
-    cursor: pointer;
-    transition: transform var(--dur-instant) var(--ease-spring);
-  }
-
-  .p-reaction-drawer .reaction-option .c-reaction-emoji { font-size: 21px; }
-  .p-reaction-drawer .reaction-option.selected { background: var(--accent-100); border-color: var(--accent-500); }
-  .p-reaction-drawer .reaction-option:active { transform: scale(0.92); }
+  .p-reaction-drawer.open { display: block; }
 
   .p-home-journey {
     width: calc(100% - 32px);

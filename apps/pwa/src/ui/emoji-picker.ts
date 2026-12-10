@@ -232,8 +232,10 @@ export function createEmojiPicker(options: EmojiPickerOptions): EmojiPickerContr
   function createEmojiCell(emoji: string, label?: string): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `c-ep__cell${selectedSet.has(emoji) ? ' is-selected' : ''}`;
+    const baseCls = mode === 'reaction' ? 'c-ep__cell reaction-option' : 'c-ep__cell';
+    btn.className = `${baseCls}${selectedSet.has(emoji) ? ' is-selected selected' : ''}`;
     btn.dataset.emoji = emoji;
+    if (mode === 'reaction') btn.dataset.type = emoji;
     btn.setAttribute('aria-label', label ? `${label} ${emoji}` : emoji);
     if (label) btn.title = label;
 

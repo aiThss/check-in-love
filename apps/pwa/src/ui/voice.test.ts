@@ -98,4 +98,65 @@ describe('Voice Whisper UI (Tap-to-record + Ink Waveform Player + CSP)', () => {
     expect(content).toContain('microphone=(self)');
     expect(content).toContain("media-src 'self' blob: https://api.couple.io.vn");
   });
+
+  it('uses Android native MediaRecorder bridge when available and emits an audio/mp4 clip', async () => {
+    const startNative = vi.fn();
+    const stopNative = vi.fn();
+    const cancelNative = vi.fn();
+    const onConfirm = vi.fn().mockResolvedValue(undefined);
+
+    (window as unknown as { LoveCheckAndroid?: Record<string, unknown> }).LoveCheckAndroid = {
+      canRecordNativeVoice: () => true,
+      startNativeVoiceRecording: startNative,
+      stopNativeVoiceRecording: stopNative,
+      cancelNativeVoiceRecording: cancelNative,
+    };
+    const createObjectURL = vi.fn().mockReturnValue('blob:native-voice');
+    const revokeObjectURL = vi.fn();
+    vi.stubGlobal('URL', { ...URL, createObjectURL, revokeObjectURL });
+    class FakeAudio {
+      src: string;
+      onended: (() => void) | null = null;
+      pause = vi.fn();
+      play = vi.fn().mockResolvedValue(undefined);
+      currentTime = 0;
+      constructor(src: string) {
+        this.src = src;
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio as unknown as typeof Audio);
+
+    const rec = createVoiceRecorderBar({
+      maxDurationSec: 60,
+      onConfirm,
+      onCancel: vi.fn(),
+    });
+    document.body.appendChild(rec.element);
+
+    expect(startNative).toHaveBeenCalledWith(60);
+    window.onNativeVoiceStarted?.();
+    expect(rec.element.dataset.state).toBe('recording');
+    window.onNativeVoiceLevel?.(0.75);
+
+    rec.stopAndReview();
+    expect(stopNative).toHaveBeenCalledTimes(1);
+
+    // Fake valid M4A bytes (ftyp header) encoded as base64
+    const fakeM4a = new Uint8Array([0, 0, 0, 20, 0x66, 0x74, 0x79, 0x70, 0x4d, 0x34, 0x41, 0x20]);
+    const b64 = btoa(String.fromCharCode(...fakeM4a));
+    window.onNativeVoiceRecorded?.({ base64: b64, mimeType: 'audio/mp4', durationMs: 3200 });
+
+    expect(rec.element.dataset.state).toBe('review');
+    rec.element.querySelector<HTMLButtonElement>('.c-voice-rec__btn--send')!.click();
+    await Promise.resolve();
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    const clip = onConfirm.mock.calls[0]![0];
+    expect(clip.mimeType).toBe('audio/mp4');
+    expect(clip.file.name).toMatch(/\.m4a$/);
+    expect(clip.durationMs).toBe(3200);
+
+    rec.destroy();
+    delete (window as unknown as { LoveCheckAndroid?: Record<string, unknown> }).LoveCheckAndroid;
+  });
 });

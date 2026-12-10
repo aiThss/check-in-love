@@ -14,7 +14,8 @@ import { ensurePushSubscription, getPushSetupState } from '../api/push';
 import { showModal } from '../components/modal';
 import { showToast } from '../components/toast';
 import { openReactionPicker } from '../components/reaction-picker';
-import { BESPOKE_REACTIONS, MOOD_ICON_LOOKUP, createReactionTray } from '../ui/reactions';
+import { createEmojiPicker, flyEmojiToTarget } from '../ui/emoji-picker';
+import { MOOD_ICON_LOOKUP, createReactionTray } from '../ui/reactions';
 import { refreshIconMarkup, setRefreshButtonLoading } from '../components/refresh-icon';
 import { smilePlusIconMarkup } from '../components/smile-plus-icon';
 import { openPolaroidCoverModal } from '../components/polaroid-cover';
@@ -79,10 +80,6 @@ function calcDaysTogether(loveStartDate?: string): number {
 
 function getThemeIconName(theme: UiThemePreference): IconName {
   return getResolvedTheme(theme) === 'dark' ? 'sun' : 'moon';
-}
-
-function getReaction(checkin: CheckIn, type: ReactionType): Reaction | undefined {
-  return checkin.reactions.find((reaction) => reaction.type === type);
 }
 
 export const HOME_POLAROID_DEVELOP_MS = 2000;
@@ -202,43 +199,29 @@ function attachLongPress(target: HTMLElement, onLongPress: () => void): void {
 
 function buildReactionPicker(
   checkin: CheckIn,
-  onReact: (type: ReactionType) => void,
-  onOpenFullPicker?: () => void,
-): HTMLElement {
-  const picker = document.createElement('div');
-  picker.className = 'reaction-picker p-reaction-drawer';
+  onReact: (type: ReactionType, sourceRect?: DOMRect) => void,
+): { element: HTMLElement; syncSelected: () => void } {
+  const drawer = document.createElement('div');
+  drawer.className = 'reaction-picker p-reaction-drawer';
 
-  BESPOKE_REACTIONS.forEach(({ type, label }) => {
-    const existing = getReaction(checkin, type);
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `reaction-option${existing?.reactedByMe ? ' selected' : ''}`;
-    btn.dataset.type = type;
-    btn.setAttribute('aria-label', `Thả cảm xúc ${label}`);
-    btn.innerHTML = `<span class="c-reaction-emoji" aria-hidden="true">${escapeHtml(type)}</span>`;
-    btn.addEventListener('click', () => {
-      triggerHaptic('tap');
-      onReact(type);
-    });
-    picker.appendChild(btn);
+  const getSelectedSet = (): Set<string> =>
+    new Set((checkin.reactions ?? []).filter((r) => r.reactedByMe).map((r) => r.type));
+
+  const pickerCtrl = createEmojiPicker({
+    mode: 'reaction',
+    compact: true,
+    selectedEmojis: getSelectedSet(),
+    onSelect: (emoji, meta) => {
+      onReact(emoji, meta.sourceRect);
+    },
   });
 
-  if (onOpenFullPicker) {
-    const moreBtn = document.createElement('button');
-    moreBtn.type = 'button';
-    moreBtn.className = 'reaction-more-btn';
-    moreBtn.setAttribute('aria-label', 'Mở bộ chọn đầy đủ biểu tượng cảm xúc');
-    moreBtn.title = 'Chọn thêm emoji';
-    moreBtn.textContent = '+';
-    moreBtn.addEventListener('click', (event) => {
-      event.stopPropagation();
-      triggerHaptic('tap');
-      onOpenFullPicker();
-    });
-    picker.appendChild(moreBtn);
-  }
+  drawer.appendChild(pickerCtrl.element);
 
-  return picker;
+  return {
+    element: drawer,
+    syncSelected: () => pickerCtrl.setSelectedEmojis(getSelectedSet()),
+  };
 }
 
 function showReplyComposer(
@@ -411,17 +394,12 @@ function buildCheckinCard(
 
   const reactionTray = createReactionTray(() => checkin.reactions, onReact);
 
-  const picker = buildReactionPicker(
-    checkin,
-    (type) => {
-      onReact(type);
-      picker.classList.remove('open');
-    },
-    () => {
-      picker.classList.remove('open');
-      openReactionPicker(checkin, () => reactionTray.sync(), { targetEl: reactionTray.element });
-    },
-  );
+  const pickerCtrl = buildReactionPicker(checkin, (type, sourceRect) => {
+    pickerCtrl.element.classList.remove('open');
+    flyEmojiToTarget(type, sourceRect ?? null, reactionTray.element);
+    onReact(type);
+  });
+  const picker = pickerCtrl.element;
   const showPicker = () => {
     picker.classList.toggle('open');
   };
@@ -528,29 +506,23 @@ function buildCheckinCard(
     patchInteractions: () => {
       syncCardVenueBadge();
 
-  if (checkin.audioUrl && venueContainer) {
-    const audioRow = document.createElement('div');
-    audioRow.className = 'p-polaroid-audio-row';
-    audioRow.addEventListener('click', (event) => event.stopPropagation());
-    audioRow.appendChild(
-      createVoicePlayer({
-        audioUrl: checkin.audioUrl,
-        durationMs: checkin.audioDurationMs,
-        waveform: checkin.audioWaveform,
-        compact: true,
-        variant: 'polaroid',
-      }),
-    );
-    venueContainer.appendChild(audioRow);
-  }
+      if (checkin.audioUrl && venueContainer && !venueContainer.querySelector('.p-polaroid-audio-row')) {
+        const audioRow = document.createElement('div');
+        audioRow.className = 'p-polaroid-audio-row';
+        audioRow.addEventListener('click', (event) => event.stopPropagation());
+        audioRow.appendChild(
+          createVoicePlayer({
+            audioUrl: checkin.audioUrl,
+            durationMs: checkin.audioDurationMs,
+            waveform: checkin.audioWaveform,
+            compact: true,
+            variant: 'polaroid',
+          }),
+        );
+        venueContainer.appendChild(audioRow);
+      }
       reactionTray.sync();
-
-      picker.querySelectorAll<HTMLButtonElement>('[data-type]').forEach((button) => {
-        const type = button.dataset.type ?? '';
-        const reaction = getReaction(checkin, type);
-        button.classList.toggle('selected', Boolean(reaction?.reactedByMe));
-      });
-
+      pickerCtrl.syncSelected();
       replyToggle.sync();
     },
   };

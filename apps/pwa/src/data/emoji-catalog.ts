@@ -16,7 +16,7 @@ export interface EmojiEntry {
 }
 
 export const RECENT_EMOJIS_STORAGE_KEY = 'lovecheck_ui_v2_recent_emojis';
-export const MAX_RECENT_EMOJIS = 8;
+export const MAX_RECENT_EMOJIS = 7;
 
 export const DEFAULT_RECENT_EMOJIS: readonly string[] = [
   '❤️',
@@ -26,7 +26,6 @@ export const DEFAULT_RECENT_EMOJIS: readonly string[] = [
   '🔥',
   '👍',
   '🫶',
-  '✨',
 ];
 
 export const EMOJI_CATEGORIES: readonly EmojiCategoryMeta[] = [

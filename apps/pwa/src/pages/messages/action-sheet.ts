@@ -227,6 +227,7 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
     triggerHaptic('select');
     const willOpen = emojiSlot.hidden;
     emojiSlot.hidden = !willOpen;
+    actionList.hidden = willOpen;
     moreBtn.setAttribute('aria-expanded', String(willOpen));
     if (willOpen && !expandedPicker) {
       expandedPicker = createEmojiPicker({

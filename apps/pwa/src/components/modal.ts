@@ -15,6 +15,8 @@ export interface ModalOptions {
   overlayClass?: string;
   /** CSS class(es) to add directly to the modal element at creation time */
   modalClass?: string;
+  /** Whether to auto-focus the first focusable element inside the modal (default: true). */
+  autoFocus?: boolean;
 }
 
 const FOCUSABLE_SELECTOR =
@@ -159,9 +161,11 @@ export function showModal(options: ModalOptions): void {
   activeKeyHandler = keyHandler;
 
   document.body.style.overflow = 'hidden';
-  requestAnimationFrame(() => {
-    modal.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
-  });
+  if (options.autoFocus !== false) {
+    requestAnimationFrame(() => {
+      modal.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus({ preventScroll: true });
+    });
+  }
 }
 
 export function closeModal(): void {
