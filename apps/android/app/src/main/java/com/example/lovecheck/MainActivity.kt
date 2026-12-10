@@ -36,6 +36,7 @@ import android.util.Base64
 import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -566,6 +567,21 @@ class MainActivity : FragmentActivity() {
         }
     }
 
+    private var pendingWebAudioPermissionRequest: PermissionRequest? = null
+
+    private val audioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        val pending = pendingWebAudioPermissionRequest
+        pendingWebAudioPermissionRequest = null
+        if (pending == null) return@registerForActivityResult
+        if (granted) {
+            pending.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        } else {
+            pending.deny()
+        }
+    }
+
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
@@ -820,6 +836,37 @@ class MainActivity : FragmentActivity() {
 
                                 fileChooserLauncher.launch(buildImagePickIntent())
                                 return true
+                            }
+
+                            override fun onPermissionRequest(request: PermissionRequest) {
+                                val origin = request.origin
+                                val isTrustedOrigin =
+                                    origin != null &&
+                                        origin.scheme == "https" &&
+                                        origin.host.equals("couple.io.vn", ignoreCase = true)
+                                val wantsAudio =
+                                    request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+
+                                if (!isTrustedOrigin || !wantsAudio) {
+                                    request.deny()
+                                    return
+                                }
+
+                                runOnUiThread {
+                                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                        request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                                    } else {
+                                        pendingWebAudioPermissionRequest?.deny()
+                                        pendingWebAudioPermissionRequest = request
+                                        audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }
+                            }
+
+                            override fun onPermissionRequestCanceled(request: PermissionRequest) {
+                                if (pendingWebAudioPermissionRequest === request) {
+                                    pendingWebAudioPermissionRequest = null
+                                }
                             }
                         }
 
@@ -1311,6 +1358,8 @@ class MainActivity : FragmentActivity() {
     }
 
     override fun onDestroy() {
+        pendingWebAudioPermissionRequest?.deny()
+        pendingWebAudioPermissionRequest = null
         stopUpdateProgressTracking()
         try {
             unregisterReceiver(fcmReceiver)

@@ -456,6 +456,9 @@ export async function runScheduledTasks(env: WorkerEnv, now: Date = new Date()):
         if (item.storage_path) {
           await deleteStoredFile(env.STORAGE, item.storage_path, config.R2_PUBLIC_URL);
         }
+        if (item.audio_storage_path) {
+          await deleteStoredFile(env.STORAGE, item.audio_storage_path, config.R2_PUBLIC_URL);
+        }
         await execute(env.DB, 'DELETE FROM checkins WHERE id = ?', [item.id]);
       }
     } catch (err) {

@@ -23,7 +23,7 @@ export function createPrivacyPolicySections(): HTMLElement {
       <h2>2. Bảo mật lưu trữ, thời gian lưu giữ &amp; xử lý sự cố</h2>
       <ul>
         <li>Toàn bộ kết nối giữa thiết bị của bạn và hệ thống <strong>Check IN Love</strong> đều được mã hoá bảo mật trong quá trình truyền tải.</li>
-        <li>Ảnh kỷ niệm và hình ảnh trò chuyện được lưu trong kho lưu trữ riêng tư, <strong>không công khai ra bên ngoài</strong>.</li>
+        <li>Ảnh kỷ niệm, hình ảnh trò chuyện và lời nhắn giọng nói (chỉ ghi âm khi bạn chủ động bấm nút Micro) được lưu trong kho lưu trữ riêng tư, <strong>không công khai ra bên ngoài</strong>.</li>
         <li>Chỉ hai thành viên đã đăng nhập trong cùng không gian cặp đôi mới có thể xem và tải ảnh của nhau; dữ liệu giữa các cặp đôi được tách biệt hoàn toàn.</li>
         <li><strong>Thời gian lưu trữ:</strong> Dữ liệu được lưu giữ từ khi bạn đăng ký tài khoản cho đến khi bạn tự xoá nội dung, thu hồi tin nhắn hoặc yêu cầu xoá tài khoản vĩnh viễn.</li>
         <li><strong>Rủi ro &amp; thông báo sự cố:</strong> Dù luôn áp dụng các biện pháp bảo vệ an toàn, môi trường Internet vẫn có thể phát sinh rủi ro bất khả kháng ngoài ý muốn. Nếu phát hiện sự cố ảnh hưởng đến an toàn dữ liệu cá nhân, chúng tôi sẽ kịp thời khắc phục và thông báo chậm nhất trong vòng <strong>72 giờ</strong> theo quy định pháp luật Việt Nam.</li>

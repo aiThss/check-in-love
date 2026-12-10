@@ -19,6 +19,9 @@ export interface RawMessage {
   type: ChatMessageType;
   text?: string;
   imageUrl?: string;
+  audioUrl?: string;
+  audioDurationMs?: number;
+  audioWaveform?: number[];
   attachments?: ChatMessageAttachment[];
   replyTo?: ChatMessageReplyReference;
   referencedCheckin?: ReferencedCheckin;
@@ -47,7 +50,14 @@ export function mapChatMessage(raw: RawMessage): ChatMessage {
   const isAi = Boolean(raw.isAi || senderId === 'system_bot_boi' || raw.systemEvent?.kind === 'ai_boi');
   return {
     id: String(raw._id ?? raw.id), coupleId: String(raw.coupleId ?? ''), senderId,
-    senderName: raw.senderName, isAi, type: raw.type, text: raw.text, imageUrl,
+    senderName: raw.senderName, isAi, type: raw.audioUrl ? 'voice' : raw.type, text: raw.text, imageUrl,
+    ...(raw.audioUrl
+      ? {
+          audioUrl: raw.audioUrl,
+          audioDurationMs: raw.audioDurationMs,
+          audioWaveform: raw.audioWaveform,
+        }
+      : {}),
     attachments: raw.attachments,
     replyTo: raw.replyTo, referencedCheckin: raw.referencedCheckin,
     systemEvent: raw.systemEvent,
@@ -78,6 +88,52 @@ export async function deleteMessage(id: string): Promise<void> {
   await apiFetch(`/messages/${encodeURIComponent(id)}`, { method: 'DELETE' });
   invalidateQueries('messages:list:');
   invalidateRoutes('/app/messages');
+}
+
+export async function createVoiceMessage(payload: {
+  audio: File;
+  durationMs: number;
+  waveform: number[];
+  replyToMessageId?: string;
+  clientMutationId?: string;
+}): Promise<ChatMessage> {
+  if (isMockPreviewMode()) {
+    const data = loadMockPreviewData();
+    const user = store.get().user;
+    const nowIso = new Date().toISOString();
+    const msg: ChatMessage = {
+      id: `mock-voice-${Date.now()}`,
+      coupleId: store.get().couple?.id || 'mock-couple',
+      senderId: user?.id || 'me',
+      senderName: user?.displayName || 'Bạn',
+      type: 'voice',
+      audioUrl: URL.createObjectURL(payload.audio),
+      audioDurationMs: payload.durationMs,
+      audioWaveform: payload.waveform,
+      isOwn: true,
+      reactions: [],
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    };
+    data.messages.push(msg);
+    saveMockPreviewData(data);
+    return msg;
+  }
+
+  const form = new FormData();
+  form.append('audio', payload.audio, payload.audio.name || 'voice.webm');
+  form.append('durationMs', String(Math.round(payload.durationMs)));
+  form.append('waveform', JSON.stringify(payload.waveform));
+  if (payload.replyToMessageId) form.append('replyToMessageId', payload.replyToMessageId);
+  if (payload.clientMutationId) form.append('clientMutationId', payload.clientMutationId);
+
+  const response = await apiFetch<{ message: RawMessage }>('/messages/voice', {
+    method: 'POST',
+    body: form,
+  });
+  invalidateQueries('messages:list:');
+  invalidateRoutes('/app/messages');
+  return mapChatMessage(response.message);
 }
 
 export async function toggleMessageReaction(id: string, type: string): Promise<ChatMessageReaction[]> {

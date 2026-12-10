@@ -6,6 +6,7 @@ import { createCheckin } from '../../api/checkins';
 import { enqueueMessage, flushMessageOutbox, type QueuedMessage } from '../../api/message-outbox';
 import {
   createMessage,
+  createVoiceMessage,
   getMessageContext,
   getMessages,
   mapChatMessage,
@@ -26,6 +27,8 @@ import { isReducedMotionActive } from '../../ui/theme/index';
 import { createAvatar } from '../../ui/primitives';
 import { enhanceSendButton } from '../../ui/send-button';
 import { createVnDishArt } from '../../ui/vn-icon';
+import { createVoiceRecorderBar, type VoiceRecorderController } from '../../ui/voice-recorder';
+import { stopActiveVoicePlayback } from '../../ui/voice-player';
 import {
   extractImageFromDataTransfer,
 } from '../../utils/message-sticker-input';
@@ -282,10 +285,18 @@ export function renderMessagesPage(): RoutePage {
           ></textarea>
         </div>
         <span class="messages-sticker-button-slot"></span>
+        <button class="messages-voice-button" type="button" aria-label="Ghi âm lời nhắn giọng nói" title="Ghi âm tối đa 60 giây">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3"/>
+            <path d="M5 11a7 7 0 0 0 14 0"/>
+            <path d="M12 18v3M8.5 21h7"/>
+          </svg>
+        </button>
         <button class="messages-send" type="submit" aria-label="Gửi tin nhắn">
           ${iconMarkup('send', { size: 20 })}
         </button>
       </div>
+      <div class="messages-voice-slot" hidden></div>
     </form>
   `;
 
@@ -311,6 +322,54 @@ export function renderMessagesPage(): RoutePage {
   const attachMenu = page.querySelector<HTMLElement>('.messages-attach-menu')!;
   const preview = page.querySelector<HTMLElement>('.messages-photo-preview')!;
   const sendButton = page.querySelector<HTMLButtonElement>('.messages-send')!;
+  const voiceButton = page.querySelector<HTMLButtonElement>('.messages-voice-button')!;
+  const voiceSlot = page.querySelector<HTMLElement>('.messages-voice-slot')!;
+  const composerRow = page.querySelector<HTMLElement>('.messages-composer-row')!;
+  let activeVoiceRecorder: VoiceRecorderController | null = null;
+
+  const closeVoiceRecorder = (): void => {
+    activeVoiceRecorder?.destroy();
+    activeVoiceRecorder = null;
+    voiceSlot.replaceChildren();
+    voiceSlot.hidden = true;
+    composerRow.hidden = false;
+  };
+
+  voiceButton.addEventListener('click', () => {
+    if (activeVoiceRecorder) return;
+    stickerPicker.close();
+    attachMenu.hidden = true;
+    attachBackdrop.hidden = true;
+    composerRow.hidden = true;
+    voiceSlot.hidden = false;
+    activeVoiceRecorder = createVoiceRecorderBar({
+      maxDurationSec: 60,
+      confirmLabel: 'Gửi',
+      onCancel: () => closeVoiceRecorder(),
+      onConfirm: async (clip) => {
+        try {
+          const sent = await createVoiceMessage({
+            audio: clip.file,
+            durationMs: clip.durationMs,
+            waveform: clip.waveform,
+            replyToMessageId: pendingReply?.messageId,
+            clientMutationId: `voice-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+          });
+          pendingReply = null;
+          replyPreview.hidden = true;
+          replyPreview.replaceChildren();
+          closeVoiceRecorder();
+          mergeMessages([sent], 'refresh');
+          scrollToBottom('send');
+          triggerHaptic('confirm');
+        } catch (err) {
+          showToast((err as Error).message || 'Không gửi được tin nhắn giọng nói', 'error');
+          throw err;
+        }
+      },
+    });
+    voiceSlot.replaceChildren(activeVoiceRecorder.element);
+  });
   const sendCtrl = enhanceSendButton(sendButton, {
     size: 'md',
     shakeTarget: form.querySelector<HTMLElement>('.messages-composer-row'),
@@ -1564,6 +1623,8 @@ export function renderMessagesPage(): RoutePage {
       stopPolling();
       closeSearchBar();
       closeComposerPopovers();
+      closeVoiceRecorder();
+      stopActiveVoicePlayback();
       boiSuggestWrap.hidden = true;
       activeTypingLabel = null;
       renderPresenceUi();
@@ -1583,6 +1644,8 @@ export function renderMessagesPage(): RoutePage {
       stopPolling();
       closeSearchBar();
       closeComposerPopovers();
+      closeVoiceRecorder();
+      stopActiveVoicePlayback();
       stickerPicker.destroy();
       typingIndicator.destroy();
       window.removeEventListener('lovecheck:realtime-event', handleRealtimeEvent);

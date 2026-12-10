@@ -130,6 +130,9 @@ function openMemoryPhotoCover(
     dateText,
     hasCustomCaption,
     venue: item.venue ?? null,
+    audio: item.audioUrl
+      ? { url: item.audioUrl, durationMs: item.audioDurationMs, waveform: item.audioWaveform }
+      : null,
     coverText: item.surpriseText,
     forceScratch: false,
     timerSeconds: 5,

@@ -7,6 +7,7 @@ import { store } from '../../store/index';
 import { triggerHaptic } from '../../ui/haptics';
 import { icon, iconMarkup, type IconName } from '../../ui/icons/icons';
 import { openMessageActionSheet } from './action-sheet';
+import { createVoicePlayer } from '../../ui/voice-player';
 import { formatMessageTime, isEmojiOnlyText, messageText } from './format';
 
 const SWIPE_INTENT_DISTANCE = 10;
@@ -434,6 +435,18 @@ export function createMessageView(
       openMessageImageViewer(item.imageUrl!, item.text || `Ảnh từ ${item.senderName}`);
     });
     bubble.appendChild(image);
+  }
+
+  if (item.audioUrl) {
+    bubble.classList.add('is-voice');
+    bubble.appendChild(
+      createVoicePlayer({
+        audioUrl: item.audioUrl,
+        durationMs: item.audioDurationMs,
+        waveform: item.audioWaveform,
+        variant: item.isOwn ? 'chat-me' : 'chat-them',
+      }),
+    );
   }
 
   const content = document.createElement('p');

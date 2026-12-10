@@ -20,6 +20,7 @@
 @import './10-components/list-skeleton-empty.css';
 @import './10-components/overlays.css';
 @import './10-components/emoji-picker.css';
+@import './10-components/voice.css';
 @import './10-components/shell.css';
 @import './10-components/pwa-prompts.css';
 @import './message-image-viewer.css';

@@ -25,7 +25,7 @@ import {
 import { sendPushToUser } from '../services/push';
 import { emitRealtimeEvent } from '../services/realtime';
 import { BOI_BOT_USER_ID, handleBoiReply, shouldInvokeBoi } from '../services/gemini-boi';
-import { isUploadedFile, saveUploadedImage } from '../services/storage';
+import { deleteStoredFile, isUploadedFile, saveUploadedAudio, saveUploadedImage } from '../services/storage';
 import type { HonoAppEnv } from '../types/hono';
 import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/errors';
@@ -590,6 +590,207 @@ messageRoutes.post('/messages', authenticate, async (c) => {
   return c.json({ message: toMessageDto(createdRow) }, 201);
 });
 
+function formatVoiceDurationLabel(durationMs: number): string {
+  const sec = Math.max(1, Math.round(durationMs / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function parseWaveformPayload(raw: string | undefined, maxBars = 40): number[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .slice(0, maxBars)
+      .map((n) => {
+        const val = typeof n === 'number' ? n : Number(n);
+        if (!Number.isFinite(val)) return 0.15;
+        return Math.round(Math.max(0.08, Math.min(1, val)) * 100) / 100;
+      });
+  } catch {
+    return [];
+  }
+}
+
+messageRoutes.post('/messages/voice', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) {
+    throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+  }
+
+  const config = c.get('config');
+  const formData = await c.req.formData().catch(() => null);
+  if (!formData) {
+    throw new AppError('Dữ liệu ghi âm không hợp lệ', 400, 'VALIDATION_ERROR');
+  }
+
+  const audioEntry = formData.get('audio') ?? formData.get('file');
+  if (!isUploadedFile(audioEntry) || audioEntry.size <= 0) {
+    throw new AppError('Vui lòng gửi tệp ghi âm hợp lệ', 400, 'MISSING_AUDIO');
+  }
+
+  const getField = (key: string): string | undefined => {
+    const val = formData.get(key);
+    return typeof val === 'string' && val.trim() ? val.trim() : undefined;
+  };
+
+  const durationRaw = Number.parseInt(getField('durationMs') ?? '0', 10);
+  const durationMs = Number.isFinite(durationRaw) ? Math.max(500, Math.min(65_000, durationRaw)) : 1000;
+  const waveform = parseWaveformPayload(getField('waveform'), 40);
+  const clientMutationId = getField('clientMutationId');
+  const replyToMessageId = getField('replyToMessageId');
+
+  if (clientMutationId) {
+    const existing = await queryOne<ChatMessageRow>(
+      c.env.DB,
+      'SELECT * FROM chat_messages WHERE couple_id = ? AND client_mutation_id = ? LIMIT 1',
+      [auth.coupleId, clientMutationId],
+    );
+    if (existing) {
+      return c.json({ message: toMessageDto(existing), duplicate: true }, 200);
+    }
+  }
+
+  const [savedAudio, replyRow, loadedUser] = await Promise.all([
+    saveUploadedAudio(c.env.STORAGE, config, audioEntry, 'voice-messages'),
+    replyToMessageId
+      ? queryOne<ChatMessageRow>(
+          c.env.DB,
+          'SELECT * FROM chat_messages WHERE id = ? AND couple_id = ? AND deleted_at IS NULL LIMIT 1',
+          [replyToMessageId, auth.coupleId],
+        )
+      : Promise.resolve(null),
+    auth.displayName ? Promise.resolve(null) : findUserById(c.env.DB, auth.id),
+  ]);
+
+  const senderName = auth.displayName ?? loadedUser?.display_name ?? 'Người ấy';
+  const senderAvatar = auth.avatarUrl ?? loadedUser?.avatar_url ?? null;
+
+  let replyTo: MessageReplyReference | undefined;
+  if (replyRow) {
+    replyTo = {
+      messageId: replyRow.id,
+      senderId: replyRow.sender_id,
+      senderName: replyRow.sender_name,
+      type: replyRow.audio_url ? 'voice' : replyRow.type,
+      textSnippet: replyRow.audio_url
+        ? `🎤 Tin nhắn giọng nói (${formatVoiceDurationLabel(replyRow.audio_duration_ms ?? 1000)})`
+        : (replyRow.text?.replace(/\s+/g, ' ').trim() || (replyRow.image_url ? 'Ảnh' : 'Tin nhắn')).slice(0, 160),
+      mediaUrl: replyRow.image_url ?? undefined,
+    };
+  }
+
+  const messageId = generateId();
+  const nowIso = new Date().toISOString();
+  const readByJson = JSON.stringify([auth.id]);
+  const replyToJson = replyTo ? JSON.stringify(replyTo) : null;
+  const waveformJson = waveform.length > 0 ? JSON.stringify(waveform) : null;
+
+  // Store SQL type='text' to satisfy production D1 CHECK constraint without table rebuild;
+  // toMessageDto exposes type='voice' whenever audio_url is set.
+  await execute(
+    c.env.DB,
+    `INSERT INTO chat_messages (
+      id, couple_id, sender_id, sender_name, type, text,
+      audio_url, audio_storage_path, audio_duration_ms, audio_waveform_json,
+      attachments_json, reply_to_message_id, reply_to_json,
+      client_mutation_id, read_by_json, reactions_json, edit_history_json,
+      created_at, updated_at
+    ) VALUES (?, ?, ?, ?, 'text', NULL, ?, ?, ?, ?, '[]', ?, ?, ?, ?, '[]', '[]', ?, ?)`,
+    [
+      messageId,
+      auth.coupleId,
+      auth.id,
+      senderName,
+      savedAudio.url,
+      savedAudio.storagePath,
+      durationMs,
+      waveformJson,
+      replyTo?.messageId ?? null,
+      replyToJson,
+      clientMutationId ?? null,
+      readByJson,
+      nowIso,
+      nowIso,
+    ],
+  );
+
+  const createdRow: ChatMessageRow = {
+    id: messageId,
+    couple_id: auth.coupleId,
+    sender_id: auth.id,
+    sender_name: senderName,
+    type: 'voice',
+    text: null,
+    image_url: null,
+    storage_path: null,
+    audio_url: savedAudio.url,
+    audio_storage_path: savedAudio.storagePath,
+    audio_duration_ms: durationMs,
+    audio_waveform_json: waveformJson,
+    attachments_json: '[]',
+    reply_to_message_id: replyTo?.messageId ?? null,
+    reply_to_json: replyToJson,
+    referenced_checkin_id: null,
+    referenced_checkin_json: null,
+    system_event_json: null,
+    client_mutation_id: clientMutationId ?? null,
+    deleted_at: null,
+    edited_at: null,
+    edit_history_json: '[]',
+    read_by_json: readByJson,
+    reactions_json: '[]',
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
+
+  const coupleId = auth.coupleId;
+  const durationLabel = formatVoiceDurationLabel(durationMs);
+
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+      if (!partner) return;
+      const notifTitle = `${senderName} gửi lời nhắn giọng nói 🎤`;
+      const notifBody = `Tin nhắn thoại (${durationLabel}) — chạm để nghe nhé`;
+      await Promise.allSettled([
+        sendPushToUser(c.env, config, partner.id, {
+          title: notifTitle,
+          body: notifBody,
+          icon: senderAvatar ?? undefined,
+          badge: '/icons/icon-192.png',
+          url: '/app/messages',
+          targetUrl: '/app/messages',
+          tag: `message-${messageId}`,
+          kind: 'message',
+          actionType: 'message',
+          type: 'message',
+          messageId,
+          senderName,
+          senderAvatar: senderAvatar ?? undefined,
+        }),
+        emitRealtimeEvent(c.env, partner.id, {
+          type: 'message',
+          messageId,
+          senderId: auth.id,
+          senderName,
+          senderAvatar: senderAvatar ?? undefined,
+          title: notifTitle,
+          body: notifBody,
+          targetUrl: '/app/messages',
+          url: '/app/messages',
+          createdAt: nowIso,
+        }),
+      ]);
+    })(),
+  );
+
+  return c.json({ message: toMessageDto(createdRow) }, 201);
+});
+
 messageRoutes.get('/messages/:id/context', authenticate, async (c) => {
   const auth = c.get('user')!;
   if (!auth.coupleId) {
@@ -936,9 +1137,13 @@ messageRoutes.delete('/messages/:id', authenticate, async (c) => {
   );
 
   const coupleId = auth.coupleId;
+  const config = c.get('config');
   await runInBackground(
     c,
     (async () => {
+      if (row.audio_storage_path) {
+        await deleteStoredFile(c.env.STORAGE, row.audio_storage_path, config.R2_PUBLIC_URL).catch(() => {});
+      }
       const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
       if (partner) {
         await emitRealtimeEvent(c.env, partner.id, {

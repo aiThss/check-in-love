@@ -18,6 +18,8 @@ import {
   type VnVenueCategoryKey,
 } from '../data/vn-assets';
 import { createVnVenueChip } from '../ui/vn-icon';
+import { createVoiceRecorderBar, type RecordedVoiceClip, type VoiceRecorderController } from '../ui/voice-recorder';
+import { createVoicePlayer } from '../ui/voice-player';
 import {
   openCamera,
   openGallery,
@@ -106,6 +108,8 @@ export function renderCheckinPage(): HTMLElement {
   let venuePickerExpanded = false;
   const dismissedVenueIds = new Set<string>();
   let syncVenueSuggestion: (() => void) | null = null;
+  let selectedAudioClip: RecordedVoiceClip | null = null;
+  let activeAudioRecorder: VoiceRecorderController | null = null;
 
   function clearSelectedPhoto(): void {
     selectedSourceFile = null;
@@ -196,7 +200,72 @@ export function renderCheckinPage(): HTMLElement {
       fd.append('venueId', selectedVenue.id);
       fd.append('venueName', selectedVenue.name);
     }
+    if (selectedAudioClip) {
+      fd.append('audio', selectedAudioClip.file, selectedAudioClip.file.name || 'polaroid-audio.webm');
+      fd.append('audioDurationMs', String(Math.round(selectedAudioClip.durationMs)));
+      fd.append('audioWaveform', JSON.stringify(selectedAudioClip.waveform));
+    }
     return fd;
+  }
+
+  function buildAudioSection(): HTMLElement {
+    const box = document.createElement('section');
+    box.className = 'p-checkin-audio-box';
+    box.setAttribute('aria-label', 'Âm thanh kỷ niệm Polaroid');
+
+    const renderBox = (): void => {
+      activeAudioRecorder?.destroy();
+      activeAudioRecorder = null;
+      box.replaceChildren();
+
+      if (selectedAudioClip) {
+        const ready = document.createElement('div');
+        ready.className = 'p-checkin-audio-ready';
+        ready.appendChild(
+          createVoicePlayer({
+            audioUrl: selectedAudioClip.blobUrl,
+            durationMs: selectedAudioClip.durationMs,
+            waveform: selectedAudioClip.waveform,
+            compact: true,
+            variant: 'polaroid',
+          }),
+        );
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'p-checkin-audio-remove';
+        removeBtn.textContent = 'Xoá âm thanh';
+        removeBtn.addEventListener('click', () => {
+          if (selectedAudioClip?.blobUrl) URL.revokeObjectURL(selectedAudioClip.blobUrl);
+          selectedAudioClip = null;
+          renderBox();
+        });
+        ready.appendChild(removeBtn);
+        box.appendChild(ready);
+        return;
+      }
+
+      const triggerBtn = document.createElement('button');
+      triggerBtn.type = 'button';
+      triggerBtn.className = 'p-checkin-audio-trigger';
+      triggerBtn.innerHTML = '<span>🎤 Thêm âm thanh hiện trường (tối đa 15s)</span>';
+      triggerBtn.addEventListener('click', () => {
+        box.replaceChildren();
+        activeAudioRecorder = createVoiceRecorderBar({
+          maxDurationSec: 15,
+          confirmLabel: 'Đính kèm',
+          onCancel: () => renderBox(),
+          onConfirm: (clip) => {
+            selectedAudioClip = clip;
+            renderBox();
+          },
+        });
+        box.appendChild(activeAudioRecorder.element);
+      });
+      box.appendChild(triggerBtn);
+    };
+
+    renderBox();
+    return box;
   }
 
   function getFilteredVenues(): VnVenue[] {
@@ -602,6 +671,7 @@ export function renderCheckinPage(): HTMLElement {
     }
     contentArea.appendChild(capGroup);
     contentArea.appendChild(buildVenueSection(() => photoCaption));
+    contentArea.appendChild(buildAudioSection());
 
     // Love Foil Scratch Toggle
     const scratchToggle = document.createElement('button');

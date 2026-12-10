@@ -27,6 +27,7 @@ import { enhanceSendButton } from '../ui/send-button';
 import { attachPullToRefresh, createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
 import { createVnVenueChip } from '../ui/vn-icon';
+import { createVoicePlayer } from '../ui/voice-player';
 import { renderHomeCountdownStrip } from './countdowns';
 import { renderHomeRecapNudge } from './recap';
 import { getResolvedTheme, setUiTheme, type UiThemePreference } from '../ui/theme/index';
@@ -349,6 +350,9 @@ function buildCheckinCard(
         dateText: trimmedCaption ? `${checkin.ownerName} · ${formatTime(checkin.createdAt)}` : formatTime(checkin.createdAt),
         hasCustomCaption: Boolean(trimmedCaption),
         venue: checkin.venue ?? null,
+        audio: checkin.audioUrl
+          ? { url: checkin.audioUrl, durationMs: checkin.audioDurationMs, waveform: checkin.audioWaveform }
+          : null,
         coverText: checkin.surpriseText,
         forceScratch: false,
       });
@@ -388,6 +392,22 @@ function buildCheckinCard(
     }
   };
   syncCardVenueBadge();
+
+  if (checkin.audioUrl && venueContainer) {
+    const audioRow = document.createElement('div');
+    audioRow.className = 'p-polaroid-audio-row';
+    audioRow.addEventListener('click', (event) => event.stopPropagation());
+    audioRow.appendChild(
+      createVoicePlayer({
+        audioUrl: checkin.audioUrl,
+        durationMs: checkin.audioDurationMs,
+        waveform: checkin.audioWaveform,
+        compact: true,
+        variant: 'polaroid',
+      }),
+    );
+    venueContainer.appendChild(audioRow);
+  }
 
   const reactionTray = createReactionTray(() => checkin.reactions, onReact);
 
@@ -507,6 +527,22 @@ function buildCheckinCard(
     element: wrapper,
     patchInteractions: () => {
       syncCardVenueBadge();
+
+  if (checkin.audioUrl && venueContainer) {
+    const audioRow = document.createElement('div');
+    audioRow.className = 'p-polaroid-audio-row';
+    audioRow.addEventListener('click', (event) => event.stopPropagation());
+    audioRow.appendChild(
+      createVoicePlayer({
+        audioUrl: checkin.audioUrl,
+        durationMs: checkin.audioDurationMs,
+        waveform: checkin.audioWaveform,
+        compact: true,
+        variant: 'polaroid',
+      }),
+    );
+    venueContainer.appendChild(audioRow);
+  }
       reactionTray.sync();
 
       picker.querySelectorAll<HTMLButtonElement>('[data-type]').forEach((button) => {

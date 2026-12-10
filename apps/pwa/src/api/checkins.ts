@@ -56,6 +56,9 @@ export interface RawCheckIn {
   type: CheckInType;
   imageUrl?: string;
   photoUrl?: string;
+  audioUrl?: string;
+  audioDurationMs?: number;
+  audioWaveform?: number[];
   caption?: string;
   includeScratch?: boolean;
   surpriseText?: string;
@@ -190,6 +193,13 @@ function mapCheckin(item: RawCheckIn): CheckIn {
     coupleId: String(item.coupleId ?? ''),
     type: item.type,
     photoUrl: item.imageUrl || item.photoUrl,
+    ...(item.audioUrl
+      ? {
+          audioUrl: item.audioUrl,
+          audioDurationMs: item.audioDurationMs,
+          audioWaveform: item.audioWaveform,
+        }
+      : {}),
     caption: item.caption,
     includeScratch: item.includeScratch ?? true,
     surpriseText: item.surpriseText,

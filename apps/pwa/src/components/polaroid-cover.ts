@@ -1,6 +1,7 @@
 import '../styles/polaroid-cover.css';
 import '../styles/20-pages/checkin-venue.css';
 import { createVnVenueChip } from '../ui/vn-icon';
+import { createVoicePlayer, stopActiveVoicePlayback } from '../ui/voice-player';
 
 export interface PolaroidCoverOptions {
   imageUrl: string;
@@ -8,6 +9,7 @@ export interface PolaroidCoverOptions {
   dateText?: string;
   hasCustomCaption?: boolean;
   venue?: { id: string; name: string } | null;
+  audio?: { url: string; durationMs?: number; waveform?: number[] } | null;
   /** Kept for backward compatibility with the previous cover API. */
   timerSeconds?: number;
   revealThreshold?: number;
@@ -523,6 +525,7 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
     dateText = 'Check-in mới nhất',
     hasCustomCaption = false,
     venue,
+    audio,
     revealThreshold = DEFAULT_REVEAL_THRESHOLD,
     brushRadius,
     forceScratch,
@@ -604,6 +607,20 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
     venueRow.className = 'polaroid-venue-row';
     venueRow.appendChild(createVnVenueChip(resolvedVenue, { size: 22, compact: true }));
     copy.appendChild(venueRow);
+  }
+  if (audio?.url) {
+    const audioRow = document.createElement('div');
+    audioRow.className = 'p-polaroid-audio-row';
+    audioRow.appendChild(
+      createVoicePlayer({
+        audioUrl: audio.url,
+        durationMs: audio.durationMs,
+        waveform: audio.waveform,
+        compact: true,
+        variant: 'polaroid',
+      }),
+    );
+    copy.appendChild(audioRow);
   }
 
   const status = document.createElement('span');
@@ -831,6 +848,7 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
   function destroy(): void {
     if (destroyed) return;
     destroyed = true;
+    stopActiveVoicePlayback();
     if (ratioFrame !== null) cancelAnimationFrame(ratioFrame);
     if (ratioTimer !== null) clearTimeout(ratioTimer);
     if (successTimer !== null) clearTimeout(successTimer);

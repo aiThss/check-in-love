@@ -163,23 +163,42 @@ export class MemoryR2Bucket {
     return { key, size: bytes.byteLength } as R2Object;
   }
 
-  async get(key: string): Promise<R2ObjectBody | null> {
+  async head(key: string): Promise<R2Object | null> {
     const entry = this.store.get(key);
     if (!entry) return null;
-    const copy = new Uint8Array(entry.body);
     return {
       key,
-      size: copy.byteLength,
+      size: entry.body.byteLength,
+      httpEtag: `"test-${key}"`,
+      httpMetadata: entry.httpMetadata ?? {},
+    } as unknown as R2Object;
+  }
+
+  async get(key: string, options?: R2GetOptions): Promise<R2ObjectBody | null> {
+    const entry = this.store.get(key);
+    if (!entry) return null;
+    let slice: Uint8Array;
+    if (options?.range && typeof options.range === 'object' && 'offset' in options.range) {
+      const start = Math.max(0, options.range.offset ?? 0);
+      const length = options.range.length ?? entry.body.byteLength - start;
+      slice = entry.body.slice(start, start + length);
+    } else {
+      slice = new Uint8Array(entry.body);
+    }
+    return {
+      key,
+      size: slice.byteLength,
+      httpEtag: `"test-${key}"`,
       httpMetadata: entry.httpMetadata ?? {},
       body: new ReadableStream({
         start(controller) {
-          controller.enqueue(copy);
+          controller.enqueue(slice);
           controller.close();
         },
       }),
-      arrayBuffer: async () => copy.buffer,
-      text: async () => new TextDecoder().decode(copy),
-      json: async <T>() => JSON.parse(new TextDecoder().decode(copy)) as T,
+      arrayBuffer: async () => slice.buffer,
+      text: async () => new TextDecoder().decode(slice),
+      json: async <T>() => JSON.parse(new TextDecoder().decode(slice)) as T,
       writeHttpMetadata(headers: Headers) {
         if (entry.httpMetadata?.contentType) {
           headers.set('content-type', entry.httpMetadata.contentType);

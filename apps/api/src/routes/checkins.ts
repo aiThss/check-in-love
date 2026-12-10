@@ -29,7 +29,7 @@ import {
 } from '../services/checkin-venues';
 import { sendPushToUser } from '../services/push';
 import { emitRealtimeEvent } from '../services/realtime';
-import { isUploadedFile, saveUploadedImage } from '../services/storage';
+import { isUploadedFile, saveUploadedAudio, saveUploadedImage } from '../services/storage';
 import { recalculateCoupleStreak } from '../services/streak';
 import type { HonoAppEnv } from '../types/hono';
 import { runInBackground } from '../utils/background';
@@ -247,6 +247,9 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
   let venueId: string | undefined;
   let venueName: string | undefined;
   let photoFile: File | null = null;
+  let audioFile: File | null = null;
+  let audioDurationMs: number | null = null;
+  let audioWaveformJson: string | null = null;
 
   if (contentType.includes('multipart/form-data')) {
     const formData = await c.req.formData().catch(() => null);
@@ -276,6 +279,29 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     const fileEntry = formData.get('photo') ?? formData.get('image') ?? formData.get('file');
     if (isUploadedFile(fileEntry) && fileEntry.size > 0) {
       photoFile = fileEntry;
+    }
+
+    const audioEntry = formData.get('audio');
+    if (isUploadedFile(audioEntry) && audioEntry.size > 0) {
+      audioFile = audioEntry;
+      const rawDur = Number.parseInt(getField('audioDurationMs') ?? '0', 10);
+      audioDurationMs = Number.isFinite(rawDur) ? Math.max(500, Math.min(16_000, rawDur)) : 1000;
+      const rawWave = getField('audioWaveform');
+      if (rawWave) {
+        try {
+          const parsedWave = JSON.parse(rawWave) as unknown;
+          if (Array.isArray(parsedWave)) {
+            audioWaveformJson = JSON.stringify(
+              parsedWave.slice(0, 36).map((n) => {
+                const v = typeof n === 'number' ? n : Number(n);
+                return Number.isFinite(v) ? Math.round(Math.max(0.08, Math.min(1, v)) * 100) / 100 : 0.15;
+              }),
+            );
+          }
+        } catch {
+          audioWaveformJson = null;
+        }
+      }
     }
   } else {
     const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -415,6 +441,14 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     storagePath = saved.storagePath;
   }
 
+  let audioUrl: string | null = null;
+  let audioStoragePath: string | null = null;
+  if (audioFile) {
+    const savedAudio = await saveUploadedAudio(c.env.STORAGE, config, audioFile, 'checkin-audios');
+    audioUrl = savedAudio.url;
+    audioStoragePath = savedAudio.storagePath;
+  }
+
   const now = new Date();
   const nowIso = now.toISOString();
   const checkinId = generateId();
@@ -423,10 +457,11 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     c.env.DB,
     `INSERT INTO checkins (
       id, couple_id, owner_id, owner_name, type, image_url, storage_path,
+      audio_url, audio_storage_path, audio_duration_ms, audio_waveform_json,
       caption, include_scratch, surprise_text, mood, quick_message,
       client_mutation_id, reply_to_message_id, reply_to_json,
       reactions_json, replies_json, deleted_at, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', NULL, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', '[]', NULL, ?, ?)`,
     [
       checkinId,
       auth.coupleId,
@@ -435,6 +470,10 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
       type,
       imageUrl,
       storagePath,
+      audioUrl,
+      audioStoragePath,
+      audioUrl ? audioDurationMs : null,
+      audioUrl ? audioWaveformJson : null,
       caption || null,
       includeScratch ? 1 : 0,
       surpriseText || null,

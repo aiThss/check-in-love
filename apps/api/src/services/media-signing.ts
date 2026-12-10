@@ -10,6 +10,8 @@ const ALLOWED_MEDIA_FOLDERS = [
   'occasion-cards/',
   'stickers/',
   'backgrounds/',
+  'voice-messages/',
+  'checkin-audios/',
 ] as const;
 
 const LEGACY_YEAR_MONTH_PREFIX = /^\d{4}\/\d{2}\//;
@@ -240,9 +242,10 @@ export async function verifyUserOwnsStorageKey(
       db,
       `SELECT id FROM checkins
        WHERE couple_id = ? AND deleted_at IS NULL
-         AND (storage_path = ? OR image_url LIKE ? OR image_url LIKE ?)
+         AND (storage_path = ? OR image_url LIKE ? OR image_url LIKE ?
+              OR audio_storage_path = ? OR audio_url LIKE ?)
        LIMIT 1`,
-      [coupleId, key, suffixLike, stickerLike],
+      [coupleId, key, suffixLike, stickerLike, key, suffixLike],
     );
     if (checkin) return true;
 
@@ -250,9 +253,10 @@ export async function verifyUserOwnsStorageKey(
       db,
       `SELECT id FROM chat_messages
        WHERE couple_id = ? AND deleted_at IS NULL
-         AND (storage_path = ? OR image_url LIKE ? OR image_url LIKE ?)
+         AND (storage_path = ? OR image_url LIKE ? OR image_url LIKE ?
+              OR audio_storage_path = ? OR audio_url LIKE ?)
        LIMIT 1`,
-      [coupleId, key, suffixLike, stickerLike],
+      [coupleId, key, suffixLike, stickerLike, key, suffixLike],
     );
     if (msg) return true;
 

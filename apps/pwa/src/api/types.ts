@@ -71,6 +71,9 @@ export interface CheckIn {
   coupleId: string;
   type: CheckInType;
   photoUrl?: string;
+  audioUrl?: string;
+  audioDurationMs?: number;
+  audioWaveform?: number[];
   caption?: string;
   includeScratch?: boolean;
   surpriseText?: string;
@@ -86,7 +89,7 @@ export interface CheckIn {
   updatedAt: string;
 }
 
-export type ChatMessageType = 'text' | 'image' | 'checkin_reply';
+export type ChatMessageType = 'text' | 'image' | 'checkin_reply' | 'voice';
 
 export interface ChatMessageReplyReference {
   messageId: string;
@@ -146,6 +149,9 @@ export interface ChatMessage {
   type: ChatMessageType;
   text?: string;
   imageUrl?: string;
+  audioUrl?: string;
+  audioDurationMs?: number;
+  audioWaveform?: number[];
   attachments?: ChatMessageAttachment[];
   replyTo?: ChatMessageReplyReference;
   referencedCheckin?: ReferencedCheckin;

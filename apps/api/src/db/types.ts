@@ -3,7 +3,7 @@ import { resolveFoodPromptDishMeta } from '../constants';
 export type UserRole = 'user' | 'admin';
 export type UserStatus = 'active' | 'blocked';
 export type CheckInType = 'photo' | 'text' | 'mood';
-export type ChatMessageType = 'text' | 'image' | 'checkin_reply' | 'sticker';
+export type ChatMessageType = 'text' | 'image' | 'checkin_reply' | 'sticker' | 'voice';
 export type OtpPurpose = 'auth' | 'reset' | 'login';
 
 export interface ChatBackgroundData {
@@ -90,6 +90,10 @@ export interface CheckinRow {
   type: CheckInType;
   image_url: string | null;
   storage_path: string | null;
+  audio_url?: string | null;
+  audio_storage_path?: string | null;
+  audio_duration_ms?: number | null;
+  audio_waveform_json?: string | null;
   caption: string | null;
   include_scratch: number;
   surprise_text: string | null;
@@ -156,6 +160,10 @@ export interface ChatMessageRow {
   text: string | null;
   image_url: string | null;
   storage_path: string | null;
+  audio_url?: string | null;
+  audio_storage_path?: string | null;
+  audio_duration_ms?: number | null;
+  audio_waveform_json?: string | null;
   attachments_json: string;
   reply_to_message_id: string | null;
   reply_to_json: string | null;
@@ -310,6 +318,13 @@ export function toCheckinDto(row: CheckinRow, venue: CheckinVenueDto | null = nu
     ownerName: row.owner_name,
     type: row.type,
     imageUrl: row.image_url ?? undefined,
+    ...(row.audio_url
+      ? {
+          audioUrl: row.audio_url,
+          audioDurationMs: row.audio_duration_ms ?? undefined,
+          audioWaveform: parseJsonSafe<number[] | undefined>(row.audio_waveform_json, undefined),
+        }
+      : {}),
     caption: row.caption ?? undefined,
     includeScratch: Boolean(row.include_scratch),
     surpriseText: row.surprise_text ?? undefined,
@@ -337,9 +352,16 @@ export function toMessageDto(row: ChatMessageRow) {
     senderId: row.sender_id,
     senderName: row.sender_name,
     isAi,
-    type: row.type,
+    type: row.audio_url ? ('voice' as ChatMessageType) : row.type,
     text: row.text ?? undefined,
     imageUrl: row.image_url ?? undefined,
+    ...(row.audio_url
+      ? {
+          audioUrl: row.audio_url,
+          audioDurationMs: row.audio_duration_ms ?? undefined,
+          audioWaveform: parseJsonSafe<number[] | undefined>(row.audio_waveform_json, undefined),
+        }
+      : {}),
     attachments: parseJsonSafe<ChatAttachment[] | undefined>(row.attachments_json, undefined),
     replyToMessageId: row.reply_to_message_id ?? undefined,
     replyTo: parseJsonSafe<MessageReplyReference | undefined>(row.reply_to_json, undefined),

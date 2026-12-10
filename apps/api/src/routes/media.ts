@@ -60,6 +60,64 @@ mediaRoutes.get('/media/s/:exp/:sig/*', async (c) => {
     throw new AppError('Kho lưu trữ chưa sẵn sàng', 503, 'STORAGE_UNAVAILABLE');
   }
 
+  const rangeHeader = c.req.header('range');
+  if (rangeHeader) {
+    const headObj = await c.env.STORAGE.head(key);
+    if (!headObj) {
+      return c.json({ error: 'Không tìm thấy tệp', message: 'Không tìm thấy tệp', code: 'NOT_FOUND' }, 404);
+    }
+    const totalSize = headObj.size;
+    const match = rangeHeader.match(/^bytes=(\d*)-(\d*)$/i);
+    if (!match || totalSize <= 0) {
+      return new Response(null, {
+        status: 416,
+        headers: { 'content-range': `bytes */${totalSize}` },
+      });
+    }
+
+    const startRaw = match[1];
+    const endRaw = match[2];
+    let start: number;
+    let end: number;
+    if (startRaw === '' && endRaw !== '') {
+      const suffixLen = Number.parseInt(endRaw, 10);
+      start = Math.max(0, totalSize - suffixLen);
+      end = totalSize - 1;
+    } else {
+      start = Number.parseInt(startRaw || '0', 10);
+      end = endRaw ? Math.min(totalSize - 1, Number.parseInt(endRaw, 10)) : totalSize - 1;
+    }
+
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= totalSize || start > end) {
+      return new Response(null, {
+        status: 416,
+        headers: { 'content-range': `bytes */${totalSize}` },
+      });
+    }
+
+    const length = end - start + 1;
+    const rangedObj = await c.env.STORAGE.get(key, { range: { offset: start, length } });
+    if (!rangedObj) {
+      return c.json({ error: 'Không tìm thấy tệp', message: 'Không tìm thấy tệp', code: 'NOT_FOUND' }, 404);
+    }
+
+    const headers = new Headers();
+    rangedObj.writeHttpMetadata(headers);
+    if (!headers.has('content-type')) {
+      headers.set('content-type', 'application/octet-stream');
+    }
+    headers.set('accept-ranges', 'bytes');
+    headers.set('content-range', `bytes ${start}-${end}/${totalSize}`);
+    headers.set('content-length', String(length));
+    headers.set('cache-control', 'private, max-age=1800');
+    if (rangedObj.httpEtag) headers.set('etag', rangedObj.httpEtag);
+    headers.set('x-content-type-options', 'nosniff');
+    headers.set('cross-origin-resource-policy', 'cross-origin');
+    headers.set('x-robots-tag', 'noindex, nofollow, noimageindex');
+
+    return new Response(rangedObj.body, { status: 206, headers });
+  }
+
   const obj = await c.env.STORAGE.get(key);
   if (!obj) {
     return c.json({ error: 'Không tìm thấy ảnh', message: 'Không tìm thấy ảnh', code: 'NOT_FOUND' }, 404);
@@ -70,8 +128,12 @@ mediaRoutes.get('/media/s/:exp/:sig/*', async (c) => {
   if (!headers.has('content-type')) {
     headers.set('content-type', 'image/jpeg');
   }
+  headers.set('accept-ranges', 'bytes');
+  if (typeof obj.size === 'number') {
+    headers.set('content-length', String(obj.size));
+  }
   headers.set('cache-control', 'private, max-age=1800');
-  headers.set('etag', obj.httpEtag);
+  if (obj.httpEtag) headers.set('etag', obj.httpEtag);
   headers.set('x-content-type-options', 'nosniff');
   headers.set('cross-origin-resource-policy', 'cross-origin');
   headers.set('x-robots-tag', 'noindex, nofollow, noimageindex');

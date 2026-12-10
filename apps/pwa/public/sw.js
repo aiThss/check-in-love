@@ -60,6 +60,9 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
+  // Never intercept Range requests (needed for <audio> seeking & partial 206 streams)
+  if (request.headers.has('range')) return;
+
   // Web Share Target delivers a POST to the SPA route. Keep the private file
   // in IndexedDB, then let the authenticated Chat page upload it through the
   // normal API client. Nothing is put in Cache Storage.

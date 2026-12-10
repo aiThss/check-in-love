@@ -79,6 +79,104 @@ export function isUploadedFile(value: unknown): value is File {
   );
 }
 
+const ALLOWED_AUDIO_EXTENSIONS = new Map<string, string>([
+  ['audio/webm', 'webm'],
+  ['audio/ogg', 'ogg'],
+  ['audio/mp4', 'm4a'],
+  ['audio/x-m4a', 'm4a'],
+  ['audio/aac', 'm4a'],
+  ['audio/mpeg', 'mp3'],
+  ['audio/wav', 'wav'],
+  ['audio/x-wav', 'wav'],
+]);
+
+const MAX_AUDIO_UPLOAD_BYTES = 4 * 1024 * 1024; // 4 MB (plenty for 60s voice note)
+
+function detectAudioType(bytes: Uint8Array, declaredMime: string, fileName?: string): { mime: string; ext: string } | null {
+  // WebM / Matroska EBML header: 1A 45 DF A3
+  if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) {
+    return { mime: 'audio/webm', ext: 'webm' };
+  }
+  // OggS: 4F 67 67 53
+  if (bytes.length >= 4 && bytes[0] === 0x4f && bytes[1] === 0x67 && bytes[2] === 0x67 && bytes[3] === 0x53) {
+    return { mime: 'audio/ogg', ext: 'ogg' };
+  }
+  // MP4 / M4A ISO BMFF: 'ftyp' at bytes 4..7
+  if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) {
+    return { mime: 'audio/mp4', ext: 'm4a' };
+  }
+  // RIFF....WAVE
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x41 &&
+    bytes[10] === 0x56 &&
+    bytes[11] === 0x45
+  ) {
+    return { mime: 'audio/wav', ext: 'wav' };
+  }
+  // MP3 ID3 or sync word
+  if (
+    (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) ||
+    (bytes.length >= 2 && bytes[0] === 0xff && (bytes[1]! & 0xe0) === 0xe0)
+  ) {
+    return { mime: 'audio/mpeg', ext: 'mp3' };
+  }
+
+  const normalizedMime = declaredMime.toLowerCase().split(';')[0]!.trim();
+  const mappedExt = ALLOWED_AUDIO_EXTENSIONS.get(normalizedMime);
+  if (mappedExt) {
+    return { mime: normalizedMime === 'audio/x-m4a' || normalizedMime === 'audio/aac' ? 'audio/mp4' : normalizedMime, ext: mappedExt };
+  }
+
+  const extMatch = fileName?.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1];
+  if (extMatch === 'webm') return { mime: 'audio/webm', ext: 'webm' };
+  if (extMatch === 'ogg' || extMatch === 'opus') return { mime: 'audio/ogg', ext: 'ogg' };
+  if (extMatch === 'm4a' || extMatch === 'mp4') return { mime: 'audio/mp4', ext: 'm4a' };
+  if (extMatch === 'mp3') return { mime: 'audio/mpeg', ext: 'mp3' };
+  if (extMatch === 'wav') return { mime: 'audio/wav', ext: 'wav' };
+  return null;
+}
+
+export async function saveUploadedAudio(
+  bucket: R2Bucket,
+  config: AppConfig,
+  file: File,
+  folder: 'voice-messages' | 'checkin-audios',
+): Promise<StoredUpload> {
+  if (file.size <= 0) {
+    throw new AppError('Tệp âm thanh trống', 400, 'EMPTY_AUDIO');
+  }
+  if (file.size > MAX_AUDIO_UPLOAD_BYTES) {
+    throw new AppError('Tệp âm thanh vượt quá giới hạn 4MB', 413, 'AUDIO_TOO_LARGE');
+  }
+
+  const buffer = await file.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const detected = detectAudioType(bytes, file.type || '', file.name);
+  if (!detected) {
+    throw new AppError('Định dạng âm thanh không được hỗ trợ (WebM, M4A/MP4, OGG, MP3, WAV)', 400, 'INVALID_AUDIO_TYPE');
+  }
+
+  const now = new Date();
+  const monthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+  const key = `${folder}/${monthKey}/${crypto.randomUUID()}.${detected.ext}`;
+
+  await bucket.put(key, bytes, {
+    httpMetadata: {
+      contentType: detected.mime,
+      cacheControl: 'private, max-age=1800',
+    },
+  });
+
+  const url = `${config.PUBLIC_BASE_URL}/uploads/${key}`;
+  return { url, storagePath: key };
+}
+
 export async function saveUploadedImage(
   bucket: R2Bucket,
   config: AppConfig,
