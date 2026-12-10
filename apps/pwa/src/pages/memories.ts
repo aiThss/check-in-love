@@ -1051,45 +1051,51 @@ export function renderMemoriesPage(): HTMLElement {
       ? enhanceSendButton(submitButton, { size: 'sm', shakeTarget: form })
       : null;
 
-    let isSending = false;
-    form.addEventListener('submit', async (event) => {
+    let pendingCount = 0;
+    let sendQueue: Promise<void> = Promise.resolve();
+    let lastSentAt = 0;
+    form.addEventListener('submit', (event) => {
       event.preventDefault();
       const message = input?.value.trim() ?? '';
-      if (!message || isSending) {
-        if (!message) sendCtrl?.shake();
+      if (!message) {
+        if (Date.now() - lastSentAt >= 260) sendCtrl?.shake();
         return;
       }
-      isSending = true;
-      if (submitButton) submitButton.disabled = true;
+      lastSentAt = Date.now();
+      if (input) input.value = '';
+      const wasIdle = pendingCount === 0;
+      pendingCount += 1;
       sendCtrl?.startFly();
-      try {
-        await createMessage({
-          type: 'text',
-          text: message,
-          referencedCheckinId: item.id,
-          clientMutationId: crypto.randomUUID?.() ?? String(Date.now()),
-        });
-        const currentUser = store.get().user;
-        item.replies = [
-          ...item.replies,
-          {
-            userId: currentUser?.id ?? 'me',
-            userName: currentUser?.displayName ?? 'Bạn',
-            message,
-            isOwn: true,
-            createdAt: new Date().toISOString(),
-          },
-        ];
-        if (input) input.value = '';
-        sendCtrl?.succeed();
-        showToast('Đã gửi vào Tin nhắn', 'success');
-      } catch {
-        sendCtrl?.fail();
-        showToast('Không gửi được tin nhắn', 'error');
-      } finally {
-        isSending = false;
-        if (submitButton) submitButton.disabled = false;
-      }
+      const run = async () => {
+        try {
+          await createMessage({
+            type: 'text',
+            text: message,
+            referencedCheckinId: item.id,
+            clientMutationId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          });
+          const currentUser = store.get().user;
+          item.replies = [
+            ...item.replies,
+            {
+              userId: currentUser?.id ?? 'me',
+              userName: currentUser?.displayName ?? 'Bạn',
+              message,
+              isOwn: true,
+              createdAt: new Date().toISOString(),
+            },
+          ];
+          pendingCount = Math.max(0, pendingCount - 1);
+          if (pendingCount === 0) sendCtrl?.succeed();
+          showToast('Đã gửi vào Tin nhắn', 'success');
+        } catch {
+          pendingCount = Math.max(0, pendingCount - 1);
+          sendCtrl?.fail();
+          if (input && !input.value.trim()) input.value = message;
+          showToast('Không gửi được tin nhắn', 'error');
+        }
+      };
+      sendQueue = wasIdle ? run() : sendQueue.then(run, run);
     });
 
     form.querySelector<HTMLButtonElement>('.rm-reaction-choice')?.addEventListener('click', (event) => {

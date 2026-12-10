@@ -360,6 +360,7 @@ export function renderMessagesPage(): RoutePage {
 
   let selectedPhoto: File | null = null;
   let previewUrl: string | null = null;
+  const pendingPreviewUrls = new Set<string>();
   let pendingReply: PendingReply | null = null;
   let beforeCursor: string | null = null;
   let afterCursor: string | null = null;
@@ -370,6 +371,10 @@ export function renderMessagesPage(): RoutePage {
   let observer: IntersectionObserver | null = null;
   let typingTimer: number | null = null;
   let typingStopTimer: number | null = null;
+  let lastTypingSentAt = 0;
+  let sendChain: Promise<void> = Promise.resolve();
+  let pendingSends = 0;
+  let lastSentAt = 0;
   let lastReadMessageId: string | null = null;
   let partnerOnline = false;
   let partnerLastSeenAt: string | null = null;
@@ -624,6 +629,12 @@ export function renderMessagesPage(): RoutePage {
   function replaceTemporaryMessage(tempId: string, item: ChatMessage): void {
     const view = messageViews.get(tempId);
     if (!view) {
+      const existing = messageViews.get(item.id);
+      if (existing) {
+        messages.set(item.id, item);
+        patchView(existing, item, bubbleCtx);
+        return;
+      }
       insertMessage(item);
       decorateThreadGrouping(thread);
       return;
@@ -938,13 +949,20 @@ export function renderMessagesPage(): RoutePage {
     }
   }
 
-  function clearSelectedPhoto(): void {
+  function detachSelectedPhoto(): { file: File | null; previewUrl: string | null } {
+    const file = selectedPhoto;
+    const previewSource = previewUrl;
     selectedPhoto = null;
-    revokePreviewUrl(previewUrl);
     previewUrl = null;
     preview.hidden = true;
     preview.replaceChildren();
     photoInput.value = '';
+    return { file, previewUrl: previewSource };
+  }
+
+  function clearSelectedPhoto(): void {
+    const detached = detachSelectedPhoto();
+    revokePreviewUrl(detached.previewUrl);
   }
 
   function setSelectedPhoto(file: File, previewSource: string): void {
@@ -961,18 +979,41 @@ export function renderMessagesPage(): RoutePage {
     preview.hidden = false;
   }
 
-  async function sendMessage(event: SubmitEvent): Promise<void> {
+  function sendMessage(event: SubmitEvent): void {
     event.preventDefault();
-    if (sendButton.disabled) return;
     const text = messageInput.value.trim();
     if (!text && !selectedPhoto) {
-      sendCtrl.shake();
+      if (Date.now() - lastSentAt >= 260) {
+        sendCtrl.shake();
+      }
       return;
     }
 
     triggerHaptic('tap');
+    lastSentAt = Date.now();
     const replyAtSend = pendingReply;
-    const clientMutationId = crypto.randomUUID?.() ?? String(Date.now());
+    const { file: photoAtSend, previewUrl: photoPreviewAtSend } = detachSelectedPhoto();
+    if (photoPreviewAtSend) pendingPreviewUrls.add(photoPreviewAtSend);
+
+    // Clear composer synchronously before network I/O so continuous typing never merges or gets wiped
+    messageInput.value = '';
+    if (document.activeElement === messageInput) {
+      messageInput.setSelectionRange?.(0, 0);
+    }
+    resetInputHeight();
+    boiSuggestWrap.hidden = true;
+    clearPendingReply();
+    if (typingTimer !== null) {
+      window.clearTimeout(typingTimer);
+      typingTimer = null;
+    }
+    if (typingStopTimer !== null) {
+      window.clearTimeout(typingStopTimer);
+      typingStopTimer = null;
+    }
+    lastTypingSentAt = 0;
+
+    const clientMutationId = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const temporaryId = `optimistic-${clientMutationId}`;
     const now = new Date().toISOString();
     const currentUser = store.get().user;
@@ -980,8 +1021,8 @@ export function renderMessagesPage(): RoutePage {
       id: temporaryId,
       senderId: currentUser?.id ?? '',
       coupleId: store.get().couple?.id ?? '',
-      type: selectedPhoto ? 'image' : 'text',
-      imageUrl: selectedPhoto ? previewUrl ?? undefined : undefined,
+      type: photoAtSend ? 'image' : 'text',
+      imageUrl: photoAtSend ? photoPreviewAtSend ?? undefined : undefined,
       text,
       senderName: currentUser?.displayName ?? 'Bạn',
       isOwn: true,
@@ -1002,54 +1043,69 @@ export function renderMessagesPage(): RoutePage {
     insertMessage(optimistic);
     decorateThreadGrouping(thread);
     scrollToBottom('send');
-    sendButton.disabled = true;
+
+    const wasIdle = pendingSends === 0;
+    pendingSends += 1;
     sendCtrl.startFly();
 
-    try {
-      if (selectedPhoto) {
-        const formData = new FormData();
-        formData.append('type', 'photo');
-        formData.append('file', selectedPhoto, selectedPhoto.name || 'checkin-photo.jpg');
-        if (text) formData.append('caption', text);
-        if (replyAtSend) formData.append('chatReplyToMessageId', replyAtSend.messageId);
-        const result = await createCheckin(formData);
-        if (!result.chatMessage) throw new Error('Photo topic was not created');
-        replaceTemporaryMessage(temporaryId, result.chatMessage);
-      } else {
-        const result = await createMessage({
-          type: 'text',
-          text,
-          clientMutationId,
-          ...(replyAtSend ? { replyToMessageId: replyAtSend.messageId } : {}),
-        });
-        replaceTemporaryMessage(temporaryId, result);
+    const dispatchTask = async (): Promise<void> => {
+      try {
+        if (photoAtSend) {
+          const formData = new FormData();
+          formData.append('type', 'photo');
+          formData.append('file', photoAtSend, photoAtSend.name || 'checkin-photo.jpg');
+          if (text) formData.append('caption', text);
+          if (replyAtSend) formData.append('chatReplyToMessageId', replyAtSend.messageId);
+          const result = await createCheckin(formData);
+          if (!result.chatMessage) throw new Error('Photo topic was not created');
+          replaceTemporaryMessage(temporaryId, result.chatMessage);
+          if (photoPreviewAtSend) {
+            window.setTimeout(() => {
+              if (pendingPreviewUrls.delete(photoPreviewAtSend)) {
+                revokePreviewUrl(photoPreviewAtSend);
+              }
+            }, 1_500);
+          }
+        } else {
+          const result = await createMessage({
+            type: 'text',
+            text,
+            clientMutationId,
+            ...(replyAtSend ? { replyToMessageId: replyAtSend.messageId } : {}),
+          });
+          replaceTemporaryMessage(temporaryId, result);
+        }
+        pendingSends = Math.max(0, pendingSends - 1);
+        if (pendingSends === 0) {
+          sendCtrl.succeed();
+        }
+      } catch {
+        pendingSends = Math.max(0, pendingSends - 1);
+        sendCtrl.fail();
+        const failedView = messageViews.get(temporaryId);
+        if (failedView) {
+          failedView.element.classList.add('message-send-failed');
+          updateDeliveryIcon(failedView);
+        }
+        if (navigator.onLine === false) {
+          await enqueueMessage({
+            text,
+            file: photoAtSend ?? undefined,
+            fileName: photoAtSend?.name,
+            replyToMessageId: replyAtSend?.messageId,
+            clientMutationId,
+          });
+          showToast('Đã lưu tin nhắn, sẽ tự gửi khi có mạng', 'info');
+        } else {
+          showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
+        }
       }
-      messageInput.value = '';
-      resetInputHeight();
-      clearSelectedPhoto();
-      clearPendingReply();
-      sendCtrl.succeed();
-    } catch {
-      sendCtrl.fail();
-      const failedView = messageViews.get(temporaryId);
-      if (failedView) {
-        failedView.element.classList.add('message-send-failed');
-        updateDeliveryIcon(failedView);
-      }
-      if (navigator.onLine === false) {
-        await enqueueMessage({
-          text,
-          file: selectedPhoto ?? undefined,
-          fileName: selectedPhoto?.name,
-          replyToMessageId: replyAtSend?.messageId,
-          clientMutationId,
-        });
-        showToast('Đã lưu tin nhắn, sẽ tự gửi khi có mạng', 'info');
-      } else {
-        showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
-      }
-    } finally {
-      sendButton.disabled = false;
+    };
+
+    if (wasIdle) {
+      sendChain = dispatchTask();
+    } else {
+      sendChain = sendChain.then(dispatchTask, dispatchTask);
     }
   }
 
@@ -1192,7 +1248,7 @@ export function renderMessagesPage(): RoutePage {
       messageInput.style.height = 'auto';
       const contentHeight = messageInput.scrollHeight;
       const nextHeight = Math.min(contentHeight, 120);
-      messageInput.style.height = `${Math.max(24, nextHeight)}px`;
+      messageInput.style.height = `${Math.max(34, nextHeight)}px`;
       messageInput.style.overflowY = contentHeight > 120 ? 'auto' : 'hidden';
     });
   };
@@ -1201,7 +1257,7 @@ export function renderMessagesPage(): RoutePage {
       window.cancelAnimationFrame(inputResizeFrame);
       inputResizeFrame = null;
     }
-    messageInput.style.height = '24px';
+    messageInput.style.height = '';
     messageInput.style.overflowY = 'hidden';
   };
 
@@ -1250,16 +1306,29 @@ export function renderMessagesPage(): RoutePage {
     updateBoiSuggestion();
     if (!active) return;
     if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
-    if (typingTimer === null) {
-      typingTimer = window.setTimeout(() => {
+    if (messageInput.value.trim().length > 0) {
+      if (typingTimer === null && Date.now() - lastTypingSentAt >= 2_500) {
+        typingTimer = window.setTimeout(() => {
+          typingTimer = null;
+          lastTypingSentAt = Date.now();
+          void safeTyping(true).catch(() => {});
+        }, 250);
+      }
+      typingStopTimer = window.setTimeout(() => {
+        typingStopTimer = null;
+        lastTypingSentAt = 0;
+        void safeTyping(false).catch(() => {});
+      }, 2_000);
+    } else {
+      if (typingTimer !== null) {
+        window.clearTimeout(typingTimer);
         typingTimer = null;
-        void safeTyping(true).catch(() => {});
-      }, 250);
+      }
+      if (lastTypingSentAt > 0) {
+        lastTypingSentAt = 0;
+        void safeTyping(false).catch(() => {});
+      }
     }
-    typingStopTimer = window.setTimeout(() => {
-      typingStopTimer = null;
-      void safeTyping(false).catch(() => {});
-    }, 1_500);
   });
   messageInput.addEventListener('focus', () => {
     window.setTimeout(() => {
@@ -1530,6 +1599,8 @@ export function renderMessagesPage(): RoutePage {
       page.removeEventListener('keydown', onPageKeyDown);
       page.removeEventListener('paste', onPagePaste);
       clearSelectedPhoto();
+      pendingPreviewUrls.forEach((url) => revokePreviewUrl(url));
+      pendingPreviewUrls.clear();
     },
   };
 }

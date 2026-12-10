@@ -9,6 +9,7 @@
     position: relative;
     display: inline-grid;
     place-items: center;
+    box-sizing: border-box;
     border: 0;
     padding: 0;
     border-radius: 50%;
@@ -19,13 +20,25 @@
     flex-shrink: 0;
     touch-action: manipulation;
     transition:
-      transform 340ms var(--ease-spring),
-      background 320ms var(--ease-standard),
-      box-shadow 320ms var(--ease-standard);
+      transform 220ms var(--ease-spring),
+      background 240ms var(--ease-standard),
+      box-shadow 240ms var(--ease-standard);
+  }
+
+  .c-send-btn:hover {
+    transform: none;
+    filter: none;
+    box-shadow: var(--elev-btn);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .c-send-btn:hover:not(:disabled) {
+      filter: brightness(1.05);
+    }
   }
 
   .c-send-btn:active:not(:disabled) {
-    transform: scale(0.9);
+    transform: scale(0.92);
   }
 
   .c-send-btn:focus-visible {
@@ -33,61 +46,97 @@
     outline-offset: 2px;
   }
 
+  /* Circular inner clip keeps plane launch & return strictly aligned to button frame */
+  .c-send-btn__clip {
+    position: relative;
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
   .c-send-btn__plane {
-    width: 22px;
-    height: 20px;
+    grid-area: 1 / 1;
+    width: 20px;
+    height: 18px;
+    max-width: none;
     display: block;
-    transform: translate(-1px, 1px) rotate(-18deg);
+    transform: translate(0.5px, 0px) rotate(-18deg);
+    transform-origin: center;
     transition:
-      transform 420ms var(--ease-spring),
-      opacity 180ms var(--ease-standard);
+      transform 240ms var(--ease-spring),
+      opacity 160ms var(--ease-standard);
     pointer-events: none;
   }
 
   .c-send-btn--sm .c-send-btn__plane {
-    width: 17px;
-    height: 15px;
+    width: 15px;
+    height: 14px;
   }
 
   .c-send-btn.is-flying .c-send-btn__plane {
     opacity: 0;
-    transform: translate(10px, -10px) rotate(-30deg) scale(0.6);
+    transform: translate(18px, -12px) rotate(-18deg) scale(0.55);
+    transition:
+      transform 220ms cubic-bezier(0.4, 0, 1, 1),
+      opacity 160ms ease-out;
+  }
+
+  /* On arc mode the floating flyer seamlessly replaces the button plane at t=0 */
+  .c-send-btn--arc.is-flying .c-send-btn__plane {
+    opacity: 0;
+    transform: translate(0.5px, 0px) rotate(-18deg) scale(0.84);
     transition: none;
   }
 
   .c-send-btn.is-back .c-send-btn__plane {
-    animation: c-send-back 560ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+    animation: c-send-back 340ms cubic-bezier(0.22, 1.18, 0.36, 1) both;
   }
 
   @keyframes c-send-back {
-    from {
+    0% {
       opacity: 0;
-      transform: translate(-22px, 12px) rotate(10deg) scale(0.7);
+      transform: translate(-15px, 8px) rotate(-18deg) scale(0.55);
     }
-    to {
+    72% {
       opacity: 1;
-      transform: translate(-1px, 1px) rotate(-18deg) scale(1);
+      transform: translate(1.5px, -0.5px) rotate(-18deg) scale(1.04);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(0.5px, 0px) rotate(-18deg) scale(1);
     }
   }
 
+  /* Concentric progress ring — max-width/height: none prevents base svg max-width: 100% offset */
   .c-send-btn__ring {
     position: absolute;
-    inset: -4px;
-    width: calc(100% + 8px);
-    height: calc(100% + 8px);
+    inset: -3px;
+    width: calc(100% + 6px);
+    height: calc(100% + 6px);
+    max-width: none;
+    max-height: none;
     transform: rotate(-90deg);
+    transform-origin: center;
     opacity: 0;
+    overflow: visible;
     pointer-events: none;
-    transition: opacity 180ms var(--ease-standard);
+    transition: opacity 160ms var(--ease-standard);
   }
 
   .c-send-btn__ring circle {
     fill: none;
     stroke: var(--accent-400);
-    stroke-width: 2.5;
+    stroke-width: 2.2;
     stroke-linecap: round;
-    stroke-dasharray: 145;
-    stroke-dashoffset: 145;
+    stroke-dasharray: 148;
+    stroke-dashoffset: 148;
   }
 
   .c-send-btn.is-flying .c-send-btn__ring {
@@ -95,14 +144,24 @@
   }
 
   .c-send-btn.is-flying .c-send-btn__ring circle {
-    transition: stroke-dashoffset 1100ms cubic-bezier(0.4, 0, 0.3, 1);
+    transition: stroke-dashoffset 480ms cubic-bezier(0.32, 0.04, 0.28, 1);
+    stroke-dashoffset: 0;
+  }
+
+  /* Keep ring closed while fading out on done so it never jumps backward */
+  .c-send-btn.is-done .c-send-btn__ring {
+    opacity: 0;
+  }
+
+  .c-send-btn.is-done .c-send-btn__ring circle {
     stroke-dashoffset: 0;
   }
 
   .c-send-btn__check {
-    position: absolute;
+    grid-area: 1 / 1;
     width: 18px;
     height: 18px;
+    max-width: none;
     fill: none;
     stroke: #ffffff;
     stroke-width: 2.6;
@@ -115,11 +174,11 @@
   }
 
   .c-send-btn--sm .c-send-btn__check {
-    width: 15px;
-    height: 15px;
+    width: 14px;
+    height: 14px;
   }
 
-  .c-send-btn.is-done {
+  .c-send-btn.c-send-btn.is-done {
     background: linear-gradient(140deg, var(--color-success), #20c997);
     box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--color-success) 70%, transparent);
   }
@@ -127,19 +186,22 @@
   .c-send-btn.is-done .c-send-btn__check {
     opacity: 1;
     stroke-dashoffset: 0;
-    transition: stroke-dashoffset 320ms var(--ease-standard) 40ms;
+    transition: stroke-dashoffset 240ms var(--ease-standard) 30ms;
   }
 
   .c-send-btn.is-done .c-send-btn__plane {
     opacity: 0;
+    transition: none;
   }
 
-  /* Sky overlay for curved paper-plane flight (Chat page) */
+  /* Sky overlay for curved paper-plane flight (Chat page) — inset: 0 matches fixed coords 1:1 */
   .c-send-sky {
     position: fixed;
     inset: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
     pointer-events: none;
     overflow: visible;
     z-index: var(--z-overlay);
@@ -152,29 +214,31 @@
     stroke-linecap: round;
     stroke-dasharray: 1.5 6;
     opacity: 0.72;
-    transition: opacity 420ms var(--ease-standard);
+    transition: opacity 340ms var(--ease-standard);
   }
 
   .c-send-flyer {
     position: fixed;
     left: 0;
     top: 0;
-    width: 30px;
-    height: 26px;
+    width: 24px;
+    height: 21px;
     pointer-events: none;
     z-index: var(--z-overlay);
-    filter: drop-shadow(0 6px 8px color-mix(in srgb, var(--accent-600) 45%, transparent));
+    transform-origin: center;
+    filter: drop-shadow(0 5px 7px color-mix(in srgb, var(--accent-600) 42%, transparent));
   }
 
   .c-send-flyer svg {
     width: 100%;
     height: 100%;
+    max-width: none;
     display: block;
   }
 
   /* Composer shake on empty or error */
   .c-send-shake {
-    animation: c-send-shake-kf 380ms var(--ease-standard);
+    animation: c-send-shake-kf 360ms var(--ease-standard);
   }
 
   @keyframes c-send-shake-kf {

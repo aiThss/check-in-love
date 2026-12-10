@@ -27,6 +27,7 @@ import { emitRealtimeEvent } from '../services/realtime';
 import { BOI_BOT_USER_ID, handleBoiReply, shouldInvokeBoi } from '../services/gemini-boi';
 import { isUploadedFile, saveUploadedImage } from '../services/storage';
 import type { HonoAppEnv } from '../types/hono';
+import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
 
@@ -384,17 +385,6 @@ messageRoutes.post('/messages', authenticate, async (c) => {
         : undefined;
   }
 
-  if (clientMutationId) {
-    const existing = await queryOne<ChatMessageRow>(
-      c.env.DB,
-      'SELECT * FROM chat_messages WHERE couple_id = ? AND client_mutation_id = ? LIMIT 1',
-      [auth.coupleId, clientMutationId],
-    );
-    if (existing) {
-      return c.json({ message: toMessageDto(existing), duplicate: true }, 200);
-    }
-  }
-
   if (!text && !imageFile) {
     throw new AppError('Tin nhắn không được để trống', 400, 'VALIDATION_ERROR');
   }
@@ -402,39 +392,56 @@ messageRoutes.post('/messages', authenticate, async (c) => {
     throw new AppError('Tin nhắn tối đa 4000 ký tự', 400, 'VALIDATION_ERROR');
   }
 
-  const user = (await findUserById(c.env.DB, auth.id))!;
+  const [existing, refMsg, checkin, loadedUser] = await Promise.all([
+    clientMutationId
+      ? queryOne<ChatMessageRow>(
+          c.env.DB,
+          'SELECT * FROM chat_messages WHERE couple_id = ? AND client_mutation_id = ? LIMIT 1',
+          [auth.coupleId, clientMutationId],
+        )
+      : Promise.resolve(null),
+    replyToMessageId
+      ? queryOne<ChatMessageRow>(
+          c.env.DB,
+          'SELECT * FROM chat_messages WHERE id = ? AND couple_id = ? AND deleted_at IS NULL LIMIT 1',
+          [replyToMessageId, auth.coupleId],
+        )
+      : Promise.resolve(null),
+    referencedCheckinId
+      ? queryOne<CheckinRow>(
+          c.env.DB,
+          'SELECT * FROM checkins WHERE id = ? AND couple_id = ? AND deleted_at IS NULL LIMIT 1',
+          [referencedCheckinId, auth.coupleId],
+        )
+      : Promise.resolve(null),
+    auth.displayName === undefined ? findUserById(c.env.DB, auth.id) : Promise.resolve(null),
+  ]);
+
+  if (existing) {
+    return c.json({ message: toMessageDto(existing), duplicate: true }, 200);
+  }
+
+  const senderId = auth.id;
+  const senderName = auth.displayName ?? loadedUser?.display_name ?? 'Bạn';
+  const senderAvatar = auth.avatarUrl !== undefined ? auth.avatarUrl : (loadedUser?.avatar_url ?? null);
 
   let replyTo: MessageReplyReference | undefined;
-  if (replyToMessageId) {
-    const refMsg = await queryOne<ChatMessageRow>(
-      c.env.DB,
-      'SELECT * FROM chat_messages WHERE id = ? AND couple_id = ? AND deleted_at IS NULL LIMIT 1',
-      [replyToMessageId, auth.coupleId],
-    );
-    if (refMsg) {
-      replyTo = {
-        messageId: refMsg.id,
-        senderId: refMsg.sender_id,
-        senderName: refMsg.sender_name,
-        type: refMsg.type,
-        textSnippet: snippet({ text: refMsg.text, imageUrl: refMsg.image_url }),
-        mediaUrl: refMsg.image_url ?? undefined,
-      };
-    }
+  if (refMsg) {
+    replyTo = {
+      messageId: refMsg.id,
+      senderId: refMsg.sender_id,
+      senderName: refMsg.sender_name,
+      type: refMsg.type,
+      textSnippet: snippet({ text: refMsg.text, imageUrl: refMsg.image_url }),
+      mediaUrl: refMsg.image_url ?? undefined,
+    };
   }
 
   let referencedCheckin: ReferencedCheckinSnapshot | undefined;
-  if (referencedCheckinId) {
-    const checkin = await queryOne<CheckinRow>(
-      c.env.DB,
-      'SELECT * FROM checkins WHERE id = ? AND couple_id = ? AND deleted_at IS NULL LIMIT 1',
-      [referencedCheckinId, auth.coupleId],
-    );
-    if (checkin) {
-      referencedCheckin = toReferencedCheckinSnapshot(checkin);
-      if (type === 'text') {
-        type = 'checkin_reply';
-      }
+  if (checkin) {
+    referencedCheckin = toReferencedCheckinSnapshot(checkin);
+    if (type === 'text') {
+      type = 'checkin_reply';
     }
   }
 
@@ -452,6 +459,10 @@ messageRoutes.post('/messages', authenticate, async (c) => {
 
   const messageId = generateId();
   const nowIso = new Date().toISOString();
+  const attachmentsJson = JSON.stringify(attachments);
+  const replyToJson = replyTo ? JSON.stringify(replyTo) : null;
+  const referencedCheckinJson = referencedCheckin ? JSON.stringify(referencedCheckin) : null;
+  const readByJson = JSON.stringify([senderId]);
 
   await execute(
     c.env.DB,
@@ -465,89 +476,116 @@ messageRoutes.post('/messages', authenticate, async (c) => {
     [
       messageId,
       auth.coupleId,
-      user.id,
-      user.display_name,
+      senderId,
+      senderName,
       type,
       text ?? null,
       imageUrl,
       storagePath,
-      JSON.stringify(attachments),
+      attachmentsJson,
       replyTo?.messageId ?? null,
-      replyTo ? JSON.stringify(replyTo) : null,
+      replyToJson,
       referencedCheckin?.checkinId ?? null,
-      referencedCheckin ? JSON.stringify(referencedCheckin) : null,
+      referencedCheckinJson,
       clientMutationId ?? null,
-      JSON.stringify([user.id]),
+      readByJson,
       nowIso,
       nowIso,
     ],
   );
 
-  const createdRow = (await queryOne<ChatMessageRow>(
-    c.env.DB,
-    'SELECT * FROM chat_messages WHERE id = ? LIMIT 1',
-    [messageId],
-  ))!;
+  const createdRow: ChatMessageRow = {
+    id: messageId,
+    couple_id: auth.coupleId,
+    sender_id: senderId,
+    sender_name: senderName,
+    type,
+    text: text ?? null,
+    image_url: imageUrl,
+    storage_path: storagePath,
+    attachments_json: attachmentsJson,
+    reply_to_message_id: replyTo?.messageId ?? null,
+    reply_to_json: replyToJson,
+    referenced_checkin_id: referencedCheckin?.checkinId ?? null,
+    referenced_checkin_json: referencedCheckinJson,
+    system_event_json: null,
+    client_mutation_id: clientMutationId ?? null,
+    deleted_at: null,
+    edited_at: null,
+    edit_history_json: '[]',
+    read_by_json: readByJson,
+    reactions_json: '[]',
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
 
-  const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
-  if (partner) {
-    const notifTitle = `${user.display_name} đã nhắn cho bạn`;
-    const notifBody = snippet({ text, imageUrl });
+  const invokeBoi = shouldInvokeBoi(text, replyTo?.senderId);
+  const coupleId = auth.coupleId;
 
-    await Promise.allSettled([
-      sendPushToUser(c.env, config, partner.id, {
-        title: notifTitle,
-        body: notifBody,
-        icon: user.avatar_url ?? undefined,
-        badge: '/icons/icon-192.png',
-        url: '/app/messages',
-        targetUrl: '/app/messages',
-        tag: `message-${messageId}`,
-        kind: 'message',
-        actionType: 'message',
-        type: 'message',
-        messageId,
-        senderName: user.display_name,
-        senderAvatar: user.avatar_url ?? undefined,
-        photoUrl: imageUrl ?? undefined,
-      }),
-      emitRealtimeEvent(c.env, partner.id, {
-        type: 'message',
-        messageId,
-        senderId: user.id,
-        senderName: user.display_name,
-        senderAvatar: user.avatar_url ?? undefined,
-        title: notifTitle,
-        body: notifBody,
-        photoUrl: imageUrl ?? undefined,
-        targetUrl: '/app/messages',
-        url: '/app/messages',
-        createdAt: nowIso,
-      }),
-    ]);
-  }
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, senderId);
+      const notifyPromises: Promise<unknown>[] = [];
 
-  if (shouldInvokeBoi(text, replyTo?.senderId)) {
-    const boiTask = handleBoiReply({
-      env: c.env,
-      config,
-      coupleId: auth.coupleId,
-      triggerMessage: createdRow,
-      triggerUser: user,
-      partner,
-    }).catch(() => null);
+      if (partner) {
+        const notifTitle = `${senderName} đã nhắn cho bạn`;
+        const notifBody = snippet({ text, imageUrl });
 
-    let scheduled = false;
-    try {
-      c.executionCtx.waitUntil(boiTask);
-      scheduled = true;
-    } catch {
-      // No Cloudflare ExecutionContext in local Node/Vitest environment
-    }
-    if (!scheduled && config.NODE_ENV === 'test') {
-      await boiTask;
-    }
-  }
+        notifyPromises.push(
+          sendPushToUser(c.env, config, partner.id, {
+            title: notifTitle,
+            body: notifBody,
+            icon: senderAvatar ?? undefined,
+            badge: '/icons/icon-192.png',
+            url: '/app/messages',
+            targetUrl: '/app/messages',
+            tag: `message-${messageId}`,
+            kind: 'message',
+            actionType: 'message',
+            type: 'message',
+            messageId,
+            senderName,
+            senderAvatar: senderAvatar ?? undefined,
+            photoUrl: imageUrl ?? undefined,
+          }),
+          emitRealtimeEvent(c.env, partner.id, {
+            type: 'message',
+            messageId,
+            senderId,
+            senderName,
+            senderAvatar: senderAvatar ?? undefined,
+            title: notifTitle,
+            body: notifBody,
+            photoUrl: imageUrl ?? undefined,
+            targetUrl: '/app/messages',
+            url: '/app/messages',
+            createdAt: nowIso,
+          }),
+        );
+      }
+
+      if (invokeBoi) {
+        const triggerUser = loadedUser ?? (await findUserById(c.env.DB, senderId));
+        if (triggerUser) {
+          notifyPromises.push(
+            handleBoiReply({
+              env: c.env,
+              config,
+              coupleId,
+              triggerMessage: createdRow,
+              triggerUser,
+              partner,
+            }),
+          );
+        }
+      }
+
+      if (notifyPromises.length > 0) {
+        await Promise.allSettled(notifyPromises);
+      }
+    })(),
+  );
 
   return c.json({ message: toMessageDto(createdRow) }, 201);
 });
@@ -631,18 +669,24 @@ messageRoutes.patch('/messages/:id', authenticate, async (c) => {
     [row.id],
   ))!;
 
-  const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
-  if (partner) {
-    await emitRealtimeEvent(c.env, partner.id, {
-      type: 'message.updated',
-      messageId: row.id,
-      senderId: auth.id,
-      senderName: row.sender_name,
-      title: `${row.sender_name} đã chỉnh sửa tin nhắn`,
-      body: snippet({ text: nextText, imageUrl: row.image_url }),
-      targetUrl: '/app/messages',
-    });
-  }
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+      if (partner) {
+        await emitRealtimeEvent(c.env, partner.id, {
+          type: 'message.updated',
+          messageId: row.id,
+          senderId: auth.id,
+          senderName: row.sender_name,
+          title: `${row.sender_name} đã chỉnh sửa tin nhắn`,
+          body: snippet({ text: nextText, imageUrl: row.image_url }),
+          targetUrl: '/app/messages',
+        });
+      }
+    })(),
+  );
 
   return c.json({ message: toMessageDto(updated) });
 });
@@ -696,21 +740,26 @@ messageRoutes.post('/messages/:id/reactions', authenticate, async (c) => {
     [JSON.stringify(cleaned), nowIso, row.id],
   );
 
-  const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
-  if (partner) {
-    const reactor = await findUserById(c.env.DB, auth.id);
-    const reactorName = reactor?.display_name ?? row.sender_name;
-    await emitRealtimeEvent(c.env, partner.id, {
-      type: 'message.reaction',
-      messageId: row.id,
-      reactionType,
-      senderId: auth.id,
-      senderName: reactorName,
-      title: active ? `${reactorName} đã bày tỏ cảm xúc` : '',
-      body: active ? reactionType : '',
-      targetUrl: '/app/messages',
-    });
-  }
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+      if (partner) {
+        const reactorName = auth.displayName ?? (await findUserById(c.env.DB, auth.id))?.display_name ?? row.sender_name;
+        await emitRealtimeEvent(c.env, partner.id, {
+          type: 'message.reaction',
+          messageId: row.id,
+          reactionType,
+          senderId: auth.id,
+          senderName: reactorName,
+          title: active ? `${reactorName} đã bày tỏ cảm xúc` : '',
+          body: active ? reactionType : '',
+          targetUrl: '/app/messages',
+        });
+      }
+    })(),
+  );
 
   return c.json({ messageId: row.id, reactions: cleaned, active });
 });
@@ -769,17 +818,23 @@ messageRoutes.post('/messages/read', authenticate, async (c) => {
   const updatedCount = updateStatements.length;
   if (updatedCount > 0) {
     await c.env.DB.batch(updateStatements);
-    const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
-    if (partner) {
-      await emitRealtimeEvent(c.env, partner.id, {
-        type: 'message.read',
-        senderId: auth.id,
-        messageId: upToId ?? targetIds[targetIds.length - 1],
-        title: '',
-        body: '',
-        targetUrl: '/app/messages',
-      });
-    }
+    const coupleId = auth.coupleId;
+    await runInBackground(
+      c,
+      (async () => {
+        const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+        if (partner) {
+          await emitRealtimeEvent(c.env, partner.id, {
+            type: 'message.read',
+            senderId: auth.id,
+            messageId: upToId ?? targetIds[targetIds.length - 1],
+            title: '',
+            body: '',
+            targetUrl: '/app/messages',
+          });
+        }
+      })(),
+    );
   }
 
   return c.json({ success: true, updated: updatedCount, modifiedCount: updatedCount });
@@ -790,21 +845,25 @@ messageRoutes.post('/messages/typing', authenticate, async (c) => {
   if (!auth.coupleId) return c.json({ ok: true, success: true });
 
   const body = (await c.req.json().catch(() => null)) as { isTyping?: boolean } | null;
-  const [partner, user] = await Promise.all([
-    findPartnerUser(c.env.DB, auth.coupleId, auth.id),
-    findUserById(c.env.DB, auth.id),
-  ]);
-  if (partner) {
-    await emitRealtimeEvent(c.env, partner.id, {
-      type: 'message.typing',
-      senderId: auth.id,
-      senderName: user?.display_name,
-      isTyping: Boolean(body?.isTyping),
-      title: '',
-      body: '',
-      targetUrl: '/app/messages',
-    });
-  }
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+      if (partner) {
+        const senderName = auth.displayName ?? (await findUserById(c.env.DB, auth.id))?.display_name;
+        await emitRealtimeEvent(c.env, partner.id, {
+          type: 'message.typing',
+          senderId: auth.id,
+          senderName,
+          isTyping: Boolean(body?.isTyping),
+          title: '',
+          body: '',
+          targetUrl: '/app/messages',
+        });
+      }
+    })(),
+  );
   return c.json({ ok: true, success: true });
 });
 
@@ -824,22 +883,26 @@ messageRoutes.post('/messages/presence', authenticate, async (c) => {
     [`presence:${auth.id}`, JSON.stringify({ online, lastSeenAt: nowIso }), nowIso],
   );
 
-  const [partner, user] = await Promise.all([
-    findPartnerUser(c.env.DB, auth.coupleId, auth.id),
-    findUserById(c.env.DB, auth.id),
-  ]);
-  if (partner) {
-    await emitRealtimeEvent(c.env, partner.id, {
-      type: 'message.presence',
-      senderId: auth.id,
-      senderName: user?.display_name,
-      online,
-      lastSeenAt: nowIso,
-      title: '',
-      body: '',
-      targetUrl: '/app/messages',
-    });
-  }
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+      if (partner) {
+        const senderName = auth.displayName ?? (await findUserById(c.env.DB, auth.id))?.display_name;
+        await emitRealtimeEvent(c.env, partner.id, {
+          type: 'message.presence',
+          senderId: auth.id,
+          senderName,
+          online,
+          lastSeenAt: nowIso,
+          title: '',
+          body: '',
+          targetUrl: '/app/messages',
+        });
+      }
+    })(),
+  );
   return c.json({ ok: true, success: true, online, lastSeenAt: nowIso });
 });
 
@@ -872,19 +935,25 @@ messageRoutes.delete('/messages/:id', authenticate, async (c) => {
     [nowIso, nowIso, row.id],
   );
 
-  const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
-  if (partner) {
-    await emitRealtimeEvent(c.env, partner.id, {
-      type: 'message.updated',
-      deleted: true,
-      messageId: row.id,
-      senderId: auth.id,
-      senderName: row.sender_name,
-      title: `${row.sender_name} đã thu hồi tin nhắn`,
-      body: 'Tin nhắn đã được thu hồi',
-      targetUrl: '/app/messages',
-    });
-  }
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, auth.id);
+      if (partner) {
+        await emitRealtimeEvent(c.env, partner.id, {
+          type: 'message.updated',
+          deleted: true,
+          messageId: row.id,
+          senderId: auth.id,
+          senderName: row.sender_name,
+          title: `${row.sender_name} đã thu hồi tin nhắn`,
+          body: 'Tin nhắn đã được thu hồi',
+          targetUrl: '/app/messages',
+        });
+      }
+    })(),
+  );
 
   return c.json({ success: true });
 });

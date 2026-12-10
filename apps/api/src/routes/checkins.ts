@@ -32,6 +32,7 @@ import { emitRealtimeEvent } from '../services/realtime';
 import { isUploadedFile, saveUploadedImage } from '../services/storage';
 import { recalculateCoupleStreak } from '../services/streak';
 import type { HonoAppEnv } from '../types/hono';
+import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
 
@@ -499,58 +500,64 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     if (msgRow) createdChatMessage = toMessageDto(msgRow);
   }
 
-  const partner = await findPartnerUser(c.env.DB, auth.coupleId, user.id);
-  if (partner) {
-    const photoTopic = createdRow.type === 'photo';
-    const notifBody =
-      type === 'photo'
-        ? caption || quickMessage || 'Xem ngay nào!'
-        : type === 'mood'
-          ? `Đang cảm thấy ${mood}${caption ? `: ${caption}` : ''}`
-          : caption || quickMessage || 'Xem ngay nào!';
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, user.id);
+      if (partner) {
+        const photoTopic = createdRow.type === 'photo';
+        const notifBody =
+          type === 'photo'
+            ? caption || quickMessage || 'Xem ngay nào!'
+            : type === 'mood'
+              ? `Đang cảm thấy ${mood}${caption ? `: ${caption}` : ''}`
+              : caption || quickMessage || 'Xem ngay nào!';
 
-    const pushTitle = photoTopic
-      ? `${user.display_name} đã gửi ảnh mới`
-      : `${user.display_name} đã check-in! 💕`;
-    const sseTitle = photoTopic
-      ? `${user.display_name} đã gửi ảnh mới 📸`
-      : `${user.display_name} đã check-in! 💕`;
-    const targetUrl = photoTopic ? '/app/messages' : '/app/home';
+        const pushTitle = photoTopic
+          ? `${user.display_name} đã gửi ảnh mới`
+          : `${user.display_name} đã check-in! 💕`;
+        const sseTitle = photoTopic
+          ? `${user.display_name} đã gửi ảnh mới 📸`
+          : `${user.display_name} đã check-in! 💕`;
+        const targetUrl = photoTopic ? '/app/messages' : '/app/home';
 
-    await Promise.allSettled([
-      sendPushToUser(c.env, config, partner.id, {
-        title: pushTitle,
-        body: notifBody,
-        icon: user.avatar_url ?? undefined,
-        badge: '/icons/icon-192.png',
-        url: targetUrl,
-        targetUrl,
-        tag: `checkin-${checkinId}`,
-        kind: photoTopic ? 'message' : 'checkin',
-        actionType: photoTopic ? 'message' : 'checkin',
-        type: photoTopic ? 'message' : 'checkin',
-        checkinId,
-        messageId: createdChatMessage?.id,
-        senderName: user.display_name,
-        senderAvatar: user.avatar_url ?? undefined,
-        photoUrl: imageUrl ?? undefined,
-      }),
-      emitRealtimeEvent(c.env, partner.id, {
-        type: photoTopic ? 'message' : 'checkin',
-        checkinId,
-        messageId: createdChatMessage?.id,
-        senderId: user.id,
-        senderName: user.display_name,
-        senderAvatar: user.avatar_url ?? undefined,
-        title: sseTitle,
-        body: notifBody,
-        photoUrl: imageUrl ?? undefined,
-        targetUrl,
-        url: targetUrl,
-        createdAt: nowIso,
-      }),
-    ]);
-  }
+        await Promise.allSettled([
+          sendPushToUser(c.env, config, partner.id, {
+            title: pushTitle,
+            body: notifBody,
+            icon: user.avatar_url ?? undefined,
+            badge: '/icons/icon-192.png',
+            url: targetUrl,
+            targetUrl,
+            tag: `checkin-${checkinId}`,
+            kind: photoTopic ? 'message' : 'checkin',
+            actionType: photoTopic ? 'message' : 'checkin',
+            type: photoTopic ? 'message' : 'checkin',
+            checkinId,
+            messageId: createdChatMessage?.id,
+            senderName: user.display_name,
+            senderAvatar: user.avatar_url ?? undefined,
+            photoUrl: imageUrl ?? undefined,
+          }),
+          emitRealtimeEvent(c.env, partner.id, {
+            type: photoTopic ? 'message' : 'checkin',
+            checkinId,
+            messageId: createdChatMessage?.id,
+            senderId: user.id,
+            senderName: user.display_name,
+            senderAvatar: user.avatar_url ?? undefined,
+            title: sseTitle,
+            body: notifBody,
+            photoUrl: imageUrl ?? undefined,
+            targetUrl,
+            url: targetUrl,
+            createdAt: nowIso,
+          }),
+        ]);
+      }
+    })(),
+  );
 
   return c.json(
     {

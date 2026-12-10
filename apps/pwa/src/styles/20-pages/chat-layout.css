@@ -261,7 +261,7 @@
 
   .messages-composer #message-input {
     width: 100%;
-    min-height: 24px;
+    min-height: 34px;
     max-height: 120px;
     padding: 6px 4px;
     border: 0;
@@ -277,8 +277,7 @@
 
   .messages-composer #message-input::placeholder { color: var(--ink-3); opacity: 1; }
 
-  .messages-photo-button,
-  .messages-send {
+  .messages-photo-button {
     display: inline-grid;
     place-items: center;
     width: 44px;
@@ -290,9 +289,6 @@
     flex-shrink: 0;
     touch-action: manipulation;
     transition: transform var(--duration-instant) var(--ease-standard);
-  }
-
-  .messages-photo-button {
     border: 1.5px solid var(--border-strong);
     background-color: var(--surface-elevated);
     color: var(--ink-1);
@@ -301,6 +297,10 @@
   .messages-photo-button[aria-expanded='true'] svg { transform: rotate(45deg); }
 
   .messages-send {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     border: 0;
   }
 

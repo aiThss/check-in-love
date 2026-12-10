@@ -53,6 +53,8 @@ export const authenticate: MiddlewareHandler<HonoAppEnv> = async (c, next) => {
     coupleId: userRow.couple_id,
     role: userRow.role,
     sessionId: payload.sid,
+    displayName: userRow.display_name,
+    avatarUrl: userRow.avatar_url,
   });
 
   await next();

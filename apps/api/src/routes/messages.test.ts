@@ -336,4 +336,65 @@ describe('Messages SQL routes', () => {
     const ensureJson2 = (await ensureRes2.json()) as { checkinId: string };
     expect(ensureJson2.checkinId).toBe(ensureJson1.checkinId);
   });
+
+  it('returns 201 immediately from POST /messages while scheduling push/SSE on ExecutionContext.waitUntil', async () => {
+    const app = createApp();
+    let releaseRealtime!: () => void;
+    let realtimeStarted = false;
+    const blockingRealtime = new Promise<void>((resolve) => {
+      releaseRealtime = resolve;
+    });
+
+    const envWithSlowHub = {
+      ...env,
+      REALTIME_HUB: {
+        idFromName: (name: string) => name,
+        get: () => ({
+          fetch: async () => {
+            realtimeStarted = true;
+            await blockingRealtime;
+            return new Response('ok');
+          },
+        }),
+      },
+    } as unknown as WorkerEnv;
+
+    const scheduledTasks: Promise<unknown>[] = [];
+    const executionCtx = {
+      waitUntil: (promise: Promise<unknown>) => {
+        scheduledTasks.push(promise);
+      },
+      passThroughOnException: () => {},
+    } as unknown as ExecutionContext;
+
+    const res = await app.request(
+      'http://localhost/api/messages',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token1}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          type: 'text',
+          text: 'Nhắn siêu mượt!',
+          clientMutationId: 'fast-send-1',
+        }),
+      },
+      envWithSlowHub,
+      executionCtx,
+    );
+
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { message: { id: string; text: string; senderName: string } };
+    expect(body.message.text).toBe('Nhắn siêu mượt!');
+    expect(body.message.senderName).toBe('Me');
+    expect(scheduledTasks).toHaveLength(1);
+
+    // Let background notification finish cleanly
+    await Promise.resolve();
+    releaseRealtime();
+    await Promise.all(scheduledTasks);
+    expect(realtimeStarted).toBe(true);
+  });
 });

@@ -122,46 +122,55 @@ function renderReplyThread(content: HTMLElement, checkin: CheckIn): void {
   const sendCtrl = submit ? enhanceSendButton(submit, { size: 'md', shakeTarget: form }) : null;
   if (list) renderReplyList(list, checkin.replies);
 
-  form?.addEventListener('submit', async (event) => {
+  let pendingCount = 0;
+  let sendQueue: Promise<void> = Promise.resolve();
+  let lastSentAt = 0;
+  form?.addEventListener('submit', (event) => {
     event.preventDefault();
     const message = input?.value.trim() ?? '';
-    if (!message || submit?.disabled) {
-      if (!message) sendCtrl?.shake();
+    if (!message) {
+      if (Date.now() - lastSentAt >= 260) sendCtrl?.shake();
       return;
     }
-    if (submit) submit.disabled = true;
+    lastSentAt = Date.now();
+    if (input) input.value = '';
+    const wasIdle = pendingCount === 0;
+    pendingCount += 1;
     sendCtrl?.startFly();
 
-    try {
-      await createMessage({
-        type: 'text',
-        text: message,
-        referencedCheckinId: checkin.id,
-        clientMutationId: crypto.randomUUID?.() ?? String(Date.now()),
-      });
-      triggerHaptic('tap');
-      const user = store.get().user;
-      checkin.replies = [
-        ...checkin.replies,
-        {
-          userId: user?.id ?? 'me',
-          userName: user?.displayName ?? 'Bạn',
-          message,
-          isOwn: true,
-          createdAt: new Date().toISOString(),
-        },
-      ];
-      if (list) renderReplyList(list, checkin.replies);
-      if (count) count.textContent = String(checkin.replies.length);
-      if (input) input.value = '';
-      sendCtrl?.succeed();
-      showToast('Đã gửi phản hồi vào Tin nhắn', 'success');
-    } catch {
-      sendCtrl?.fail();
-      showToast('Không gửi được phản hồi', 'error');
-    } finally {
-      if (submit) submit.disabled = false;
-    }
+    const run = async () => {
+      try {
+        await createMessage({
+          type: 'text',
+          text: message,
+          referencedCheckinId: checkin.id,
+          clientMutationId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        });
+        triggerHaptic('tap');
+        const user = store.get().user;
+        checkin.replies = [
+          ...checkin.replies,
+          {
+            userId: user?.id ?? 'me',
+            userName: user?.displayName ?? 'Bạn',
+            message,
+            isOwn: true,
+            createdAt: new Date().toISOString(),
+          },
+        ];
+        if (list) renderReplyList(list, checkin.replies);
+        if (count) count.textContent = String(checkin.replies.length);
+        pendingCount = Math.max(0, pendingCount - 1);
+        if (pendingCount === 0) sendCtrl?.succeed();
+        showToast('Đã gửi phản hồi vào Tin nhắn', 'success');
+      } catch {
+        pendingCount = Math.max(0, pendingCount - 1);
+        sendCtrl?.fail();
+        if (input && !input.value.trim()) input.value = message;
+        showToast('Không gửi được phản hồi', 'error');
+      }
+    };
+    sendQueue = wasIdle ? run() : sendQueue.then(run, run);
   });
 }
 

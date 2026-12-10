@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-08 10:54 bởi Antigravity
+Updated: 2026-12-10 11:35 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -90,12 +90,16 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Đổi chuỗi 3 tầng sang `gemini-3.6-flash` (Tầng 1, hỗ trợ `thinkingLevel: 'minimal'` tránh timeout như `3.8-flash`) → `gemini-3.5-flash-lite` (Tầng 2 fallback) → `@cf/aisingapore/gemma-sea-lion-v4-27b-it` (Tầng 3) trong `apps/api/wrangler.toml`, `apps/api/src/config/env.ts`, `apps/api/src/services/gemini-boi.ts`, `gemini-boi.test.ts`; pass 5/5 unit tests + typecheck và đã deploy lên Cloudflare Workers (`05f5f31d-cca2-45fd-bc33-3f3a83a016b6`).
 - [x] **Android APK `v0.0.3` (`versionCode = 3`) — gỡ chặn chụp màn hình (`FLAG_SECURE`)**:
   - Gỡ `WindowManager.LayoutParams.FLAG_SECURE` khỏi `MainActivity.kt` (`applySecureFlag()` luôn `clearFlags`) và `PhotoViewerActivity.kt` (giữ nguyên khóa ứng dụng vân tay/PIN), nâng `versionCode = 3` / `versionName = "0.0.3"` trong `apps/android/app/build.gradle.kts`, build và ký xác minh `app-release.apk` (`2.61 MB`, `apksigner verify` OK).
+- [x] **Sửa triệt để độ mượt nhắn tin liên tục 0ms, giảm độ trễ API gửi tin & căn khít khung nút gửi máy bay giấy (PWA + APK)**:
+  - **Backend API (`apps/api/src/utils/background.ts`, `middleware/auth.ts`, `types/hono.ts`, `routes/{messages,message-stickers,checkins}.ts`)**: đẩy toàn bộ tác vụ đẩy thông báo FCM/WebPush + SSE Realtime Hub + `@boi` sang `ExecutionContext.waitUntil` (`runInBackground`) để `POST /api/messages`, `/messages/sticker`, `/checkins`, `PATCH/DELETE`, `/reactions`, `/read`, `/typing`, `/presence` trả phản hồi ngay sau ghi D1; gộp truy vấn đọc song song (`Promise.all`), tái sử dụng `displayName`/`avatarUrl` từ `authenticate` và bỏ truy vấn `SELECT *` thừa sau `INSERT`.
+  - **PWA & APK WebView nhắn liên tục 0ms (`apps/pwa/src/pages/messages/index.ts`, `home.ts`, `memories.ts`, `replies.ts`)**: xoá ô nhập, đặt lại chiều cao/caret, ẩn gợi ý `@boi`, gỡ preview ảnh/reply **ngay lập tức (0ms)** trước khi gọi mạng; không khoá `sendButton.disabled` khi đang gửi; xếp hàng gửi FIFO tuần tự (`sendChain`) đảm bảo đúng thứ tự thời gian trên server mà vẫn giữ ô nhập mở liên tục, không bao giờ dính tin cũ hay xoá mất nội dung đang gõ dở; chặn nhân đôi bong bóng khi SSE đồng bộ sớm (`replaceTemporaryMessage`); giảm tần suất `POST /messages/typing` từ 4 lần/giây xuống tối đa 1 lần/2,5 giây.
+  - **Căn khít khung nút gửi & hiệu ứng máy bay giấy (`apps/pwa/src/ui/send-button.ts`, `styles/10-components/send-button.css`, `styles/20-pages/chat-layout.css`)**: gỡ lỗi `svg { max-width: 100% }` trong `01-base.css` ép lệch vòng tròn tiến trình `.c-send-btn__ring` sang trái 4px (`max-width: none; max-height: none; inset: -3px; width/height: calc(100% + 6px); r="23.5"`); bọc máy bay & dấu tick trong `.c-send-btn__clip` (`border-radius: inherit; overflow: hidden`) để khi bắn đi lẫn quay về (`c-send-back`) đều khít tuyệt đối trong khung tròn nút gửi; đồng bộ toạ độ 1:1 cho `.c-send-sky` (`width/height: 100%` đo từ `sky.getBoundingClientRect()`, bỏ lệch `100vh` trên mobile/WebView), khởi hướng đường bay khớp góc `-18°` của máy bay và hỗ trợ nhiều máy bay nối tiếp mượt khi gửi liên tục.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), Chính sách bảo mật chuẩn Luật VN `91/2025/QH15`, sửa sập `.c-sheet` APK và nâng cấp `@boi` 3 tầng + Open-Meteo đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **48 file / 237 test pass**.
+  - `npm test`: **52 file / 258 test pass**.
   - `npm run build --workspace=apps/api` + `npm run build --workspace=apps/pwa`: xanh 100%.
   - Live `POST https://api.couple.io.vn/api/admin/boi/health`: **3/3 tầng 200 OK** (`gemini-3.5-flash-lite` `0.53–1.70s`, `gemini-3.1-flash-lite` `0.96–1.93s`, `@cf/aisingapore/gemma-sea-lion-v4-27b-it` `1.36–4.65s`, `cfColo: SIN`, `GEMINI_API_KEY` hợp lệ).
   - Android Release APK hiện hành: `v0.0.53` (`versionCode = 65`), đã ký release tại `app-release.apk` (`11.82 MB`).

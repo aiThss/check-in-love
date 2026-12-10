@@ -5,6 +5,8 @@ export interface AuthUserContext {
   coupleId: string | null;
   role: 'user' | 'admin';
   sessionId?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
 }
 
 export interface AuthAdminContext {

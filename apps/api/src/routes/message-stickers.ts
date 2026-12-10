@@ -6,6 +6,7 @@ import { sendPushToUser } from '../services/push';
 import { emitRealtimeEvent } from '../services/realtime';
 import { isUploadedFile, saveUploadedImage } from '../services/storage';
 import type { HonoAppEnv } from '../types/hono';
+import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
 
@@ -51,10 +52,15 @@ messageStickerRoutes.post('/messages/sticker', authenticate, async (c) => {
   const config = c.get('config');
   const saved = await saveUploadedImage(c.env.STORAGE, config, fileEntry, 'messages');
   const stickerUrl = markStickerUrl(saved.url);
-  const user = (await findUserById(c.env.DB, auth.id))!;
+  const loadedUser = auth.displayName === undefined ? await findUserById(c.env.DB, auth.id) : null;
+  const senderId = auth.id;
+  const senderName = auth.displayName ?? loadedUser?.display_name ?? 'Bạn';
+  const senderAvatar = auth.avatarUrl !== undefined ? auth.avatarUrl : (loadedUser?.avatar_url ?? null);
 
   const messageId = generateId();
   const nowIso = new Date().toISOString();
+  const attachmentsJson = JSON.stringify([{ url: stickerUrl, storagePath: saved.storagePath }]);
+  const readByJson = JSON.stringify([senderId]);
 
   await execute(
     c.env.DB,
@@ -65,60 +71,85 @@ messageStickerRoutes.post('/messages/sticker', authenticate, async (c) => {
     [
       messageId,
       auth.coupleId,
-      user.id,
-      user.display_name,
+      senderId,
+      senderName,
       stickerUrl,
       saved.storagePath,
-      JSON.stringify([{ url: stickerUrl, storagePath: saved.storagePath }]),
+      attachmentsJson,
       clientMutationId ?? null,
-      JSON.stringify([user.id]),
+      readByJson,
       nowIso,
       nowIso,
     ],
   );
 
-  const createdRow = (await queryOne<ChatMessageRow>(
-    c.env.DB,
-    'SELECT * FROM chat_messages WHERE id = ? LIMIT 1',
-    [messageId],
-  ))!;
+  const createdRow: ChatMessageRow = {
+    id: messageId,
+    couple_id: auth.coupleId,
+    sender_id: senderId,
+    sender_name: senderName,
+    type: 'image',
+    text: null,
+    image_url: stickerUrl,
+    storage_path: saved.storagePath,
+    attachments_json: attachmentsJson,
+    reply_to_message_id: null,
+    reply_to_json: null,
+    referenced_checkin_id: null,
+    referenced_checkin_json: null,
+    system_event_json: null,
+    client_mutation_id: clientMutationId ?? null,
+    deleted_at: null,
+    edited_at: null,
+    edit_history_json: '[]',
+    read_by_json: readByJson,
+    reactions_json: '[]',
+    created_at: nowIso,
+    updated_at: nowIso,
+  };
 
-  const partner = await findPartnerUser(c.env.DB, auth.coupleId, auth.id);
-  if (partner) {
-    const title = `${user.display_name} đã nhắn cho bạn`;
-    const body = 'Đã gửi một sticker';
-    await Promise.allSettled([
-      sendPushToUser(c.env, config, partner.id, {
-        title,
-        body,
-        icon: user.avatar_url ?? undefined,
-        badge: '/icons/icon-192.png',
-        url: '/app/messages',
-        targetUrl: '/app/messages',
-        tag: `message-${messageId}`,
-        kind: 'message',
-        actionType: 'message',
-        type: 'message',
-        messageId,
-        senderName: user.display_name,
-        senderAvatar: user.avatar_url ?? undefined,
-        photoUrl: stickerUrl,
-      }),
-      emitRealtimeEvent(c.env, partner.id, {
-        type: 'message',
-        messageId,
-        senderId: user.id,
-        senderName: user.display_name,
-        senderAvatar: user.avatar_url ?? undefined,
-        title,
-        body,
-        photoUrl: stickerUrl,
-        targetUrl: '/app/messages',
-        url: '/app/messages',
-        createdAt: nowIso,
-      }),
-    ]);
-  }
+  const coupleId = auth.coupleId;
+  await runInBackground(
+    c,
+    (async () => {
+      const partner = await findPartnerUser(c.env.DB, coupleId, senderId);
+      if (partner) {
+        const title = `${senderName} đã nhắn cho bạn`;
+        const body = 'Đã gửi một sticker';
+        await Promise.allSettled([
+          sendPushToUser(c.env, config, partner.id, {
+            title,
+            body,
+            icon: senderAvatar ?? undefined,
+            badge: '/icons/icon-192.png',
+            url: '/app/messages',
+            targetUrl: '/app/messages',
+            tag: `message-${messageId}`,
+            kind: 'message',
+            actionType: 'message',
+            type: 'message',
+            messageId,
+            senderName,
+            senderAvatar: senderAvatar ?? undefined,
+            photoUrl: stickerUrl,
+          }),
+          emitRealtimeEvent(c.env, partner.id, {
+            type: 'message',
+            messageId,
+            senderId,
+            senderName,
+            senderAvatar: senderAvatar ?? undefined,
+            title,
+            body,
+            photoUrl: stickerUrl,
+            targetUrl: '/app/messages',
+            url: '/app/messages',
+            createdAt: nowIso,
+          }),
+        ]);
+      }
+    })(),
+  );
 
   return c.json({ message: toMessageDto(createdRow) }, 201);
 });

@@ -441,50 +441,56 @@ function buildCheckinCard(
   );
   replyToggle.toggle.hidden = true;
 
-  let sendingInline = false;
-  composerForm.addEventListener('submit', async (event) => {
+  let inlinePending = 0;
+  let inlineChain: Promise<void> = Promise.resolve();
+  let lastInlineSentAt = 0;
+  composerForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const message = composerInput?.value.trim() ?? '';
-    if (!message || sendingInline) {
-      if (!message) composerSendCtrl?.shake();
+    if (!message) {
+      if (Date.now() - lastInlineSentAt >= 260) composerSendCtrl?.shake();
       return;
     }
-    sendingInline = true;
-    if (composerSendBtn) composerSendBtn.disabled = true;
+    lastInlineSentAt = Date.now();
+    if (composerInput) composerInput.value = '';
+    const wasIdle = inlinePending === 0;
+    inlinePending += 1;
     composerSendCtrl?.startFly();
-    try {
+    const run = async () => {
       try {
-        await createMessage({
-          type: 'text',
-          text: message,
-          referencedCheckinId: checkin.id,
-          clientMutationId: crypto.randomUUID?.() ?? String(Date.now()),
-        });
-        const currentUser = store.get().user;
-        checkin.replies = [
-          ...checkin.replies,
-          {
-            userId: currentUser?.id ?? 'me',
-            userName: currentUser?.displayName ?? 'Bạn',
-            message,
-            isOwn: true,
-            createdAt: new Date().toISOString(),
-          },
-        ];
+        try {
+          await createMessage({
+            type: 'text',
+            text: message,
+            referencedCheckinId: checkin.id,
+            clientMutationId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+          });
+          const currentUser = store.get().user;
+          checkin.replies = [
+            ...checkin.replies,
+            {
+              userId: currentUser?.id ?? 'me',
+              userName: currentUser?.displayName ?? 'Bạn',
+              message,
+              isOwn: true,
+              createdAt: new Date().toISOString(),
+            },
+          ];
+        } catch {
+          checkin.replies = await addReply(checkin.id, message);
+        }
+        replyToggle.sync();
+        inlinePending = Math.max(0, inlinePending - 1);
+        if (inlinePending === 0) composerSendCtrl?.succeed();
+        showToast('Đã gửi tin nhắn', 'success');
       } catch {
-        checkin.replies = await addReply(checkin.id, message);
+        inlinePending = Math.max(0, inlinePending - 1);
+        composerSendCtrl?.fail();
+        if (composerInput && !composerInput.value.trim()) composerInput.value = message;
+        showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
       }
-      replyToggle.sync();
-      if (composerInput) composerInput.value = '';
-      composerSendCtrl?.succeed();
-      showToast('Đã gửi tin nhắn', 'success');
-    } catch {
-      composerSendCtrl?.fail();
-      showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
-    } finally {
-      sendingInline = false;
-      if (composerSendBtn) composerSendBtn.disabled = false;
-    }
+    };
+    inlineChain = wasIdle ? run() : inlineChain.then(run, run);
   });
 
   wrapper.append(composerForm, picker, reactionTray.element, replyToggle.toggle, replyToggle.panel);
@@ -681,44 +687,53 @@ function buildRecentMemoriesSection(): HTMLElement {
           }
         });
 
-        replyForm.addEventListener('submit', async (event) => {
+        let replyPending = 0;
+        let replyChain: Promise<void> = Promise.resolve();
+        let lastReplySentAt = 0;
+        replyForm.addEventListener('submit', (event) => {
           event.preventDefault();
           event.stopPropagation();
           const message = replyInput?.value.trim() ?? '';
           if (!message) {
-            replySendCtrl?.shake();
+            if (Date.now() - lastReplySentAt >= 260) replySendCtrl?.shake();
             return;
           }
-          if (replySendBtn) replySendBtn.disabled = true;
+          lastReplySentAt = Date.now();
+          if (replyInput) replyInput.value = '';
+          const wasIdle = replyPending === 0;
+          replyPending += 1;
           replySendCtrl?.startFly();
 
-          try {
-            await createMessage({
-              type: 'text',
-              text: message,
-              referencedCheckinId: item.id,
-              clientMutationId: crypto.randomUUID?.() ?? String(Date.now()),
-            });
-            const currentUser = store.get().user;
-            item.replies = [
-              ...item.replies,
-              {
-                userId: currentUser?.id ?? 'me',
-                userName: currentUser?.displayName ?? 'Bạn',
-                message,
-                isOwn: true,
-                createdAt: new Date().toISOString(),
-              },
-            ];
-            if (replyInput) replyInput.value = '';
-            replySendCtrl?.succeed();
-            showToast('Đã gửi tin nhắn', 'success');
-          } catch {
-            replySendCtrl?.fail();
-            showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
-          } finally {
-            if (replySendBtn) replySendBtn.disabled = false;
-          }
+          const run = async () => {
+            try {
+              await createMessage({
+                type: 'text',
+                text: message,
+                referencedCheckinId: item.id,
+                clientMutationId: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              });
+              const currentUser = store.get().user;
+              item.replies = [
+                ...item.replies,
+                {
+                  userId: currentUser?.id ?? 'me',
+                  userName: currentUser?.displayName ?? 'Bạn',
+                  message,
+                  isOwn: true,
+                  createdAt: new Date().toISOString(),
+                },
+              ];
+              replyPending = Math.max(0, replyPending - 1);
+              if (replyPending === 0) replySendCtrl?.succeed();
+              showToast('Đã gửi tin nhắn', 'success');
+            } catch {
+              replyPending = Math.max(0, replyPending - 1);
+              replySendCtrl?.fail();
+              if (replyInput && !replyInput.value.trim()) replyInput.value = message;
+              showToast('Không gửi được tin nhắn, thử lại nhé', 'error');
+            }
+          };
+          replyChain = wasIdle ? run() : replyChain.then(run, run);
         });
 
         replyForm.querySelector<HTMLButtonElement>('.rm-reaction-choice')?.addEventListener('click', (event) => {

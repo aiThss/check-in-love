@@ -35,15 +35,22 @@ describe('Phase C interactive UI controls', () => {
     expect(onToggle).toHaveBeenCalledWith(true);
   });
 
-  it('transitions Send Button through flying -> done and reverts on fail', () => {
+  it('transitions Send Button through flying -> done, clips inner icons, and handles rapid startFly cleanly', () => {
     const btn = document.createElement('button');
     document.body.appendChild(btn);
-    const ctrl = enhanceSendButton(btn, { size: 'md' });
+    const ctrl = enhanceSendButton(btn, { size: 'md', flightArc: true });
     expect(btn.classList.contains('c-send-btn')).toBe(true);
-    expect(btn.querySelector('.c-send-btn__plane')).not.toBeNull();
+    expect(btn.classList.contains('c-send-btn--arc')).toBe(true);
+    const clip = btn.querySelector('.c-send-btn__clip');
+    expect(clip).not.toBeNull();
+    expect(clip?.querySelector('.c-send-btn__plane')).not.toBeNull();
+    expect(clip?.querySelector('.c-send-btn__check')).not.toBeNull();
+    expect(btn.querySelector('.c-send-btn__ring circle')?.getAttribute('r')).toBe('23.5');
 
     ctrl.startFly();
+    ctrl.startFly();
     expect(btn.classList.contains('is-flying')).toBe(true);
+    expect(btn.disabled).toBe(false);
 
     ctrl.succeed();
     expect(btn.classList.contains('is-flying')).toBe(false);

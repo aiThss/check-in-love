@@ -455,3 +455,13 @@ Mẫu mỗi mục:
   - Android APK (`MyFirebaseMessagingService.kt`, `MainActivity.kt`): xử lý `actionType == "app_update"` trên kênh riêng `app_updates` (tự bỏ qua nếu APK đã ở phiên bản `>= version`), chạm vào thông báo sẽ mở app với `forceCheckUpdate = true` để hiện ngay thanh tải cập nhật.
 - Kiểm: `npm run lint` ✅ (0 lỗi, 0 cảnh báo) · `npm run build` ✅ · `npm test` ✅ (51 file / 250 test, gồm `app-update-push.test.ts`) · `gradlew assembleRelease` ✅ (`app-release.apk` `v0.0.1`, SHA-256 `37f6d97159680f173c6e5aedd52dd0522d1488cb723e2f5490a2174a84a1fcb4`).
 - Dở: không có.
+
+
+## 2026-12-10 11:35 — Sửa độ mượt nhắn tin liên tục 0ms, tối ưu độ trễ API & căn khít khung nút gửi máy bay giấy (Antigravity)
+- Làm:
+  - **Backend API (`apps/api/src/utils/background.ts`, `middleware/auth.ts`, `types/hono.ts`, `routes/{messages,message-stickers,checkins}.ts`)**: chuyển FCM/WebPush + SSE Durable Object sang `ExecutionContext.waitUntil` (`runInBackground`), song song hoá truy vấn đọc D1 trước `INSERT`, tái sử dụng `displayName`/`avatarUrl` từ middleware xác thực và loại bỏ truy vấn `SELECT *` thừa sau `INSERT` để phản hồi `POST /api/messages` tức thì.
+  - **PWA & APK WebView nhắn liên tục 0ms (`apps/pwa/src/pages/messages/index.ts`, `home.ts`, `memories.ts`, `replies.ts`)**: xoá ô nhập, đặt lại chiều cao/reply/preview ảnh đồng bộ 0ms trước khi gọi mạng; bỏ khoá `sendButton.disabled`; đưa các tin gửi liên tiếp vào hàng đợi FIFO (`sendChain`) bảo toàn thứ tự trên server và không bao giờ dính chữ cũ hay xoá nhầm nội dung đang gõ dở; chống nhân đôi bong bóng khi SSE về trước phản hồi POST; giảm spam `POST /messages/typing` còn 1 lần/2,5s.
+  - **Khung nút gửi & hiệu ứng máy bay (`apps/pwa/src/ui/send-button.ts`, `styles/10-components/send-button.css`, `styles/20-pages/chat-layout.css`)**: khắc phục lỗi `svg { max-width: 100% }` (`01-base.css`) làm lệch vòng tiến trình `.c-send-btn__ring` sang trái 4px; bọc `.c-send-btn__plane` & `.c-send-btn__check` trong `.c-send-btn__clip` (`overflow: hidden; border-radius: inherit`) để bắn đi và quay về khít tuyệt đối trong khung tròn nút gửi; đồng bộ toạ độ 1:1 cho `.c-send-sky` không phụ thuộc `100vh`, khớp hướng xuất phát `-18°` và hỗ trợ tối đa 3 máy bay bay nối tiếp khi nhắn nhanh.
+  - **Kiểm chứng**: bổ sung regression test trong `apps/pwa/src/pages/messages.test.ts`, `apps/pwa/src/ui/phase-c-controls.test.ts`, `apps/api/src/routes/messages.test.ts`, xác minh thực tế trên Chromium (nhắn liên tục 3 tin `"Tin 1"`, `"Tin 2"`, `"Tin 3"` + kiểm tra ảnh chụp vòng tròn đồng tâm và đường bay/quay về).
+- Kiểm: `npm run lint` ✅ · `npm test` ✅ (**52 file / 258 test pass**) · `npm run build --workspace=apps/api` ✅ · `npm run build --workspace=apps/pwa` ✅.
+- Dở: không có.

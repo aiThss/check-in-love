@@ -883,4 +883,60 @@ describe('Messages scroll and reply behavior', () => {
       expect.objectContaining({ fileName: expect.stringContaining('.jpg') }),
     );
   });
+
+  it('clears input immediately for continuous messaging without wiping in-progress drafts and preserves FIFO send order', async () => {
+    const routePage = await mount([]);
+    const input = routePage.element.querySelector<HTMLTextAreaElement>('#message-input')!;
+    const send = routePage.element.querySelector<HTMLButtonElement>('.messages-send')!;
+    const form = routePage.element.querySelector<HTMLFormElement>('.messages-composer')!;
+
+    const resolvers: Array<(value: ChatMessage) => void> = [];
+    mocks.createMessage.mockImplementation(
+      () => new Promise<ChatMessage>((resolve) => { resolvers.push(resolve); }),
+    );
+
+    // Send first message while network is slow
+    input.focus();
+    input.value = 'Tin 1';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+
+    // Composer clears at 0ms and stays unlocked so user can immediately type the next message
+    expect(input.value).toBe('');
+    expect(send.disabled).toBe(false);
+    expect(mocks.createMessage).toHaveBeenCalledTimes(1);
+    expect(routePage.element.querySelectorAll('[data-message-id]').length).toBe(1);
+
+    // User immediately types and sends a 2nd message AND starts drafting a 3rd before 1st finishes
+    input.value = 'Tin 2';
+    form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    expect(input.value).toBe('');
+    expect(routePage.element.querySelectorAll('[data-message-id]').length).toBe(2);
+    // Strict FIFO queue: 2nd API call waits for 1st so server timestamps never flip
+    expect(mocks.createMessage).toHaveBeenCalledTimes(1);
+
+    input.value = 'Đang gõ dở tin 3...';
+
+    // 1st API call resolves: MUST NOT clear the in-progress draft in #message-input!
+    const mut1 = mocks.createMessage.mock.calls[0][0].clientMutationId as string;
+    resolvers[0]({ ...message('srv-1', true, 'Tin 1'), clientMutationId: mut1 });
+    await flush();
+
+    expect(input.value).toBe('Đang gõ dở tin 3...');
+    expect(mocks.createMessage).toHaveBeenCalledTimes(2);
+    expect(mocks.createMessage.mock.calls[1][0].text).toBe('Tin 2');
+
+    // Simulate realtime refresh already reconciling 2nd message before its POST resolves -> no duplicate bubble
+    const mut2 = mocks.createMessage.mock.calls[1][0].clientMutationId as string;
+    const srv2: ChatMessage = { ...message('srv-2', true, 'Tin 2'), clientMutationId: mut2 };
+    mocks.getMessages.mockResolvedValue(response([{ ...message('srv-1', true, 'Tin 1'), clientMutationId: mut1 }, srv2]));
+    window.dispatchEvent(new CustomEvent('lovecheck:realtime-event', { detail: { type: 'message', messageId: 'srv-2' } }));
+    await flush();
+
+    resolvers[1](srv2);
+    await flush();
+
+    expect(routePage.element.querySelectorAll('[data-message-id="srv-2"]')).toHaveLength(1);
+    expect(routePage.element.querySelectorAll('[data-message-id]')).toHaveLength(2);
+    expect(input.value).toBe('Đang gõ dở tin 3...');
+  });
 });
