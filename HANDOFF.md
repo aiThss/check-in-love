@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-10 11:35 bởi Antigravity
+Updated: 2026-12-11 00:56 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -104,17 +104,28 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Thêm cột audio nullable (`0007_voice_media.sql`, đã áp dụng remote `couple-db`), xác thực magic bytes audio (`WebM/OGG/MP4/MP3/WAV <= 4MB`) lưu R2 riêng tư (`voice-messages/`, `checkin-audios/`) kèm streaming HTTP `Range` (`206 Partial Content` + `416`), `POST /api/messages/voice` (60s) & audio đính kèm `POST /api/checkins` (15s), dọn R2 khi thu hồi/xoá.
   - PWA: Tap-to-record có sóng âm live + đồng hồ + 3 nút `Huỷ / Nghe thử / Gửi`, trình phát sóng âm nét mực singleton hỗ trợ tua & đổi tốc độ `1x/1.5x/2x` trong Chat và mini-pill trên Polaroid (Home, Kỷ niệm, Polaroid Modal); mở `microphone=(self)` + `media-src` trong `_headers`, bỏ qua request `Range` trong `sw.js`, cập nhật `/privacy`.
   - Android APK `v0.0.4` (`versionCode = 4`, `2.61 MB`, SHA-256 `BF1B0CBEE91CE6B4407B2DBC707CCFB115AE2A426184E686B473DE2F47049D6D`, ký keystore chuẩn `31:63:...`): thêm `RECORD_AUDIO` + `WebChromeClient.onPermissionRequest` khóa chặt origin `https://couple.io.vn`; đã phát hành lên GitHub Release `v0.0.4` (`https://github.com/aiThss/check-in-love/releases/tag/v0.0.4`), kiểm thử cài & chạy sạch trên MuMu Player Android 15 (API 35); 59/59 test file (276 test) pass và đã deploy API + Pages.
+- [x] **Real-time App Update (Cách 1 + Cách 3: Cloudflare Edge + R2 APK Mirror + Instant FCM/SSE) & Android APK `v0.0.5` (`versionCode = 5`)**:
+  - **Chẩn đoán & vá gốc lỗi bỏ lỡ push `v0.0.4`**: `fetchLatestGithubApkRelease()` không gửi `Authorization` trên IP egress Cloudflare bị GitHub rate-limit 403 và nuốt lỗi im lặng; đồng thời nút "Tải APK mới" trong Profile trên APK cũ bị `LoveCheckBridge.downloadFile()` chặn do chỉ whitelist `api.couple.io.vn`. Đã gắn `GITHUB_TOKEN` (backup cron không còn rate-limit) + log HTTP status rõ ràng.
+  - **API (`apps/api/src/services/app-update.ts`, `routes/app-update.ts`, `services/push.ts`, `config/env.ts`, `utils/crypto.ts`)**: thêm `GET /api/app-update/latest` (đọc trực tiếp D1 `system_kv` `apk:latest_release`, cache Edge 30s, 0 giới hạn GitHub), `GET/HEAD /api/app-update/download/:version/app-release.apk` (stream trực tiếp từ Cloudflare R2 `app-releases/vX.Y.Z/app-release.apk` hỗ trợ `Accept-Ranges: bytes` + `206 Partial Content`, tự fallback 302 GitHub), `POST /api/webhooks/github-release` (xác thực HMAC-SHA256 `X-Hub-Signature-256`, tự mirror APK sang R2 + bắn push tức thì) và `POST /api/app-update/publish` (Bearer `RELEASE_PUBLISH_SECRET`, upload thẳng APK lên R2 + bắn **FCM `app_update` + SSE `app.update`** ngay trong `< 1s`).
+  - **PWA & Android `v0.0.5` (`profile.ts`, `events.ts`, `global.d.ts`, `MainActivity.kt`, `build.gradle.kts`, `android-patch-release.yml`)**: ưu tiên nguồn `https://api.couple.io.vn/api/app-update/latest` & link R2 `https://api.couple.io.vn/api/app-update/download/...` (fallback GitHub); rút chu kỳ tự check trên Android xuống `60s`, mở bridge `LoveCheckAndroid.checkForUpdate()` kích hoạt ngay `UpdateBottomBar` khi nhận SSE `app.update` hoặc bấm trong Hồ sơ; giữ GitHub Releases song song để máy đang ở `v0.0.3`/`v0.0.4` nâng cấp mượt.
+  - **Phát hành & xác minh thực tế**: đã deploy API (`ecbf08f6`), Pages (`aa59b7c0`), nạp 3 secrets (`RELEASE_PUBLISH_SECRET`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`), phát hành song song GitHub Release `v0.0.5` + Cloudflare R2 (`2,732,298` bytes, SHA-256 `8ab8d86d02d3f6ed64d001fb18abb5917a2b8168981bc3e65e7d6edefbb7ca26`, `apksigner verify` OK), bắn push trực tiếp thành công (**`fcmSent: 3/3`**, **`sseSent: 6`**) và cài nâng cấp sạch `v0.0.4 → v0.0.5` trên MuMu Player Android 15 (0 crash).
 
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, Hộp thiệp bí mật (`v0.0.51`), Phase A, Phase B (`vnlogos`), Phase C (`v0.0.52`), Phase D (`v0.0.53`), Chính sách bảo mật chuẩn Luật VN `91/2025/QH15`, sửa sập `.c-sheet` APK và nâng cấp `@boi` 3 tầng + Open-Meteo đã hoàn thành 100%.**
+- **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper, và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.5`) đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **52 file / 258 test pass**.
+  - `npm test`: **60 file / 278 test pass**.
   - `npm run build --workspace=apps/api` + `npm run build --workspace=apps/pwa`: xanh 100%.
-  - Live `POST https://api.couple.io.vn/api/admin/boi/health`: **3/3 tầng 200 OK** (`gemini-3.5-flash-lite` `0.53–1.70s`, `gemini-3.1-flash-lite` `0.96–1.93s`, `@cf/aisingapore/gemma-sea-lion-v4-27b-it` `1.36–4.65s`, `cfColo: SIN`, `GEMINI_API_KEY` hợp lệ).
-  - Android Release APK hiện hành: `v0.0.53` (`versionCode = 65`), đã ký release tại `app-release.apk` (`11.82 MB`).
-- **Lưu ý còn lại nếu chưa tắt**:
-  - Tắt Public Development URL (`r2.dev`) của bucket `check-in-love-storage` trong Cloudflare Dashboard → R2 → Settings (để vô hiệu hoá hoàn toàn link `pub-55b9353a3b6545fc816821cc3c7dac73.r2.dev`).
+  - Live `GET https://api.couple.io.vn/api/app-update/latest` (`200`, `source: "r2"`, `v0.0.5`) + `HEAD/Range 206` trên `/api/app-update/download/v0.0.5/app-release.apk` (`PK\x03\x04` khớp 100%).
+  - Android Release APK hiện hành: `v0.0.5` (`versionCode = 5`), đã ký release tại `app-release.apk` (`2.61 MB`, keystore SHA-256 `31:63:...`), đồng bộ cả Cloudflare R2 lẫn GitHub Release `v0.0.5`.
+- **Lưu ý tùy chọn (nếu muốn bấm tạo Release tay trên web GitHub cũng bắn push tức thì trong 1s)**:
+  - Thêm Webhook trong GitHub Repo → *Settings → Webhooks → Add webhook*:
+    - Payload URL: `https://api.couple.io.vn/api/webhooks/github-release`
+    - Content type: `application/json`
+    - Secret: lấy từ file `~/.lovecheck-signing/github-webhook-secret.txt`
+    - Events: chọn **Releases**
+  - Và thêm Repository Secret `RELEASE_PUBLISH_SECRET` (từ `~/.lovecheck-signing/release-publish-secret.txt`) nếu muốn GitHub Actions tự mirror R2 + bắn push khi push commit sửa Android.
+  - Tắt Public Development URL (`r2.dev`) của bucket `check-in-love-storage` trong Cloudflare Dashboard → R2 → Settings (nếu chưa tắt).
 
 ## 3. Bước kế tiếp (Bảo trì / Hậu kiểm thực tế)
 1. Tắt `r2.dev` public URL trong Cloudflare R2 Dashboard nếu chưa tắt.
