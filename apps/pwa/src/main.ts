@@ -167,6 +167,7 @@ initRouter({
   '/app/messages': () => import('./pages/messages').then(({ renderMessagesPage }) => renderMessagesPage()),
   '/app/journey': () => import('./pages/love-journey').then(({ renderLoveJourneyPage }) => renderLoveJourneyPage()),
   '/app/bucket-list': () => import('./pages/love-journey').then(({ renderLoveJourneyPage }) => renderLoveJourneyPage()),
+  '/app/countdowns': () => import('./pages/countdowns').then(({ renderCountdownsPage }) => renderCountdownsPage()),
 });
 
 const prefetchCommonRoutes = () => {

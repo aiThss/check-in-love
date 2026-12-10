@@ -27,6 +27,7 @@ import { enhanceSendButton } from '../ui/send-button';
 import { attachPullToRefresh, createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
 import { createVnVenueChip } from '../ui/vn-icon';
+import { renderHomeCountdownStrip } from './countdowns';
 import { getResolvedTheme, setUiTheme, type UiThemePreference } from '../ui/theme/index';
 import type { CheckIn, CheckInReply, Reaction, ReactionType } from '../api/types';
 import type { PushSetupResult } from '../api/push';
@@ -911,6 +912,9 @@ export function renderHomePage(): HTMLElement {
   );
   hero.appendChild(heroCtas);
   page.appendChild(hero);
+
+  // ── 2.5. Compact Shared Countdown Strip ──
+  page.appendChild(renderHomeCountdownStrip());
 
   // ── 3. Push Permission Slot ──
   const pushSlot = document.createElement('div');

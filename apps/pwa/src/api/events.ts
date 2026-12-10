@@ -17,6 +17,7 @@ export interface RealtimeEventData {
     | 'reply'
     | 'reminder'
     | 'journey.updated'
+    | 'countdown.updated'
     | 'connected';
   title?: string;
   body?: string;
@@ -26,6 +27,7 @@ export interface RealtimeEventData {
   senderName?: string;
   senderAvatar?: string;
   messageId?: string;
+  countdownId?: string;
   deleted?: boolean;
   isTyping?: boolean;
   online?: boolean;

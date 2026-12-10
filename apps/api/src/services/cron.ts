@@ -3,6 +3,7 @@ import { resolveConfig } from '../config/env';
 import { execute, findCoupleById, findPartnerUser, queryAll, queryOne } from '../db/d1';
 import { type CheckinRow, type UserRow } from '../db/types';
 import { ensureOccasionCardsSchema } from '../routes/occasion-cards';
+import { runCountdownReminders } from '../routes/countdowns';
 import { logger } from '../utils/logger';
 import {
   BUILTIN_OCCASIONS,
@@ -362,6 +363,18 @@ export async function runScheduledTasks(env: WorkerEnv, now: Date = new Date()):
         type: 'reminder',
         senderName: 'Check IN Love',
       });
+    }
+  }
+
+  // 2.5) 08:00 VN: Shared Countdown D-1 (tomorrow) & D-0 (today) reminders
+  if (vnClock.hour === 8 && vnClock.minute === 0) {
+    const locked = await claimDailyCronLock(env.DB, 'cron:countdown-08', vnClock.dateKey);
+    if (locked) {
+      try {
+        await runCountdownReminders(env, config, now);
+      } catch (err) {
+        logger.error('Cron countdown reminder error', err);
+      }
     }
   }
 

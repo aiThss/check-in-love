@@ -5,6 +5,7 @@ import { albumRoutes } from './routes/albums';
 import { authRoutes } from './routes/auth';
 import { chatBackgroundRoutes } from './routes/chat-background';
 import { checkinRoutes } from './routes/checkins';
+import { countdownRoutes } from './routes/countdowns';
 import { eventRoutes } from './routes/events';
 import { healthRoutes } from './routes/health';
 import { journeyRoutes } from './routes/journey';
@@ -149,6 +150,7 @@ export function createApp(): Hono<HonoAppEnv> {
   api.route('/', meRoutes);
   api.route('/', checkinRoutes);
   api.route('/', albumRoutes);
+  api.route('/', countdownRoutes);
   api.route('/', messageRoutes);
   api.route('/', messageStickerRoutes);
   api.route('/', chatBackgroundRoutes);
