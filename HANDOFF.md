@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-11 00:56 bởi Antigravity
+Updated: 2026-12-11 01:23 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -109,15 +109,19 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - **API (`apps/api/src/services/app-update.ts`, `routes/app-update.ts`, `services/push.ts`, `config/env.ts`, `utils/crypto.ts`)**: thêm `GET /api/app-update/latest` (đọc trực tiếp D1 `system_kv` `apk:latest_release`, cache Edge 30s, 0 giới hạn GitHub), `GET/HEAD /api/app-update/download/:version/app-release.apk` (stream trực tiếp từ Cloudflare R2 `app-releases/vX.Y.Z/app-release.apk` hỗ trợ `Accept-Ranges: bytes` + `206 Partial Content`, tự fallback 302 GitHub), `POST /api/webhooks/github-release` (xác thực HMAC-SHA256 `X-Hub-Signature-256`, tự mirror APK sang R2 + bắn push tức thì) và `POST /api/app-update/publish` (Bearer `RELEASE_PUBLISH_SECRET`, upload thẳng APK lên R2 + bắn **FCM `app_update` + SSE `app.update`** ngay trong `< 1s`).
   - **PWA & Android `v0.0.5` (`profile.ts`, `events.ts`, `global.d.ts`, `MainActivity.kt`, `build.gradle.kts`, `android-patch-release.yml`)**: ưu tiên nguồn `https://api.couple.io.vn/api/app-update/latest` & link R2 `https://api.couple.io.vn/api/app-update/download/...` (fallback GitHub); rút chu kỳ tự check trên Android xuống `60s`, mở bridge `LoveCheckAndroid.checkForUpdate()` kích hoạt ngay `UpdateBottomBar` khi nhận SSE `app.update` hoặc bấm trong Hồ sơ; giữ GitHub Releases song song để máy đang ở `v0.0.3`/`v0.0.4` nâng cấp mượt.
   - **Phát hành & xác minh thực tế**: đã deploy API (`ecbf08f6`), Pages (`aa59b7c0`), nạp 3 secrets (`RELEASE_PUBLISH_SECRET`, `GITHUB_WEBHOOK_SECRET`, `GITHUB_TOKEN`), phát hành song song GitHub Release `v0.0.5` + Cloudflare R2 (`2,732,298` bytes, SHA-256 `8ab8d86d02d3f6ed64d001fb18abb5917a2b8168981bc3e65e7d6edefbb7ca26`, `apksigner verify` OK), bắn push trực tiếp thành công (**`fcmSent: 3/3`**, **`sseSent: 6`**) và cài nâng cấp sạch `v0.0.4 → v0.0.5` trên MuMu Player Android 15 (0 crash).
+- [x] **Vá lỗi thực tế trên thiết bị thật — APK `v0.0.6` (`versionCode = 6`) & căn chuẩn Emoji Picker #477 + Menu Trang chủ**:
+  - **Ghi âm Micro trên APK & tai nghe Bluetooth (`AndroidManifest.xml`, `MainActivity.kt`, `voice-recorder.ts`, `global.d.ts`, `voice.test.ts`)**: bổ sung `MODIFY_AUDIO_SETTINGS` cho WebView và xây dựng bộ ghi âm native Android `MediaRecorder` (`AudioSource.MIC`, AAC `.m4a` `44.1kHz / 64kbps`) qua JS bridge `LoveCheckAndroid.{canRecordNativeVoice,startNativeVoiceRecording,stopNativeVoiceRecording,cancelNativeVoiceRecording}` kèm đo biên độ thực `maxAmplitude` đẩy về thanh sóng âm (`onNativeVoiceLevel`) — ghi âm ổn định kể cả khi đang đeo tai nghe Bluetooth mà không bị lỗi `NotFoundError`/tụt chất lượng SCO của WebView; đồng thời tối ưu fallback `getUserMedia` trên Web/PWA.
+  - **Sửa lệch bố cục Emoji Picker #477 (`emoji-picker.css`, `emoji-picker.ts`, `emoji-catalog.ts`, `reaction-picker.ts`, `modal.ts`)**: gỡ va chạm class cũ `.choice-reaction-picker` (vốn ép grid 4 cột & button `48×48px` làm tụt icon tab và cắt mép phải), đổi lưới tab sang 5 cột chuẩn (`height: 36px`), hàng Gần đây sang 7 cột đều nhau không cắt mép (`MAX_RECENT_EMOJIS = 7`), thêm `autoFocus: false` cho modal emoji để không tự bung bàn phím ảo che nửa dưới trên điện thoại.
+  - **Thay mới menu chọn cảm xúc Trang chủ, Kỷ niệm & Chat Action Sheet (`home.ts`, `home.css`, `memories.ts`, `action-sheet.ts`, `chat-menus.css`)**: thay hoàn toàn hộp 10 nút bầu dục cũ ở Trang chủ & Kỷ niệm bằng bộ Emoji Picker Lucian #477 gọn đẹp (mở 1 chạm, có bay vòng cung WAAPI vào khay cảm xúc), sửa lỗi lặp hàng voice player trong `patchInteractions()`, căn gọn 7 nút phản ứng trên Chat Action Sheet (`38px` + nút `+` `36px`) và ẩn danh sách hành động khi mở rộng bộ emoji để hiển thị trọn vẹn; 60/60 test file (279 test) pass, deploy Pages (`15083f1f`), phát hành song song GitHub Release `v0.0.6` + Cloudflare R2 (`2,732,326` bytes, SHA-256 `358232ee5281a3aa4a2b44c4419800816a5de90282e21ac9b49aca4b5175ff26`, `fcmSent: 3/3`).
 
 ## 2. Trạng thái hiện tại
-- **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper, và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.5`) đã hoàn thành 100%.**
+- **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**
 - Kiểm chứng cuối cùng:
   - `npm run lint`: sạch (0 lỗi, 0 cảnh báo).
-  - `npm test`: **60 file / 278 test pass**.
+  - `npm test`: **60 file / 279 test pass**.
   - `npm run build --workspace=apps/api` + `npm run build --workspace=apps/pwa`: xanh 100%.
-  - Live `GET https://api.couple.io.vn/api/app-update/latest` (`200`, `source: "r2"`, `v0.0.5`) + `HEAD/Range 206` trên `/api/app-update/download/v0.0.5/app-release.apk` (`PK\x03\x04` khớp 100%).
-  - Android Release APK hiện hành: `v0.0.5` (`versionCode = 5`), đã ký release tại `app-release.apk` (`2.61 MB`, keystore SHA-256 `31:63:...`), đồng bộ cả Cloudflare R2 lẫn GitHub Release `v0.0.5`.
+  - Live `GET https://api.couple.io.vn/api/app-update/latest` (`200`, `source: "r2"`, `v0.0.6`).
+  - Android Release APK hiện hành: `v0.0.6` (`versionCode = 6`), đã ký release tại `app-release.apk` (`2.61 MB`, keystore SHA-256 `31:63:...`), đồng bộ cả Cloudflare R2 lẫn GitHub Release `v0.0.6`.
 - **Lưu ý tùy chọn (nếu muốn bấm tạo Release tay trên web GitHub cũng bắn push tức thì trong 1s)**:
   - Thêm Webhook trong GitHub Repo → *Settings → Webhooks → Add webhook*:
     - Payload URL: `https://api.couple.io.vn/api/webhooks/github-release`
