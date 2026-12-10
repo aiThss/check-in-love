@@ -416,12 +416,19 @@ export function renderMemoriesPage(): HTMLElement {
       <p id="memories-count" class="p-memories-header__count">Đang đồng bộ khoảnh khắc...</p>
     </div>
     <div class="p-memories-header__actions">
+      <button type="button" id="recap-btn" class="c-icon-btn" aria-label="Nhìn lại tháng & năm yêu" title="Nhìn lại tháng & năm">
+        ${iconMarkup('sparkle', { size: 20 })}
+      </button>
       <button type="button" id="search-btn" class="c-icon-btn" aria-label="Tìm kỷ niệm">
         ${iconMarkup('search', { size: 20 })}
       </button>
       <button type="button" id="refresh-btn" class="c-icon-btn" aria-label="Làm mới">${refreshIconMarkup}</button>
     </div>
   `;
+  header.querySelector<HTMLButtonElement>('#recap-btn')?.addEventListener('click', () => {
+    triggerHaptic('tap');
+    navigate('/app/recap');
+  });
   root.appendChild(header);
 
   let searchQuery = '';

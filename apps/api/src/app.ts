@@ -17,6 +17,7 @@ import { occasionCardRoutes } from './routes/occasion-cards';
 import { passwordResetRoutes } from './routes/password-reset';
 import { pushRoutes } from './routes/push';
 import { randomRoutes } from './routes/random';
+import { recapRoutes } from './routes/recap';
 import { buildMediaScope, signMediaUrlsInValue } from './services/media-signing';
 import type { HonoAppEnv } from './types/hono';
 import { AppError } from './utils/errors';
@@ -157,6 +158,7 @@ export function createApp(): Hono<HonoAppEnv> {
   api.route('/', occasionCardRoutes);
   api.route('/', journeyRoutes);
   api.route('/', randomRoutes);
+  api.route('/', recapRoutes);
   api.route('/', pushRoutes);
   api.route('/', eventRoutes);
   api.route('/admin', adminRoutes);

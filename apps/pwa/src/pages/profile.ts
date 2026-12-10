@@ -517,6 +517,14 @@ export function renderProfilePage(): HTMLElement {
       onClick: () => navigate('/app/cards'),
     });
 
+    const recapRow = createListRow({
+      title: 'Nhìn lại tháng & năm yêu',
+      subtitle: 'Tổng kết kỷ niệm, top emoji & xuất poster 9:16',
+      leadingIcon: 'sparkle',
+      chevron: true,
+      onClick: () => navigate('/app/recap'),
+    });
+
     // Birthday Settings Card (3-column wheel picker)
     const bdayCard = document.createElement('div');
     bdayCard.className = 'p-profile-card birthday-settings-card';
@@ -584,7 +592,7 @@ export function renderProfilePage(): HTMLElement {
     bdayCard.append(bdayHead, bdayGrid, saveBdayCtrl.element);
 
     settingsContainer.appendChild(
-      buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, cardsRow]), bdayCard),
+      buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, cardsRow, recapRow]), bdayCard),
     );
 
     // ── Section 2: Giao diện (Theme + Free Accent Picker + Reduced Motion) ──
