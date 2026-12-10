@@ -995,7 +995,7 @@ export function renderMemoriesPage(): HTMLElement {
     );
 
     const openEmojiModal = () => {
-      openReactionPicker(item, () => reactionTray.sync());
+      openReactionPicker(item, () => reactionTray.sync(), { targetEl: reactionTray.element });
     };
 
     const consumeLongPress = attachLongPress(card, openEmojiModal);

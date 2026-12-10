@@ -3,6 +3,7 @@ import { ensureMessageCheckin } from '../../api/messages';
 import type { ChatMessage } from '../../api/types';
 import { showToast } from '../../components/toast';
 import { createField } from '../../ui/forms';
+import { createEmojiPicker, flyEmojiToTarget, type EmojiPickerController } from '../../ui/emoji-picker';
 import { triggerHaptic } from '../../ui/haptics';
 import { iconMarkup, type IconName } from '../../ui/icons/icons';
 import { openDialog, openSheet } from '../../ui/overlays';
@@ -22,6 +23,7 @@ export const SHEET_REACTION_ITEMS: ReadonlyArray<{ key: string; label: string }>
 export interface MessageActionSheetOptions {
   item: ChatMessage;
   isSticker: boolean;
+  flyTargetEl?: HTMLElement | null;
   onReact: (emoji: string) => void;
   onReply: () => void;
   onEdit?: (nextText: string) => Promise<void>;
@@ -162,7 +164,7 @@ function createActionRow(
 let activeActionSheetClose: (() => void) | null = null;
 
 export function openMessageActionSheet(options: MessageActionSheetOptions): { close: () => void } {
-  const { item, isSticker, onReact, onReply, onEdit, onDelete } = options;
+  const { item, isSticker, flyTargetEl, onReact, onReply, onEdit, onDelete } = options;
   if (activeActionSheetClose) {
     const prevClose = activeActionSheetClose;
     activeActionSheetClose = null;
@@ -184,6 +186,7 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
   );
 
   let closeSheet = () => {};
+  let expandedPicker: EmojiPickerController | null = null;
 
   for (const reaction of SHEET_REACTION_ITEMS) {
     const btn = document.createElement('button');
@@ -195,12 +198,51 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
     btn.textContent = reaction.key;
     btn.addEventListener('click', (event) => {
       event.stopPropagation();
+      const fromRect = btn.getBoundingClientRect();
       closeSheet();
+      flyEmojiToTarget(reaction.key, fromRect, flyTargetEl ?? null);
       onReact(reaction.key);
     });
     reactionBar.appendChild(btn);
   }
+
+  const moreBtn = document.createElement('button');
+  moreBtn.type = 'button';
+  moreBtn.className = 'c-msg-sheet-react-more';
+  moreBtn.dataset.msgAction = 'more-emojis';
+  moreBtn.setAttribute('aria-label', 'Chọn thêm biểu tượng cảm xúc');
+  moreBtn.setAttribute('aria-expanded', 'false');
+  moreBtn.innerHTML =
+    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  reactionBar.appendChild(moreBtn);
   content.appendChild(reactionBar);
+
+  const emojiSlot = document.createElement('div');
+  emojiSlot.className = 'c-msg-sheet-emoji-slot';
+  emojiSlot.hidden = true;
+  content.appendChild(emojiSlot);
+
+  moreBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    triggerHaptic('select');
+    const willOpen = emojiSlot.hidden;
+    emojiSlot.hidden = !willOpen;
+    moreBtn.setAttribute('aria-expanded', String(willOpen));
+    if (willOpen && !expandedPicker) {
+      expandedPicker = createEmojiPicker({
+        mode: 'reaction',
+        compact: true,
+        selectedEmojis: myReacted,
+        onSelect: (emoji, meta) => {
+          const fromRect = meta.sourceRect;
+          closeSheet();
+          flyEmojiToTarget(emoji, fromRect, flyTargetEl ?? null);
+          onReact(emoji);
+        },
+      });
+      emojiSlot.appendChild(expandedPicker.element);
+    }
+  });
 
   // 2. Smart contextual action list
   const actionList = document.createElement('div');
@@ -328,6 +370,8 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
   const sheet = openSheet({
     content,
     onClose: () => {
+      expandedPicker?.destroy();
+      expandedPicker = null;
       if (activeActionSheetClose === closeSheet) {
         activeActionSheetClose = null;
       }

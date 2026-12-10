@@ -200,6 +200,7 @@ function attachLongPress(target: HTMLElement, onLongPress: () => void): void {
 function buildReactionPicker(
   checkin: CheckIn,
   onReact: (type: ReactionType) => void,
+  onOpenFullPicker?: () => void,
 ): HTMLElement {
   const picker = document.createElement('div');
   picker.className = 'reaction-picker p-reaction-drawer';
@@ -219,22 +220,20 @@ function buildReactionPicker(
     picker.appendChild(btn);
   });
 
-  const custom = document.createElement('form');
-  custom.className = 'reaction-custom-form';
-  custom.innerHTML = `
-    <input aria-label="Cảm xúc tùy chọn" maxlength="24" placeholder="Thả emoji / icon / sticker..." />
-    <button type="submit">Thả</button>
-  `;
-  custom.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const input = custom.querySelector<HTMLInputElement>('input');
-    const value = input?.value.trim();
-    if (!value) return;
-    triggerHaptic('tap');
-    onReact(value);
-    if (input) input.value = '';
-  });
-  picker.appendChild(custom);
+  if (onOpenFullPicker) {
+    const moreBtn = document.createElement('button');
+    moreBtn.type = 'button';
+    moreBtn.className = 'reaction-more-btn';
+    moreBtn.setAttribute('aria-label', 'Mở bộ chọn đầy đủ biểu tượng cảm xúc');
+    moreBtn.title = 'Chọn thêm emoji';
+    moreBtn.textContent = '+';
+    moreBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      triggerHaptic('tap');
+      onOpenFullPicker();
+    });
+    picker.appendChild(moreBtn);
+  }
 
   return picker;
 }
@@ -388,10 +387,19 @@ function buildCheckinCard(
   };
   syncCardVenueBadge();
 
-  const picker = buildReactionPicker(checkin, (type) => {
-    onReact(type);
-    picker.classList.remove('open');
-  });
+  const reactionTray = createReactionTray(() => checkin.reactions, onReact);
+
+  const picker = buildReactionPicker(
+    checkin,
+    (type) => {
+      onReact(type);
+      picker.classList.remove('open');
+    },
+    () => {
+      picker.classList.remove('open');
+      openReactionPicker(checkin, () => reactionTray.sync(), { targetEl: reactionTray.element });
+    },
+  );
   const showPicker = () => {
     picker.classList.toggle('open');
   };
@@ -430,8 +438,6 @@ function buildCheckinCard(
     event.stopPropagation();
     showPicker();
   });
-
-  const reactionTray = createReactionTray(() => checkin.reactions, onReact);
 
   const replyToggle = createReplyToggle(
     () => checkin.replies,
@@ -738,7 +744,7 @@ function buildRecentMemoriesSection(): HTMLElement {
 
         replyForm.querySelector<HTMLButtonElement>('.rm-reaction-choice')?.addEventListener('click', (event) => {
           event.stopPropagation();
-          openReactionPicker(item, () => reactionTray.sync());
+          openReactionPicker(item, () => reactionTray.sync(), { targetEl: reactionTray.element });
         });
 
         reactionRow.appendChild(replyForm);

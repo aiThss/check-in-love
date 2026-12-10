@@ -1,0 +1,146 @@
+/* ============================================================
+   10-components/emoji-picker.css — Lucian #477 (MIT) Emoji Picker
+   Adapted to Check IN Love tokens (Light + Obsidian Graphite Dark)
+   Clean cascade layer rules; fixed-px grid height for Android WebView
+   ============================================================ */
+
+@layer components {
+  .c-ep { display: flex; flex-direction: column; gap: 6px; width: 100%; color: var(--ink-1); font-family: var(--font-sans); }
+  .c-ep [hidden] { display: none; }
+
+  /* ── Search Input ── */
+  .c-ep__search { position: relative; display: flex; align-items: center; width: 100%; }
+  .c-ep__search-icon {
+    position: absolute; left: 11px; top: 50%; width: 15px; height: 15px;
+    transform: translateY(-50%); fill: none; stroke: var(--ink-3);
+    stroke-width: 2.1; stroke-linecap: round; pointer-events: none;
+  }
+  .c-ep__query {
+    width: 100%; height: 36px; padding: 0 32px 0 34px;
+    border: 1.5px solid var(--border-strong); border-radius: var(--radius-md);
+    background-color: var(--surface-paper); color: var(--ink-1);
+    font-family: var(--font-sans); font-size: 13px; outline: none;
+    transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard);
+  }
+  .c-ep__query::placeholder { color: var(--ink-3); }
+  .c-ep__query:focus { border-color: var(--accent-600); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-500) 18%, transparent); }
+  .c-ep__clear {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    display: grid; place-items: center; width: 28px; height: 28px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: var(--ink-2); cursor: pointer;
+  }
+  .c-ep__clear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+
+  /* ── Recently Used Row ── */
+  .c-ep__recent { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 2px 4px 4px; border-bottom: 1px solid var(--border-subtle); }
+  .c-ep__recent-icon { flex: none; width: 15px; height: 15px; margin-right: 2px; fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .c-ep__recent-list { display: flex; align-items: center; flex: 1; min-width: 0; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+  .c-ep__recent-list::-webkit-scrollbar { display: none; }
+  .c-ep__recent-list .c-ep__cell { width: 34px; height: 34px; flex: none; }
+
+  /* ── Sliding Category Tabs ── */
+  .c-ep__tabs { position: relative; display: flex; height: 34px; margin: 2px 0; }
+  .c-ep__ind {
+    position: absolute; left: 0; top: 2px; bottom: 2px; width: 20%;
+    border-radius: var(--radius-sm); background-color: var(--accent-100);
+    transform: translateX(calc(var(--ep-tab-i, 0) * 100%));
+    transition: transform 0.42s cubic-bezier(0.34, 1.35, 0.5, 1), opacity 0.2s ease;
+    pointer-events: none;
+  }
+  [data-theme='dark'] .c-ep__ind { background-color: color-mix(in srgb, var(--accent-500) 22%, transparent); }
+  .c-ep__tabs.is-off .c-ep__ind { opacity: 0; }
+  .c-ep__tab {
+    position: relative; z-index: 1; flex: 1; display: grid; place-items: center; padding: 0;
+    border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--ink-3);
+    cursor: pointer; touch-action: manipulation; transition: color 0.22s ease;
+  }
+  .c-ep__tab:hover { color: var(--ink-2); }
+  .c-ep__tab[aria-selected='true'] { color: var(--accent-700); }
+  [data-theme='dark'] .c-ep__tab[aria-selected='true'] { color: var(--accent-400); }
+  .c-ep__tab svg {
+    width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9;
+    stroke-linecap: round; stroke-linejoin: round; transition: transform 0.4s cubic-bezier(0.34, 1.8, 0.5, 1);
+  }
+  .c-ep__tab[aria-selected='true'] svg { transform: scale(1.12); }
+
+  /* ── Scrollable 8-Column Emoji Grid (fixed px for Android WebView) ── */
+  .c-ep__grid {
+    display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 38px;
+    align-content: start; row-gap: 2px; height: 184px;
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+    -webkit-overflow-scrolling: touch; scrollbar-width: thin;
+  }
+  .c-ep--compact .c-ep__grid { height: 162px; grid-auto-rows: 36px; }
+  .c-ep__grid.is-in .c-ep__cell { animation: c-ep-in 0.38s cubic-bezier(0.34, 1.5, 0.5, 1) both; animation-delay: calc(var(--ep-d, 0) * 10ms); }
+
+  @keyframes c-ep-in { from { opacity: 0; transform: translateY(6px) scale(0.82); } }
+  @keyframes c-ep-pop { 0% { transform: scale(0); } 60% { transform: scale(1.18); } 100% { transform: none; } }
+  @keyframes c-ep-bump { 40% { transform: scale(1.16); } }
+
+  .c-ep__cell {
+    position: relative; display: grid; place-items: center; width: 100%; height: 36px; padding: 0;
+    border: 0; border-radius: 10px; background: transparent; font-size: 21px; line-height: 1;
+    cursor: pointer; touch-action: manipulation;
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+  }
+  .c-ep__cell::before {
+    content: ''; position: absolute; inset: 2px; border-radius: 10px;
+    background-color: var(--surface-subtle); opacity: 0; transform: scale(0.65);
+    transition: opacity 0.14s ease, transform 0.28s cubic-bezier(0.34, 1.6, 0.5, 1);
+  }
+  [data-theme='dark'] .c-ep__cell::before { background-color: var(--surface-elevated); }
+  .c-ep__cell.is-selected::before { opacity: 1; transform: none; background-color: var(--accent-100); box-shadow: inset 0 0 0 1.5px var(--accent-600); }
+  [data-theme='dark'] .c-ep__cell.is-selected::before { background-color: color-mix(in srgb, var(--accent-500) 24%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent-400); }
+  .c-ep__glyph { position: relative; display: block; transition: transform 0.34s cubic-bezier(0.34, 1.9, 0.5, 1); }
+  .c-ep__cell:hover::before, .c-ep__cell:focus-visible::before { opacity: 1; transform: none; }
+  .c-ep__cell:hover .c-ep__glyph, .c-ep__cell:focus-visible .c-ep__glyph { transform: scale(1.32) translateY(-1px); }
+  .c-ep__cell:active .c-ep__glyph { transform: scale(1.12); transition-duration: 0.08s; }
+  .c-ep__cell:focus-visible { outline: none; }
+  .c-ep__cell:focus-visible::before { box-shadow: inset 0 0 0 2px var(--accent-600); }
+  .c-ep__recent-list .c-ep__cell.is-new { animation: c-ep-pop 0.45s cubic-bezier(0.34, 1.8, 0.5, 1) both; }
+
+  .c-ep__empty { grid-column: 1 / -1; align-self: center; margin: 28px 0 0; font-size: var(--text-xs); color: var(--ink-3); text-align: center; }
+  .c-ep__custom-btn {
+    grid-column: 1 / -1; justify-self: center; align-self: center; margin-top: 20px;
+    display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 6px 18px;
+    border-radius: var(--radius-pill); border: 1.5px solid var(--ink-stroke-color);
+    background-color: var(--accent-100); color: var(--ink-1); font-size: var(--text-sm);
+    font-weight: var(--font-weight-bold); box-shadow: var(--sticker-shadow-sm); cursor: pointer;
+  }
+  .c-ep__custom-glyph { font-size: 20px; line-height: 1; }
+  .c-ep__live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ── Parabolic Flying Emoji & Target Landing Bump ── */
+  .c-emoji-fly {
+    position: fixed; z-index: 9999; margin: 0; font-size: 22px; line-height: 1; pointer-events: none;
+    font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.24));
+  }
+  .is-emoji-bump { animation: c-ep-bump 0.42s cubic-bezier(0.34, 1.9, 0.5, 1); }
+
+  /* ── Chat Action Sheet "+" More Emoji Button & Expanded Drawer ── */
+  .c-msg-sheet-react-more {
+    width: 40px; height: 40px; border-radius: 50%; border: 1.5px dashed var(--border-strong);
+    background-color: var(--surface-paper); color: var(--ink-2);
+    display: grid; place-items: center; cursor: pointer; touch-action: manipulation; flex-shrink: 0;
+    transition: transform var(--duration-fast) var(--ease-spring), background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+  }
+  .c-msg-sheet-react-more[aria-expanded='true'] { background-color: var(--accent-600); border-style: solid; border-color: var(--ink-stroke-color); color: var(--accent-on-solid); }
+  .c-msg-sheet-emoji-slot { padding: 10px; border-radius: var(--radius-lg); border: 1.5px solid var(--border-strong); background-color: var(--surface-elevated); }
+  .c-msg-sheet-emoji-slot[hidden] { display: none; }
+
+  /* ── Chat Popover Emoji Tab Panel ── */
+  .messages-sticker-tab:not(.is-active) { background-color: var(--surface-paper); border-color: var(--border-strong); color: var(--ink-2); }
+  .messages-sticker-emoji-panel { display: block; width: 100%; }
+  .messages-sticker-emoji-panel[hidden],
+  .messages-sticker-regions[hidden],
+  .messages-sticker-search[hidden],
+  .messages-sticker-panel[hidden] { display: none; }
+
+  /* ── Home Quick Reaction Drawer "+" More Trigger ── */
+  .reaction-more-btn {
+    display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    border: 1.5px dashed var(--border-strong); background-color: var(--surface-paper);
+    color: var(--ink-2); font-size: 16px; font-weight: var(--font-weight-bold); cursor: pointer;
+  }
+}

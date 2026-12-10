@@ -327,6 +327,18 @@ export function renderMessagesPage(): RoutePage {
         attachBackdrop.hidden = true;
       }
     },
+    onInsertEmoji: (emoji) => {
+      const start = messageInput.selectionStart ?? messageInput.value.length;
+      const end = messageInput.selectionEnd ?? messageInput.value.length;
+      const before = messageInput.value.slice(0, start);
+      const after = messageInput.value.slice(end);
+      messageInput.value = `${before}${emoji}${after}`;
+      const nextCaret = start + emoji.length;
+      if (typeof messageInput.setSelectionRange === 'function') {
+        messageInput.setSelectionRange(nextCaret, nextCaret);
+      }
+      messageInput.dispatchEvent(new Event('input', { bubbles: true }));
+    },
   });
   form.insertBefore(stickerPicker.popover, form.querySelector('.messages-composer-row'));
   page.querySelector('.messages-sticker-button-slot')?.replaceWith(stickerPicker.button);

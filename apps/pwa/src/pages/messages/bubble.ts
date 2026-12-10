@@ -512,6 +512,7 @@ export function createMessageView(
     openMessageActionSheet({
       item: view.item,
       isSticker,
+      flyTargetEl: view.reactions.hidden ? view.bubble : view.reactions,
       onReact: (emoji) => triggerQuickReaction(emoji),
       onReply: () => ctx.beginReply(view.item),
       onEdit: async (nextText) => {

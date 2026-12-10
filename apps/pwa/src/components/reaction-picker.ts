@@ -1,11 +1,17 @@
 import { addReaction } from '../api/checkins';
 import { closeModal, showModal } from './modal';
 import { showToast } from './toast';
-import { BESPOKE_REACTIONS, renderReactionSymbolHtml } from '../ui/reactions';
+import { createEmojiPicker, flyEmojiToTarget } from '../ui/emoji-picker';
 import { triggerHaptic } from '../ui/haptics';
+import { isEmojiOnlyTextValue } from '../data/emoji-catalog';
+import { renderReactionSymbolHtml } from '../ui/reactions';
 import type { CheckIn } from '../api/types';
 
 export { BESPOKE_REACTIONS, MOOD_ICON_LOOKUP, createReactionTray, renderReactionSymbolHtml } from '../ui/reactions';
+
+export interface OpenReactionPickerOptions {
+  readonly targetEl?: HTMLElement | null;
+}
 
 export function reactionPillsHtml(checkin: CheckIn): string {
   return checkin.reactions
@@ -19,67 +25,49 @@ export function reactionPillsHtml(checkin: CheckIn): string {
 }
 
 export function isEmojiOnlyReaction(value: string): boolean {
-  const compact = value.replace(/\s/g, '');
-  return (
-    compact.length > 0
-    && [...compact].every(
-      (character) =>
-        /\p{Extended_Pictographic}/u.test(character)
-        || /\p{Emoji_Component}/u.test(character)
-        || character === '\u200D'
-        || character === '\uFE0F',
-    )
-  );
+  return isEmojiOnlyTextValue(value);
 }
 
-export function openReactionPicker(checkin: CheckIn, onUpdated?: () => void): void {
+export function openReactionPicker(
+  checkin: CheckIn,
+  onUpdated?: () => void,
+  options?: OpenReactionPickerOptions,
+): void {
   const content = document.createElement('div');
-  content.className = 'choice-reaction-picker c-reaction-modal-grid';
+  content.className = 'choice-reaction-picker';
 
-  const submitReaction = async (type: string): Promise<void> => {
-    triggerHaptic('tap');
-    checkin.reactions = await addReaction(checkin.id, type);
-    closeModal();
-    onUpdated?.();
-  };
+  const selectedSet = new Set<string>(
+    (checkin.reactions ?? []).filter((r) => r.reactedByMe).map((r) => r.type),
+  );
 
-  BESPOKE_REACTIONS.forEach(({ type, label }) => {
-    const existing = checkin.reactions.find((r) => r.type === type);
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = `c-reaction-modal-btn${existing?.reactedByMe ? ' is-selected' : ''}`;
-    button.setAttribute('aria-label', `Thả cảm xúc ${label}`);
-    button.innerHTML = `<span class="c-reaction-emoji-glyph" aria-hidden="true">${type}</span>`;
-    button.addEventListener('click', async () => {
-      button.disabled = true;
+  let submitting = false;
+  const picker = createEmojiPicker({
+    mode: 'reaction',
+    selectedEmojis: selectedSet,
+    onSelect: async (emoji, meta) => {
+      if (submitting) return;
+      submitting = true;
+      const fromRect = meta.sourceRect;
+      triggerHaptic('tap');
+      closeModal();
+      flyEmojiToTarget(emoji, fromRect, options?.targetEl ?? null);
       try {
-        await submitReaction(type);
+        checkin.reactions = await addReaction(checkin.id, emoji);
+        onUpdated?.();
       } catch {
-        button.disabled = false;
         showToast('Không gửi được cảm xúc, thử lại nhé', 'error');
+      } finally {
+        submitting = false;
       }
-    });
-    content.appendChild(button);
+    },
   });
 
-  const custom = document.createElement('form');
-  custom.className = 'choice-reaction-custom';
-  custom.innerHTML = `
-    <input maxlength="32" placeholder="Thả emoji / icon / sticker..." aria-label="Cảm xúc tùy chọn" />
-    <button type="submit">Thả</button>
-  `;
-  custom.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const input = custom.querySelector<HTMLInputElement>('input');
-    const value = input?.value.trim();
-    if (!value) return;
-    try {
-      await submitReaction(value);
-    } catch {
-      showToast('Không gửi được cảm xúc, thử lại nhé', 'error');
-    }
-  });
-  content.appendChild(custom);
+  content.appendChild(picker.element);
 
-  showModal({ title: 'Thả biểu tượng cảm xúc', content, center: true });
+  showModal({
+    title: 'Thả biểu tượng cảm xúc',
+    content,
+    center: true,
+    onCancel: () => picker.destroy(),
+  });
 }

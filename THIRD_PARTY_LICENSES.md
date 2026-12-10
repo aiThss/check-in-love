@@ -64,6 +64,6 @@ SOFTWARE.
 - **Animated Sun/Moon Theme Switch** (`apps/pwa/src/ui/theme-switch.ts`, `apps/pwa/src/styles/10-components/theme-switch.css`):
   - From Uiverse.io by `Creatlydev` — <https://uiverse.io/Creatlydev/massive-quail-70>
   - MIT License, Copyright (c) Creatlydev (Samir Yangua Ruiz)
-- **Paper-Plane Send Button & Login Micro-Interactions** (`apps/pwa/src/ui/send-button.ts`, `apps/pwa/src/styles/10-components/send-button.css`, `apps/pwa/src/styles/20-pages/auth-motion.css`):
-  - Adapted from Lucian UX/UI Prompt #005 (<https://lucianlabs.dev/uxui-prompt/#005>) & Prompt #062 (<https://lucianlabs.dev/uxui-prompt/#062>)
+- **Paper-Plane Send Button, Login Micro-Interactions & Emoji Picker** (`apps/pwa/src/ui/send-button.ts`, `apps/pwa/src/styles/10-components/send-button.css`, `apps/pwa/src/styles/20-pages/auth-motion.css`, `apps/pwa/src/ui/emoji-picker.ts`, `apps/pwa/src/styles/10-components/emoji-picker.css`):
+  - Adapted from Lucian UX/UI Prompt #005 (<https://lucianlabs.dev/uxui-prompt/#005>), Prompt #062 (<https://lucianlabs.dev/uxui-prompt/#062>) & Prompt #477 (<https://lucianlabs.dev/uxui-prompt/#477>)
   - MIT License, Copyright (c) 2026 Seokwoooo

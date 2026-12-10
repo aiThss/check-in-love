@@ -5,12 +5,14 @@ import {
   type VnRegion,
 } from '../../data/vn-assets';
 import { triggerHaptic } from '../../ui/haptics';
+import { createEmojiPicker, type EmojiPickerController } from '../../ui/emoji-picker';
 import { icon, iconMarkup } from '../../ui/icons/icons';
 import { sendVnDishSealSticker } from '../../utils/message-sticker-input';
 
 export interface ChatStickerPickerOptions {
   onOpen?: () => void;
   onClose?: () => void;
+  onInsertEmoji?: (emoji: string) => void;
 }
 
 export interface ChatStickerPickerController {
@@ -85,7 +87,17 @@ export function createChatStickerPicker(
   dishTabCount.className = 'messages-sticker-tab-count';
   dishTabCount.textContent = String(VN_DISHES.length);
   dishTab.append(dishTabLabel, dishTabCount);
-  tablist.appendChild(dishTab);
+
+  const emojiTab = document.createElement('button');
+  emojiTab.type = 'button';
+  emojiTab.className = 'messages-sticker-tab';
+  emojiTab.id = 'chat-sticker-tab-emoji';
+  emojiTab.setAttribute('role', 'tab');
+  emojiTab.setAttribute('aria-selected', 'false');
+  emojiTab.setAttribute('aria-controls', 'chat-sticker-panel-emoji');
+  emojiTab.textContent = 'Emoji';
+
+  tablist.append(dishTab, emojiTab);
 
   const regionGroup = document.createElement('div');
   regionGroup.className = 'messages-sticker-regions';
@@ -189,7 +201,51 @@ export function createChatStickerPicker(
   });
 
   panel.append(grid, emptyState);
-  popover.append(header, searchWrap, panel);
+
+  const emojiPanel = document.createElement('div');
+  emojiPanel.className = 'messages-sticker-emoji-panel';
+  emojiPanel.id = 'chat-sticker-panel-emoji';
+  emojiPanel.setAttribute('role', 'tabpanel');
+  emojiPanel.setAttribute('aria-labelledby', 'chat-sticker-tab-emoji');
+  emojiPanel.hidden = true;
+
+  let emojiPickerCtrl: EmojiPickerController | null = null;
+  let activeMainTab: 'dishes' | 'emoji' = 'dishes';
+
+  function setMainTab(nextTab: 'dishes' | 'emoji'): void {
+    if (nextTab === activeMainTab) return;
+    activeMainTab = nextTab;
+    const isDishes = nextTab === 'dishes';
+
+    dishTab.classList.toggle('is-active', isDishes);
+    dishTab.setAttribute('aria-selected', String(isDishes));
+    emojiTab.classList.toggle('is-active', !isDishes);
+    emojiTab.setAttribute('aria-selected', String(!isDishes));
+
+    regionGroup.hidden = !isDishes;
+    searchWrap.hidden = !isDishes;
+    panel.hidden = !isDishes;
+    emojiPanel.hidden = isDishes;
+
+    if (!isDishes && !emojiPickerCtrl) {
+      emojiPickerCtrl = createEmojiPicker({
+        mode: 'insert',
+        compact: true,
+        onSelect: (emoji) => {
+          options.onInsertEmoji?.(emoji);
+        },
+      });
+      emojiPanel.appendChild(emojiPickerCtrl.element);
+    }
+    triggerHaptic('select');
+  }
+
+  const onDishTabClick = (): void => setMainTab('dishes');
+  const onEmojiTabClick = (): void => setMainTab('emoji');
+  dishTab.addEventListener('click', onDishTabClick);
+  emojiTab.addEventListener('click', onEmojiTabClick);
+
+  popover.append(header, searchWrap, panel, emojiPanel);
 
   function applyFilter(): void {
     const rawQuery = searchInput.value;
@@ -278,6 +334,10 @@ export function createChatStickerPicker(
     close,
     toggle,
     destroy: () => {
+      dishTab.removeEventListener('click', onDishTabClick);
+      emojiTab.removeEventListener('click', onEmojiTabClick);
+      emojiPickerCtrl?.destroy();
+      emojiPickerCtrl = null;
       regionGroup.removeEventListener('click', onRegionClick);
       searchInput.removeEventListener('input', onSearchInput);
       clearBtn.removeEventListener('click', onClearClick);
