@@ -110,6 +110,7 @@ class LoveCheckBridge(
     private val isTrustedPage: () -> Boolean,
     private val onGoogleSignInRequested: () -> Unit,
     private val onAppLockChanged: (Boolean) -> Unit,
+    private val onCheckUpdateRequested: () -> Unit = {},
 ) {
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -225,6 +226,12 @@ class LoveCheckBridge(
     fun signInWithGoogle() {
         if (!isTrustedPage()) return
         mainHandler.post(onGoogleSignInRequested)
+    }
+
+    @JavascriptInterface
+    fun checkForUpdate() {
+        if (!isTrustedPage()) return
+        mainHandler.post(onCheckUpdateRequested)
     }
 
     /**
@@ -720,6 +727,12 @@ class MainActivity : FragmentActivity() {
                                 isTrustedPage = { isTrustedBridgePage() },
                                 onGoogleSignInRequested = { startNativeGoogleSignIn() },
                                 onAppLockChanged = { applySecureFlag() },
+                                onCheckUpdateRequested = {
+                                    synchronized(updateCheckLock) { lastUpdateCheckAt = 0L }
+                                    if (!restorePendingUpdateDownload()) {
+                                        checkUpdate(force = true)
+                                    }
+                                },
                             ),
                             "LoveCheckAndroid",
                         )
@@ -1369,6 +1382,98 @@ class MainActivity : FragmentActivity() {
         super.onDestroy()
     }
 
+    private data class RemoteReleaseInfo(
+        val version: String,
+        val apkUrl: String,
+        val expectedSha256: String?,
+        val notes: String?,
+    )
+
+    private fun fetchLatestReleaseFromApi(): RemoteReleaseInfo? {
+        var conn: HttpsURLConnection? = null
+        return try {
+            conn = (URL(APP_UPDATE_API_URL).openConnection() as HttpsURLConnection).apply {
+                connectTimeout = 5000
+                readTimeout = 5000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "LoveCheckUpdater")
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Accept", "application/json")
+            }
+            if (conn.responseCode != 200) return null
+            val response = conn.inputStream.bufferedReader().readText()
+            val json = JSONObject(response)
+            val version = json.optString("version", "")
+                .ifBlank { json.optString("tagName", "") }
+                .trim()
+                .removePrefix("v")
+            if (version.isBlank()) return null
+
+            val primaryUrl = json.optString("apkUrl", "").trim()
+            val fallbackUrl = json.optString("githubApkUrl", "").trim()
+            val apkUrl = when {
+                primaryUrl.isNotBlank() && isTrustedUpdateApkUrl(primaryUrl) -> primaryUrl
+                fallbackUrl.isNotBlank() && isTrustedUpdateApkUrl(fallbackUrl) -> fallbackUrl
+                else -> return null
+            }
+            val sha = extractExpectedSha256(
+                json.optString("sha256", ""),
+                json.optString("notes", ""),
+            )
+            val notes = json.optString("notes", "").trim().takeIf { it.isNotEmpty() }
+            RemoteReleaseInfo(version, apkUrl, sha, notes)
+        } catch (e: Exception) {
+            Log.w(TAG, "Primary app-update API check failed; falling back to GitHub", e)
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
+    private fun fetchLatestReleaseFromGithub(): RemoteReleaseInfo? {
+        var conn: HttpsURLConnection? = null
+        return try {
+            conn = (URL(GITHUB_RELEASE_API_URL).openConnection() as HttpsURLConnection).apply {
+                connectTimeout = 7000
+                readTimeout = 7000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "LoveCheckUpdater")
+                setRequestProperty("Cache-Control", "no-cache")
+                setRequestProperty("Accept", "application/vnd.github+json")
+            }
+            if (conn.responseCode != 200) return null
+            val response = conn.inputStream.bufferedReader().readText()
+            val json = JSONObject(response)
+            val latestVersion = json.optString("tag_name", "").trim().removePrefix("v")
+            if (latestVersion.isBlank()) return null
+
+            val assets = json.optJSONArray("assets") ?: return null
+            val releaseBody = json.optString("body", "")
+            for (i in 0 until assets.length()) {
+                val asset = assets.getJSONObject(i)
+                if (asset.optString("name", "").endsWith(".apk", ignoreCase = true)) {
+                    val candidate = asset.optString("browser_download_url", "")
+                    if (isTrustedUpdateApkUrl(candidate)) {
+                        val sha = extractExpectedSha256(asset.optString("digest", ""), releaseBody)
+                        return RemoteReleaseInfo(
+                            version = latestVersion,
+                            apkUrl = candidate,
+                            expectedSha256 = sha,
+                            notes = releaseBody.trim().takeIf { it.isNotEmpty() },
+                        )
+                    }
+                    break
+                }
+            }
+            null
+        } catch (e: Exception) {
+            Log.w(TAG, "GitHub release fallback check failed", e)
+            null
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     private fun checkUpdate(force: Boolean = false) {
         val now = android.os.SystemClock.elapsedRealtime()
         synchronized(updateCheckLock) {
@@ -1380,54 +1485,21 @@ class MainActivity : FragmentActivity() {
 
         Thread {
             try {
-                val url = URL("https://api.github.com/repos/aiThss/check-in-love/releases/latest")
-                val conn = url.openConnection() as HttpsURLConnection
-                conn.connectTimeout = 7000
-                conn.readTimeout = 7000
-                conn.requestMethod = "GET"
-                conn.setRequestProperty("User-Agent", "LoveCheckUpdater")
-                conn.setRequestProperty("Cache-Control", "no-cache")
-                conn.setRequestProperty("Accept", "application/vnd.github+json")
-
-                if (conn.responseCode == 200) {
-                    val response = conn.inputStream.bufferedReader().readText()
-                    val json = JSONObject(response)
-                    val tagName = json.getString("tag_name")
-                    val currentVersion = packageManager
-                        .getPackageInfo(packageName, 0)
-                        .versionName
-                        ?: ""
-                    val latestVersion = tagName.removePrefix("v")
-
-                    if (compareVersions(latestVersion, currentVersion) > 0) {
-                        val assets = json.getJSONArray("assets")
-                        var apkUrl: String? = null
-                        var expectedSha256: String? = null
-                        val releaseBody = json.optString("body", "")
-
-                        for (i in 0 until assets.length()) {
-                            val asset = assets.getJSONObject(i)
-                            if (asset.getString("name").endsWith(".apk", ignoreCase = true)) {
-                                val candidate = asset.getString("browser_download_url")
-                                if (isTrustedUpdateApkUrl(candidate)) {
-                                    apkUrl = candidate
-                                    expectedSha256 = extractExpectedSha256(
-                                        asset.optString("digest", ""),
-                                        releaseBody,
-                                    )
-                                }
-                                break
-                            }
-                        }
-
-                        if (apkUrl != null) {
-                            runOnUiThread {
-                                showUpdateAvailable(latestVersion, apkUrl, expectedSha256)
-                            }
-                        }
+                val currentVersion = packageManager
+                    .getPackageInfo(packageName, 0)
+                    .versionName
+                    ?: ""
+                val latest = fetchLatestReleaseFromApi() ?: fetchLatestReleaseFromGithub()
+                if (latest != null && compareVersions(latest.version, currentVersion) > 0) {
+                    runOnUiThread {
+                        showUpdateAvailable(
+                            version = latest.version,
+                            url = latest.apkUrl,
+                            expectedSha256 = latest.expectedSha256,
+                            notes = latest.notes,
+                        )
                     }
                 }
-                conn.disconnect()
             } catch (e: Exception) {
                 e.printStackTrace()
             } finally {
@@ -1438,20 +1510,35 @@ class MainActivity : FragmentActivity() {
         }.start()
     }
 
-    private fun showUpdateAvailable(version: String, url: String, expectedSha256: String? = null) {
+    private fun showUpdateAvailable(
+        version: String,
+        url: String,
+        expectedSha256: String? = null,
+        notes: String? = null,
+    ) {
         if (isFinishing || isDestroyed || updateUiState != null) return
 
-        val stickerPatchNote = if (compareVersions(version, STICKER_PATCH_VERSION) >= 0) {
-            " Bản này bổ sung gửi sticker trực tiếp từ bàn phím và sửa nhận ảnh clipboard."
+        val summaryLine = notes
+            ?.lineSequence()
+            ?.map { it.trim().trimStart('#', '-', '*', ' ') }
+            ?.firstOrNull {
+                it.isNotEmpty() &&
+                    !it.startsWith("sha-256", ignoreCase = true) &&
+                    !it.startsWith("sha256", ignoreCase = true) &&
+                    !it.startsWith("check in love", ignoreCase = true)
+            }
+            ?.take(120)
+        val detail = if (!summaryLine.isNullOrBlank()) {
+            "Đã có Check IN Love v$version — $summaryLine"
         } else {
-            ""
+            "Đã có Check IN Love v$version. Chạm để tải xuống và cài đặt ngay."
         }
         updateUiState = UpdateUiState(
             stage = UpdateStage.AVAILABLE,
             version = version,
             apkUrl = url,
             expectedSha256 = expectedSha256,
-            detail = "Đã có Check IN Love v$version.$stickerPatchNote",
+            detail = detail,
         )
     }
 
@@ -1798,9 +1885,10 @@ class MainActivity : FragmentActivity() {
     companion object {
         private const val TAG = "LoveCheckGoogle"
         private const val APP_URL = "https://couple.io.vn"
+        private const val APP_UPDATE_API_URL = "https://api.couple.io.vn/api/app-update/latest"
+        private const val GITHUB_RELEASE_API_URL = "https://api.github.com/repos/aiThss/check-in-love/releases/latest"
         private const val RETRY_SCHEME = "lovecheck"
-        private const val STICKER_PATCH_VERSION = "1.1.10"
-        private const val UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000L
+        private const val UPDATE_CHECK_INTERVAL_MS = 60 * 1000L
         private const val UPDATE_PROGRESS_INTERVAL_MS = 400L
         private const val UPDATE_PREFERENCES = "lovecheck_update"
         private const val UPDATE_DOWNLOAD_ID = "download_id"
@@ -1847,8 +1935,11 @@ class MainActivity : FragmentActivity() {
             val uri = Uri.parse(rawUrl)
             val host = uri.host?.lowercase(Locale.US) ?: return false
             val path = uri.path.orEmpty()
-            return uri.scheme.equals("https", ignoreCase = true) &&
-                host == "github.com" &&
+            if (!uri.scheme.equals("https", ignoreCase = true)) return false
+            if (host == "api.couple.io.vn" && path.startsWith("/api/app-update/download/")) {
+                return true
+            }
+            return host == "github.com" &&
                 path.startsWith("/aiThss/check-in-love/releases/download/") &&
                 path.endsWith(".apk", ignoreCase = true)
         }

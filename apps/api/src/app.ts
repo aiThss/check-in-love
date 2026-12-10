@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { resolveConfig } from './config/env';
 import { adminRoutes } from './routes/admin';
 import { albumRoutes } from './routes/albums';
+import { appUpdateRoutes } from './routes/app-update';
 import { authRoutes } from './routes/auth';
 import { chatBackgroundRoutes } from './routes/chat-background';
 import { checkinRoutes } from './routes/checkins';
@@ -160,6 +161,7 @@ export function createApp(): Hono<HonoAppEnv> {
   api.route('/', randomRoutes);
   api.route('/', recapRoutes);
   api.route('/', pushRoutes);
+  api.route('/', appUpdateRoutes);
   api.route('/', eventRoutes);
   api.route('/admin', adminRoutes);
 

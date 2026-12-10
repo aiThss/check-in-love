@@ -22,6 +22,8 @@ declare global {
       isAppLockEnabled?: () => boolean;
       signInWithGoogle?: () => void;
       getPendingShareData?: () => string;
+      downloadFile?: (url: string, filename: string) => void;
+      checkForUpdate?: () => void;
       openPhotoViewer?: (
         photoUrl: string,
         caption: string,

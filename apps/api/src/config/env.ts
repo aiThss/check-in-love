@@ -44,6 +44,10 @@ export interface WorkerEnv {
   GEMINI_FALLBACK_MODEL?: string;
   WORKERS_AI_MODEL?: string;
   GEMINI_DAILY_LIMIT?: string;
+
+  GITHUB_WEBHOOK_SECRET?: string;
+  RELEASE_PUBLISH_SECRET?: string;
+  GITHUB_TOKEN?: string;
 }
 
 export interface AppConfig {
@@ -82,6 +86,10 @@ export interface AppConfig {
   GEMINI_FALLBACK_MODEL: string;
   WORKERS_AI_MODEL: string;
   GEMINI_DAILY_LIMIT: number;
+
+  GITHUB_WEBHOOK_SECRET: string;
+  RELEASE_PUBLISH_SECRET: string;
+  GITHUB_TOKEN: string;
 }
 
 function parseBool(value: string | undefined, fallback = false): boolean {
@@ -143,5 +151,9 @@ export function resolveConfig(raw?: Partial<WorkerEnv>): AppConfig {
     GEMINI_FALLBACK_MODEL: (src.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
     WORKERS_AI_MODEL: (src.WORKERS_AI_MODEL ?? '@cf/aisingapore/gemma-sea-lion-v4-27b-it').trim() || '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
     GEMINI_DAILY_LIMIT: parseIntSafe(src.GEMINI_DAILY_LIMIT, 60),
+
+    GITHUB_WEBHOOK_SECRET: (src.GITHUB_WEBHOOK_SECRET ?? '').trim(),
+    RELEASE_PUBLISH_SECRET: (src.RELEASE_PUBLISH_SECRET ?? '').trim(),
+    GITHUB_TOKEN: (src.GITHUB_TOKEN ?? '').trim(),
   };
 }

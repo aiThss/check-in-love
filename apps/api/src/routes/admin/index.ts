@@ -648,7 +648,7 @@ adminRoutes.post('/app-update/notify', authenticateAdmin, async (c) => {
 
   let version = parsed.data.version?.replace(/^v/i, '').trim() || '';
   if (!version) {
-    const latest = await fetchLatestGithubApkRelease();
+    const latest = await fetchLatestGithubApkRelease(c.get('config'));
     if (!latest) {
       throw new AppError('Không lấy được phiên bản mới nhất từ GitHub; hãy nhập version thủ công.', 502, 'RELEASE_LOOKUP_FAILED');
     }

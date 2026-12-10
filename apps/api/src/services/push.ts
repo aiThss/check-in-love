@@ -3,7 +3,14 @@ import { execute, findUserById, queryAll, queryOne } from '../db/d1';
 import { parseJsonSafe, type PushSubscriptionRow } from '../db/types';
 import { base64UrlEncode } from '../utils/crypto';
 import { logger } from '../utils/logger';
+import {
+  extractSha256Hex,
+  getStoredLatestApkRelease,
+  mirrorApkFromGithubToR2,
+  saveStoredLatestApkRelease,
+} from './app-update';
 import { buildMediaScope, signMediaUrl } from './media-signing';
+import { emitRealtimeEvent } from './realtime';
 import { sendWebPushNotification } from './webpush';
 
 export type PushActionType =
@@ -351,26 +358,59 @@ export interface LatestApkRelease {
   version: string;
   tagName: string;
   hasApkAsset: boolean;
+  githubApkUrl?: string;
+  sha256?: string;
+  sizeBytes?: number;
+  notes?: string;
+  publishedAt?: string;
 }
 
-export async function fetchLatestGithubApkRelease(): Promise<LatestApkRelease | null> {
+export async function fetchLatestGithubApkRelease(
+  config?: Pick<AppConfig, 'GITHUB_TOKEN'>,
+): Promise<LatestApkRelease | null> {
   try {
-    const res = await fetch(GITHUB_LATEST_RELEASE_URL, {
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'CheckInLoveAPI',
-      },
-    });
-    if (!res.ok) return null;
+    const headers: Record<string, string> = {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'CheckInLoveAPI',
+    };
+    if (config?.GITHUB_TOKEN) {
+      headers.Authorization = `Bearer ${config.GITHUB_TOKEN}`;
+    }
+    const res = await fetch(GITHUB_LATEST_RELEASE_URL, { headers });
+    if (!res.ok) {
+      logger.warn('GitHub latest release lookup returned non-200', {
+        status: res.status,
+        rateLimitRemaining: res.headers.get('x-ratelimit-remaining'),
+      });
+      return null;
+    }
     const json = (await res.json()) as {
       tag_name?: string;
-      assets?: Array<{ name?: string }>;
+      body?: string;
+      published_at?: string;
+      assets?: Array<{
+        name?: string;
+        browser_download_url?: string;
+        size?: number;
+        digest?: string;
+      }>;
     };
     const tagName = (json.tag_name ?? '').trim();
     const version = tagName.replace(/^v/i, '');
     if (!version) return null;
-    const hasApkAsset = Boolean(json.assets?.some((a) => (a.name ?? '').toLowerCase().endsWith('.apk')));
-    return { version, tagName, hasApkAsset };
+    const apkAsset = json.assets?.find((a) => (a.name ?? '').toLowerCase().endsWith('.apk'));
+    const hasApkAsset = Boolean(apkAsset);
+    const sha256 = extractSha256Hex(apkAsset?.digest, json.body);
+    return {
+      version,
+      tagName,
+      hasApkAsset,
+      githubApkUrl: apkAsset?.browser_download_url,
+      sha256,
+      sizeBytes: typeof apkAsset?.size === 'number' ? apkAsset.size : undefined,
+      notes: json.body?.trim() || undefined,
+      publishedAt: json.published_at || undefined,
+    };
   } catch (err) {
     logger.warn('Failed to fetch latest GitHub APK release', { err: String(err) });
     return null;
@@ -385,14 +425,16 @@ export interface AppUpdateBroadcastResult {
   fcmFailed: number;
   tokensPruned: number;
   fcmConfigured: boolean;
+  sseSent?: number;
 }
 
 /**
- * Broadcasts a high-priority FCM data push to every active Android APK device so users get
- * notified immediately when a new APK release is published.
+ * Broadcasts a high-priority FCM data push to every active Android APK device and
+ * emits an instant SSE `app.update` event to connected sessions so users get notified
+ * immediately when a new APK release is published.
  */
 export async function broadcastAppUpdatePush(
-  env: Pick<WorkerEnv, 'DB'>,
+  env: Pick<WorkerEnv, 'DB'> & Partial<Pick<WorkerEnv, 'REALTIME_HUB'>>,
   config: AppConfig,
   params: { version: string; title?: string; body?: string },
 ): Promise<AppUpdateBroadcastResult> {
@@ -401,6 +443,27 @@ export async function broadcastAppUpdatePush(
   const body =
     params.body?.trim() ||
     'Chạm để mở ứng dụng và tải phiên bản mới nhất với các cải tiến mới.';
+
+  let sseSent = 0;
+  if (env.REALTIME_HUB) {
+    const activeUsers = await queryAll<{ id: string }>(
+      env.DB,
+      `SELECT id FROM users WHERE status = 'active' AND role = 'user'`,
+    );
+    await Promise.all(
+      activeUsers.map(async (u) => {
+        await emitRealtimeEvent(env, u.id, {
+          type: 'app.update',
+          version,
+          title,
+          body,
+          targetUrl: '/app/profile',
+          url: '/app/profile',
+        });
+        sseSent += 1;
+      }),
+    );
+  }
 
   const rows = await queryAll<{ id: string; fcm_tokens_json: string }>(
     env.DB,
@@ -428,6 +491,7 @@ export async function broadcastAppUpdatePush(
       fcmFailed: 0,
       tokensPruned: 0,
       fcmConfigured: false,
+      sseSent,
     };
   }
   if (tokensTargeted === 0) {
@@ -439,6 +503,7 @@ export async function broadcastAppUpdatePush(
       fcmFailed: 0,
       tokensPruned: 0,
       fcmConfigured: true,
+      sseSent,
     };
   }
 
@@ -492,6 +557,7 @@ export async function broadcastAppUpdatePush(
     fcmFailed,
     tokensPruned,
     fcmConfigured: true,
+    sseSent,
   };
 }
 
@@ -507,14 +573,46 @@ export async function recordLastNotifiedApkVersion(db: D1Database, version: stri
 
 /**
  * Checks GitHub Releases for a new APK version. Seeds on first run (never spams old releases),
- * then automatically broadcasts an FCM push once whenever a newer release with an APK asset appears.
+ * syncs metadata + optional R2 mirror, then automatically broadcasts an FCM + SSE push once
+ * whenever a newer release with an APK asset appears.
  */
 export async function checkAndNotifyNewApkRelease(
-  env: Pick<WorkerEnv, 'DB'>,
+  env: Pick<WorkerEnv, 'DB'> & Partial<Pick<WorkerEnv, 'STORAGE' | 'REALTIME_HUB'>>,
   config: AppConfig,
 ): Promise<{ action: 'noop' | 'seeded' | 'notified'; version?: string; result?: AppUpdateBroadcastResult }> {
-  const latest = await fetchLatestGithubApkRelease();
+  const latest = await fetchLatestGithubApkRelease(config);
   if (!latest || !latest.hasApkAsset) return { action: 'noop' };
+
+  const existingRelease = await getStoredLatestApkRelease(env.DB);
+  let r2Key = existingRelease?.version === latest.version ? existingRelease.r2Key : undefined;
+  let sha256 = latest.sha256;
+  let sizeBytes = latest.sizeBytes;
+
+  if (!r2Key && env.STORAGE && latest.githubApkUrl) {
+    const mirrored = await mirrorApkFromGithubToR2(
+      env.STORAGE,
+      latest.version,
+      latest.githubApkUrl,
+      latest.sha256,
+      config.GITHUB_TOKEN,
+    );
+    if (mirrored) {
+      r2Key = mirrored.r2Key;
+      sha256 = mirrored.sha256;
+      sizeBytes = mirrored.sizeBytes;
+    }
+  }
+
+  await saveStoredLatestApkRelease(env.DB, {
+    version: latest.version,
+    tagName: latest.tagName,
+    r2Key,
+    githubApkUrl: latest.githubApkUrl,
+    sha256,
+    sizeBytes,
+    notes: latest.notes,
+    publishedAt: latest.publishedAt || new Date().toISOString(),
+  });
 
   const stored = await queryOne<{ value: string }>(
     env.DB,

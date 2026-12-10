@@ -18,6 +18,7 @@ import {
   setNativeAppLock,
 } from '../ui/app-lock';
 import { getMe, type MeResponse } from '../api/auth';
+import { getApiUrl } from '../api/client';
 import { showToast } from '../components/toast';
 import { showModal } from '../components/modal';
 import { openCamera, openGallery, type CameraResult } from '../components/camera';
@@ -103,6 +104,62 @@ function compareVersions(left: string, right: string): number {
   return 0;
 }
 
+interface ApiAppUpdateRelease {
+  version?: string;
+  tagName?: string;
+  apkUrl?: string;
+  mirrorApkUrl?: string;
+  githubApkUrl?: string;
+  source?: 'r2' | 'github';
+}
+
+async function fetchLatestApkInfo(): Promise<{
+  latestVersion: string;
+  updateUrl: string;
+  isApkAsset: boolean;
+  sourceLabel: string;
+}> {
+  // Primary: our own Cloudflare API + R2 APK mirror (no GitHub rate limit, fast in VN)
+  try {
+    const apiBase = getApiUrl().replace(/\/+$/, '');
+    const apiRes = await fetch(`${apiBase}/app-update/latest`, { cache: 'no-store' });
+    if (apiRes.ok) {
+      const data = (await apiRes.json()) as ApiAppUpdateRelease;
+      const latestVersion = normalizeVersion(data.version || data.tagName);
+      const rawUrl = data.apkUrl || data.mirrorApkUrl || data.githubApkUrl || GITHUB_RELEASES_PAGE;
+      const updateUrl = sanitizeUrl(rawUrl, { requireHttps: true }) || GITHUB_RELEASES_PAGE;
+      if (latestVersion) {
+        return {
+          latestVersion,
+          updateUrl,
+          isApkAsset: updateUrl.toLowerCase().endsWith('.apk') || updateUrl.includes('/app-update/download/'),
+          sourceLabel: data.source === 'r2' ? 'máy chủ Check IN Love' : 'GitHub',
+        };
+      }
+    }
+  } catch {
+    // Fall back to GitHub Releases API below
+  }
+
+  const res = await fetch(GITHUB_RELEASE_API, {
+    cache: 'no-store',
+    headers: { Accept: 'application/vnd.github+json' },
+  });
+  if (!res.ok) throw new Error(`Không kiểm tra được (${res.status})`);
+
+  const release = (await res.json()) as GitHubRelease;
+  const latestVersion = normalizeVersion(release.tag_name || release.name);
+  const apkAsset = release.assets?.find((a) => a.name.toLowerCase().endsWith('.apk'));
+  const rawUpdateUrl = apkAsset?.browser_download_url || release.html_url || GITHUB_RELEASES_PAGE;
+  const updateUrl = sanitizeUrl(rawUpdateUrl, { requireHttps: true }) || GITHUB_RELEASES_PAGE;
+  return {
+    latestVersion,
+    updateUrl,
+    isApkAsset: Boolean(apkAsset),
+    sourceLabel: 'GitHub',
+  };
+}
+
 async function checkApkUpdate(
   statusEl: HTMLElement,
   checkButton: HTMLButtonElement,
@@ -117,29 +174,19 @@ async function checkApkUpdate(
   statusEl.textContent = 'Đang kiểm tra bản phát hành Android mới nhất...';
 
   try {
-    const res = await fetch(GITHUB_RELEASE_API, {
-      cache: 'no-store',
-      headers: { Accept: 'application/vnd.github+json' },
-    });
-    if (!res.ok) throw new Error(`GitHub trả về ${res.status}`);
-
-    const release = (await res.json()) as GitHubRelease;
-    const latestVersion = normalizeVersion(release.tag_name || release.name);
-    const apkAsset = release.assets?.find((a) => a.name.toLowerCase().endsWith('.apk'));
-    const rawUpdateUrl = apkAsset?.browser_download_url || release.html_url || GITHUB_RELEASES_PAGE;
-    const updateUrl = sanitizeUrl(rawUpdateUrl, { requireHttps: true }) || GITHUB_RELEASES_PAGE;
+    const { latestVersion, updateUrl, isApkAsset, sourceLabel } = await fetchLatestApkInfo();
     const currentVersion = getCurrentAndroidVersion();
 
     downloadButton.dataset.updateUrl = updateUrl;
-    downloadCtrl.setLabel(apkAsset ? 'Tải APK mới' : 'Mở bản phát hành');
+    downloadCtrl.setLabel(isApkAsset ? 'Tải APK mới' : 'Mở bản phát hành');
     downloadButton.style.display = 'inline-flex';
 
     if (!latestVersion) {
-      statusEl.textContent = 'Đã tìm thấy bản phát hành trên GitHub.';
+      statusEl.textContent = `Đã tìm thấy bản phát hành từ ${sourceLabel}.`;
       return;
     }
     if (!currentVersion) {
-      statusEl.textContent = `Phiên bản mới nhất trên GitHub: v${latestVersion}.`;
+      statusEl.textContent = `Phiên bản mới nhất: v${latestVersion}.`;
       return;
     }
     if (compareVersions(currentVersion, latestVersion) >= 0) {
@@ -194,12 +241,16 @@ function buildApkCard(): HTMLElement {
     checkBtn.addEventListener('click', () => void checkApkUpdate(statusEl, checkBtn, downloadBtn, downloadCtrl));
     downloadBtn.addEventListener('click', () => {
       const targetUrl = downloadBtn.dataset.updateUrl || GITHUB_RELEASES_PAGE;
-      const isApkFile = targetUrl.toLowerCase().endsWith('.apk');
-      const nativeBridge = window.LoveCheckAndroid as {
-        downloadFile?: (url: string, fileName: string) => void;
-      } | undefined;
+      const isApkFile =
+        targetUrl.toLowerCase().endsWith('.apk') || targetUrl.includes('/app-update/download/');
+      const nativeBridge = window.LoveCheckAndroid;
       void downloadCtrl.run(async () => {
-        if (isApkFile && nativeBridge?.downloadFile) {
+        if (isApkFile && nativeBridge?.checkForUpdate) {
+          nativeBridge.checkForUpdate();
+          showToast('Đang mở trình cập nhật trong ứng dụng...', 'success');
+          return;
+        }
+        if (isApkFile && nativeBridge?.downloadFile && targetUrl.startsWith('https://api.couple.io.vn/')) {
           nativeBridge.downloadFile(targetUrl, 'check-in-love-latest.apk');
           showToast('Đang tải bản cập nhật APK...', 'success');
           return;

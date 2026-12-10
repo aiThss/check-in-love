@@ -31,6 +31,25 @@ function timingSafeEqualBytes(a: Uint8Array, b: Uint8Array): boolean {
   return diff === 0;
 }
 
+export function timingSafeEqualStrings(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  return timingSafeEqualBytes(encoder.encode(a), encoder.encode(b));
+}
+
+export async function verifyHmacSha256Hex(
+  secret: string,
+  payload: string,
+  signatureHex: string,
+): Promise<boolean> {
+  if (!secret || !signatureHex) return false;
+  const cleanHex = signatureHex.trim().toLowerCase().replace(/^sha256=/, '');
+  if (!/^[0-9a-f]{64}$/.test(cleanHex)) return false;
+  const key = await importHmacKey(secret);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(payload)));
+  const expectedHex = Array.from(sig, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return timingSafeEqualStrings(expectedHex, cleanHex);
+}
+
 async function importHmacKey(secret: string): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     'raw',

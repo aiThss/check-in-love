@@ -138,11 +138,34 @@ jobs:
         shell: bash
         run: |
           NOTES="$(printf 'Check IN Love Android v%s (versionCode %s)\n\nSHA-256: %s' "$VERSION_NAME" "$VERSION_CODE" "$APK_SHA256")"
-          gh release create "$TAG" \
-            "app-release.apk#app-release.apk" \
-            --target "$GITHUB_SHA" \
-            --title "Check IN Love v$VERSION_NAME" \
-            --notes "$NOTES"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG was published concurrently; skipping duplicate creation."
+          else
+            gh release create "$TAG" \
+              "app-release.apk#app-release.apk" \
+              --target "$GITHUB_SHA" \
+              --title "Check IN Love v$VERSION_NAME" \
+              --notes "$NOTES"
+          fi
+
+      - name: Mirror APK to Cloudflare R2 and broadcast instant push
+        if: steps.existing.outputs.exists != 'true' && secrets.RELEASE_PUBLISH_SECRET != ''
+        env:
+          RELEASE_PUBLISH_SECRET: ${{ secrets.RELEASE_PUBLISH_SECRET }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          APK_SHA256: ${{ steps.apk.outputs.sha256 }}
+        shell: bash
+        run: |
+          GITHUB_APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk"
+          curl -fsS -X POST "https://api.couple.io.vn/api/app-update/publish" \
+            -H "Authorization: Bearer ${RELEASE_PUBLISH_SECRET}" \
+            -F "version=${VERSION_NAME}" \
+            -F "versionCode=${VERSION_CODE}" \
+            -F "sha256=${APK_SHA256}" \
+            -F "githubApkUrl=${GITHUB_APK_URL}" \
+            -F "file=@app-release.apk;type=application/vnd.android.package-archive"
 
       - name: Clean up signing secrets
         if: always()

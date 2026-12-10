@@ -18,7 +18,9 @@ export interface RealtimeEventData {
     | 'reminder'
     | 'journey.updated'
     | 'countdown.updated'
+    | 'app.update'
     | 'connected';
+  version?: string;
   title?: string;
   body?: string;
   targetUrl?: string;
@@ -42,6 +44,23 @@ export interface RealtimeEventData {
 
 let eventSource: EventSource | null = null;
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+function compareVersionStrings(left: string, right: string): number {
+  const toParts = (v: string) =>
+    v
+      .trim()
+      .replace(/^v/i, '')
+      .split(/[._-]/)
+      .map((p) => Number.parseInt(p, 10) || 0);
+  const a = toParts(left);
+  const b = toParts(right);
+  const max = Math.max(a.length, b.length);
+  for (let i = 0; i < max; i += 1) {
+    const diff = (a[i] || 0) - (b[i] || 0);
+    if (diff !== 0) return diff;
+  }
+  return 0;
+}
 
 export function initRealtimeEvents(): void {
   const connect = async () => {
@@ -91,7 +110,25 @@ export function initRealtimeEvents(): void {
             new CustomEvent('lovecheck:realtime-event', { detail: data }),
           );
 
-          // 2. Trigger native Android notification if running inside APK
+          // 2. Real-time Android APK update handling (0.1s SSE trigger)
+          if (data.type === 'app.update') {
+            const match = navigator.userAgent.match(/LoveCheckAndroidWrapper(?:\/([^\s;]+))?/i);
+            const installed = match?.[1]?.trim().replace(/^v/i, '') || '';
+            const incoming = (data.version || '').trim().replace(/^v/i, '');
+            const needsUpdate = !installed || !incoming || compareVersionStrings(incoming, installed) > 0;
+            if (!match && !window.LoveCheckAndroid) {
+              return;
+            }
+            if (!needsUpdate) {
+              return;
+            }
+            if (window.LoveCheckAndroid?.checkForUpdate) {
+              window.LoveCheckAndroid.checkForUpdate();
+              return;
+            }
+          }
+
+          // 3. Trigger native Android notification if running inside APK
           if (data.title && data.body) {
             window.LoveCheckAndroid?.showLocalNotification?.(
               data.title,
