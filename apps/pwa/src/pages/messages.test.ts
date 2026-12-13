@@ -452,7 +452,7 @@ describe('Messages scroll and reply behavior', () => {
     expect(thread.scrollTop).toBe(1000);
   });
 
-  it('follows incoming messages only while pinned near the bottom and retains inner scroll through route activation', async () => {
+  it('follows incoming messages while pinned near the bottom and scrolls back to the latest message on route re-activation', async () => {
     const first = message('first');
     const routePage = await mount([first]);
     const thread = routePage.element.querySelector<HTMLElement>('.messages-thread')!;
@@ -463,11 +463,35 @@ describe('Messages scroll and reply behavior', () => {
     await vi.advanceTimersByTimeAsync(10_000);
     expect(thread.scrollTop).toBe(1000);
 
-    thread.scrollTop = 321;
+    // Simulate user scrolling up before leaving the chat tab
+    setScrollMetrics(thread, 321);
+    thread.dispatchEvent(new Event('scroll'));
+    expect(thread.scrollTop).toBe(321);
+
+    // Re-entering the cached chat tab must snap directly to the bottom instead of floating at cached scrollTop
     routePage.deactivate?.();
     routePage.activate?.();
     await flush();
-    expect(thread.scrollTop).toBe(321);
+    expect(thread.scrollTop).toBe(1000);
+    const indicator = routePage.element.querySelector<HTMLButtonElement>('.messages-new-indicator')!;
+    expect(indicator.hidden).toBe(true);
+  });
+
+  it('keeps chat pinned to the bottom when media finishes loading right after entering chat', async () => {
+    const first = message('first');
+    const routePage = await mount([first]);
+    const thread = routePage.element.querySelector<HTMLElement>('.messages-thread')!;
+    setScrollMetrics(thread, 321, 1000, 200);
+    routePage.deactivate?.();
+    routePage.activate?.();
+    expect(thread.scrollTop).toBe(1000);
+
+    // Image/sticker loads and expands thread height during initial pin window
+    setScrollMetrics(thread, 1000, 1420, 200);
+    const img = document.createElement('img');
+    thread.appendChild(img);
+    img.dispatchEvent(new Event('load'));
+    expect(thread.scrollTop).toBe(1420);
   });
 
   it('shows the read receipt only on the latest own message read by the partner', async () => {

@@ -439,6 +439,10 @@ export function renderMessagesPage(): RoutePage {
   let active = false;
   let pollTimer: number | null = null;
   let scrollFrame: number | null = null;
+  let bottomPinFrame: number | null = null;
+  let bottomPinFrame2: number | null = null;
+  let bottomPinTimer: number | null = null;
+  let bottomPinActive = false;
   let observer: IntersectionObserver | null = null;
   let typingTimer: number | null = null;
   let typingStopTimer: number | null = null;
@@ -586,7 +590,24 @@ export function renderMessagesPage(): RoutePage {
     return thread.scrollHeight - thread.scrollTop - thread.clientHeight;
   }
 
+  function cancelBottomPin(): void {
+    bottomPinActive = false;
+    if (bottomPinFrame !== null) {
+      window.cancelAnimationFrame(bottomPinFrame);
+      bottomPinFrame = null;
+    }
+    if (bottomPinFrame2 !== null) {
+      window.cancelAnimationFrame(bottomPinFrame2);
+      bottomPinFrame2 = null;
+    }
+    if (bottomPinTimer !== null) {
+      window.clearTimeout(bottomPinTimer);
+      bottomPinTimer = null;
+    }
+  }
+
   function scrollToMessage(element: HTMLElement): void {
+    cancelBottomPin();
     const threadRect = thread.getBoundingClientRect();
     const messageRect = element.getBoundingClientRect();
     const top = thread.scrollTop + messageRect.top - threadRect.top
@@ -648,6 +669,34 @@ export function renderMessagesPage(): RoutePage {
       return;
     }
     thread.scrollTo({ top, behavior: 'smooth' });
+  }
+
+  function pinThreadToBottom(): void {
+    cancelBottomPin();
+    bottomPinActive = true;
+    scrollToBottom('initial');
+    let frame1Done = false;
+    bottomPinFrame = window.requestAnimationFrame(() => {
+      frame1Done = true;
+      bottomPinFrame = null;
+      if (!active || !bottomPinActive) return;
+      thread.scrollTop = thread.scrollHeight;
+      setNearBottom(true);
+      let frame2Done = false;
+      bottomPinFrame2 = window.requestAnimationFrame(() => {
+        frame2Done = true;
+        bottomPinFrame2 = null;
+        if (!active || !bottomPinActive) return;
+        thread.scrollTop = thread.scrollHeight;
+        setNearBottom(true);
+      });
+      if (frame2Done) bottomPinFrame2 = null;
+    });
+    if (frame1Done) bottomPinFrame = null;
+    bottomPinTimer = window.setTimeout(() => {
+      bottomPinTimer = null;
+      bottomPinActive = false;
+    }, 1200);
   }
 
   function beginReply(item: ChatMessage): void {
@@ -768,7 +817,7 @@ export function renderMessagesPage(): RoutePage {
     refreshReadStatuses();
 
     if (source === 'initial') {
-      scrollToBottom('initial');
+      pinThreadToBottom();
     } else if (source === 'refresh' && newIncoming > 0) {
       typingIndicator.setPartnerTyping(false);
       if (wasNearBottom) scrollToBottom('follow');
@@ -910,12 +959,30 @@ export function renderMessagesPage(): RoutePage {
   }
 
   function handleScroll(): void {
+    if (!active) return;
     if (scrollFrame !== null) return;
     scrollFrame = window.requestAnimationFrame(() => {
       scrollFrame = null;
-      setNearBottom(distanceFromBottom() <= NEAR_BOTTOM_DISTANCE);
+      if (!active) return;
+      const nearBottom = distanceFromBottom() <= NEAR_BOTTOM_DISTANCE;
+      if (!nearBottom && bottomPinFrame === null && bottomPinFrame2 === null) {
+        cancelBottomPin();
+      }
+      setNearBottom(nearBottom);
       if (thread.scrollTop <= 32) void loadOlderMessages();
     });
+  }
+
+  function handleUserScrollIntent(): void {
+    if (bottomPinActive) cancelBottomPin();
+  }
+
+  function handleThreadMediaLoad(): void {
+    if (!active || scrollState.isLoadingOlder) return;
+    if (scrollState.isNearBottom || bottomPinActive) {
+      thread.scrollTop = thread.scrollHeight;
+      setNearBottom(true);
+    }
   }
 
   function startPolling(): void {
@@ -1208,6 +1275,10 @@ export function renderMessagesPage(): RoutePage {
 
   const onThreadClick = (event: MouseEvent) => void onQuoteClick(event);
   thread.addEventListener('scroll', handleScroll, { passive: true });
+  thread.addEventListener('wheel', handleUserScrollIntent, { passive: true });
+  thread.addEventListener('touchstart', handleUserScrollIntent, { passive: true });
+  thread.addEventListener('pointerdown', handleUserScrollIntent, { passive: true });
+  thread.addEventListener('load', handleThreadMediaLoad, true);
   thread.addEventListener('click', onThreadClick);
   indicator.addEventListener('click', () => {
     scrollState.pendingIncomingCount = 0;
@@ -1339,7 +1410,12 @@ export function renderMessagesPage(): RoutePage {
       const height = Math.ceil(
         borderBoxHeight || form.getBoundingClientRect().height || entry?.contentRect.height || 0,
       );
-      if (height > 0) page.style.setProperty('--messages-composer-height', `${height}px`);
+      if (height > 0) {
+        page.style.setProperty('--messages-composer-height', `${height}px`);
+        if (active && !scrollState.isLoadingOlder && (scrollState.isNearBottom || bottomPinActive)) {
+          thread.scrollTop = thread.scrollHeight;
+        }
+      }
     });
     composerResizeObserver.observe(form);
   }
@@ -1588,7 +1664,13 @@ export function renderMessagesPage(): RoutePage {
   });
 
   if ('IntersectionObserver' in window) {
-    observer = new IntersectionObserver(([entry]) => setNearBottom(entry.isIntersecting), {
+    observer = new IntersectionObserver(([entry]) => {
+      if (!active) return;
+      if (!entry.isIntersecting && bottomPinActive && (bottomPinFrame !== null || bottomPinFrame2 !== null)) {
+        return;
+      }
+      setNearBottom(entry.isIntersecting);
+    }, {
       root: thread,
       threshold: 0.9,
     });
@@ -1599,6 +1681,7 @@ export function renderMessagesPage(): RoutePage {
     element: page,
     activate: () => {
       active = true;
+      const hasReplyTarget = Boolean(new URLSearchParams(window.location.search).get('replyTo'));
       void syncSharedChatBackground();
       void safePresence(true).catch(() => {});
       void syncPartnerPresence();
@@ -1610,8 +1693,16 @@ export function renderMessagesPage(): RoutePage {
       if (!scrollState.initialized) {
         void loadInitialMessages().then(() => focusReplyFromQuery());
       } else {
+        if (!hasReplyTarget) {
+          pinThreadToBottom();
+        }
         startPolling();
-        void refreshLatestMessages();
+        void refreshLatestMessages().then(() => {
+          if (active && bottomPinActive && !hasReplyTarget) {
+            thread.scrollTop = thread.scrollHeight;
+            setNearBottom(true);
+          }
+        });
         void focusReplyFromQuery();
       }
       startPolling();
@@ -1620,6 +1711,7 @@ export function renderMessagesPage(): RoutePage {
     },
     deactivate: () => {
       active = false;
+      cancelBottomPin();
       stopPolling();
       closeSearchBar();
       closeComposerPopovers();
@@ -1658,11 +1750,16 @@ export function renderMessagesPage(): RoutePage {
       if (searchDebounceTimer !== null) window.clearTimeout(searchDebounceTimer);
       if (typingTimer !== null) window.clearTimeout(typingTimer);
       if (typingStopTimer !== null) window.clearTimeout(typingStopTimer);
+      cancelBottomPin();
       if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
       if (inputResizeFrame !== null) window.cancelAnimationFrame(inputResizeFrame);
       composerResizeObserver?.disconnect();
       observer?.disconnect();
       thread.removeEventListener('scroll', handleScroll);
+      thread.removeEventListener('wheel', handleUserScrollIntent);
+      thread.removeEventListener('touchstart', handleUserScrollIntent);
+      thread.removeEventListener('pointerdown', handleUserScrollIntent);
+      thread.removeEventListener('load', handleThreadMediaLoad, true);
       thread.removeEventListener('click', onThreadClick);
       form.removeEventListener('submit', sendMessage);
       sendButton.removeEventListener('pointerdown', preserveComposerFocus);
