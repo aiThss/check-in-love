@@ -86,14 +86,30 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     token2 = await signJwt({ userId: 'u_lan', coupleId: 'couple_ai', role: 'user' }, secret);
   });
 
-  it('detects @boi mentions and direct replies to Boi accurately without false positives', () => {
+  it('detects boi/@boi mentions, direct replies, and smart auto-assist questions without interrupting partner chat', () => {
+    // Explicit mentions (both compact "boi" and legacy "@boi")
+    expect(shouldInvokeBoi('boi tối nay ăn gì?')).toBe(true);
+    expect(shouldInvokeBoi('Ê BOI gợi ý quán cafe đi')).toBe(true);
     expect(shouldInvokeBoi('@boi tối nay ăn gì?')).toBe(true);
-    expect(shouldInvokeBoi('Ê @BOI gợi ý quán cafe đi')).toBe(true);
-    expect(shouldInvokeBoi('Gọi @boi!')).toBe(true);
-    expect(shouldInvokeBoi('email@boil.com không phải bot')).toBe(false);
-    expect(shouldInvokeBoi('Xin chào em yêu')).toBe(false);
+    expect(shouldInvokeBoi('Gọi boi!')).toBe(true);
     expect(shouldInvokeBoi('Còn món nào khác không?', BOI_BOT_USER_ID)).toBe(true);
     expect(shouldInvokeBoi('   ', BOI_BOT_USER_ID)).toBe(false);
+
+    // Smart auto-assist WITHOUT mentioning "boi"
+    expect(shouldInvokeBoi('hôm nay thời tiết thế nào')).toBe(true);
+    expect(shouldInvokeBoi('mai có mưa không?')).toBe(true);
+    expect(shouldInvokeBoi('tối nay ăn gì nhỉ')).toBe(true);
+    expect(shouldInvokeBoi('gợi ý quán cafe đẹp gần đây')).toBe(true);
+    expect(shouldInvokeBoi('giải thích hộ định lý Pythagoras')).toBe(true);
+
+    // Must NOT false-positive on Vietnamese words or partner-to-partner chat
+    expect(shouldInvokeBoi('email@boil.com không phải bot')).toBe(false);
+    expect(shouldInvokeBoi('Chiều nay đi bơi không?')).toBe(false);
+    expect(shouldInvokeBoi('Nhớ bôi kem chống nắng nhé')).toBe(false);
+    expect(shouldInvokeBoi('Xin chào em yêu')).toBe(false);
+    expect(shouldInvokeBoi('Anh ơi tối nay ăn gì')).toBe(false);
+    expect(shouldInvokeBoi('Em ơi hôm nay trời có mưa không')).toBe(false);
+    expect(shouldInvokeBoi('Hôm nay trời mưa buồn quá')).toBe(false);
   });
 
   it('sends x-goog-api-key header + thinkingLevel minimal, strips leading model turns, filters thought parts, falls back to tier 2, and allows both partners to delete', async () => {

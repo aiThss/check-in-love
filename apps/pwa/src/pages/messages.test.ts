@@ -864,7 +864,7 @@ describe('Messages scroll and reply behavior', () => {
     input.dispatchEvent(new Event('input', { bubbles: true }));
     expect(boiSuggest.hidden).toBe(false);
     routePage.element.querySelector<HTMLButtonElement>('[data-insert-boi]')!.click();
-    expect(input.value).toBe('@boi ');
+    expect(input.value).toBe('boi ');
     expect(boiSuggest.hidden).toBe(true);
 
     // Photo long-press sheet has "Thêm vào Album chung" + "Lưu ảnh chất lượng gốc"

@@ -15,12 +15,40 @@ import { emitRealtimeEvent } from './realtime';
 export const BOI_BOT_USER_ID = 'system_bot_boi';
 export const BOI_BOT_DISPLAY_NAME = 'Boi';
 
-const BOI_MENTION_RE = /(?:^|[\s,.;:!?()[\]])@boi(?=$|[\s,.;:!?()[\]])/i;
+const BOI_MENTION_RE = /(?:^|[\s,.;:!?()[\]"'“”])@?boi(?=$|[\s,.;:!?()[\]"'“”])/i;
+const PARTNER_ADDRESS_RE =
+  /^\s*(?:anh|em|bé|be|vợ|vo|vk|chồng|chong|ck|cục cưng|cuc cung|người yêu|nguoi yeu|ny|bae|baby|bà|ba|ông|ong|cậu|cau|mình|minh)\s*(?:ơi|oi|à|a|nhé|nhe|nha|ưi|ui)\b/i;
+const AUTO_WEATHER_QUESTION_RE =
+  /\?|thế nào|the nao|ra sao|như nào|nhu nao|sao rồi|sao roi|không|khong|\bko\b|\bk\b|khum|bao nhiêu|bao nhieu|mấy độ|may do|dự báo|du bao|thời tiết|thoi tiet|nhiệt độ|nhiet do|weather|forecast/i;
+const AUTO_FOOD_DATE_ASK_RE =
+  /gợi ý|goi y|tư vấn|tu van|đề xuất|de xuat|recommend|ăn gì|an gi|uống gì|uong gi|đi đâu|di dau|chơi gì|choi gi|quán nào|quan nao|món gì|mon gi/i;
+const AUTO_FOOD_DATE_CONTEXT_RE =
+  /\?|ăn|an|uống|uong|quán|quan|cafe|cà phê|ca phe|trà sữa|tra sua|đi chơi|di choi|hẹn hò|hen ho|lẩu|nướng|món|mon|ngon|hôm nay|hom nay|tối nay|toi nay|trưa nay|trua nay|sáng nay|sang nay|chiều nay|chieu nay|cuối tuần|cuoi tuan|gần đây|gan day|quanh đây|quanh day|ở đâu|o dau|nhỉ|nhi/i;
+const AUTO_ASSIST_COMMAND_RE =
+  /^\s*(?:giải thích|giai thich|dịch hộ|dich ho|dịch giúp|dich giup|dịch sang|dich sang|tóm tắt|tom tat|lập lịch trình|lap lich trinh|lên lịch trình|len lich trinh|vẽ sơ đồ|ve so do|sơ đồ tư duy|so do tu duy|viết hộ|viet ho|viết giúp|viet giup|tính giúp|tinh giup|cho mình hỏi|cho hoi|cho hỏi)\b|(?:là gì|la gi|nghĩa là gì|nghia la gi)\s*\??\s*$/i;
 const GEMINI_TIMEOUT_MS = 18_000;
 const WORKERS_AI_TIMEOUT_MS = 22_000;
 const MAX_REPLY_CHARS = 3800;
 
 export type BoiProvider = 'gemini' | 'workers_ai' | 'error';
+
+function shouldAutoAssistWithoutMention(rawText: string): boolean {
+  const clean = rawText.trim();
+  if (clean.length < 6 || /^https?:\/\//i.test(clean)) return false;
+  // Never interrupt direct partner-to-partner messages ("anh ơi...", "em ơi...", "bé ơi...")
+  if (PARTNER_ADDRESS_RE.test(clean)) return false;
+
+  if (WEATHER_INTENT_RE.test(clean) && AUTO_WEATHER_QUESTION_RE.test(clean)) {
+    return true;
+  }
+  if (AUTO_FOOD_DATE_ASK_RE.test(clean) && AUTO_FOOD_DATE_CONTEXT_RE.test(clean)) {
+    return true;
+  }
+  if (AUTO_ASSIST_COMMAND_RE.test(clean)) {
+    return true;
+  }
+  return false;
+}
 
 export function shouldInvokeBoi(
   text: string | undefined | null,
@@ -30,7 +58,8 @@ export function shouldInvokeBoi(
     return Boolean(text && text.trim().length > 0);
   }
   if (!text) return false;
-  return BOI_MENTION_RE.test(text);
+  if (BOI_MENTION_RE.test(text)) return true;
+  return shouldAutoAssistWithoutMention(text);
 }
 
 export async function ensureBoiBotUser(db: D1Database): Promise<void> {
@@ -851,7 +880,7 @@ export async function handleBoiReply(input: HandleBoiReplyInput): Promise<ChatMe
             detail: result?.detail ?? 'No provider available',
           });
           usedProvider = 'error';
-          replyText = 'Úi, Boi hơi lag mạng xíu nên chưa kịp nghĩ câu trả lời 😅 Hai đứa gọi lại `@boi` sau vài giây nhé!';
+          replyText = 'Úi, Boi hơi lag mạng xíu nên chưa kịp nghĩ câu trả lời 😅 Hai đứa nhắn lại `boi` sau vài giây nhé!';
         }
       }
     }

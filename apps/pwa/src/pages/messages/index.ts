@@ -244,7 +244,7 @@ export function renderMessagesPage(): RoutePage {
       <div class="messages-boi-suggest" hidden>
         <button type="button" class="messages-boi-chip" data-insert-boi>
           ${iconMarkup('sparkle', { size: 16 })}
-          <span><strong>@boi</strong> — Hỏi trợ lý AI của hai đứa</span>
+          <span><strong>boi</strong> — Gọi Boi AI (hoặc hỏi thẳng thời tiết, ăn gì...)</span>
         </button>
       </div>
       <div class="messages-reply-preview" hidden></div>
@@ -1358,14 +1358,14 @@ export function renderMessagesPage(): RoutePage {
 
   const updateBoiSuggestion = () => {
     const val = messageInput.value;
-    const shouldShow = /(?:^|\s)@(?:b|bo|boi)?$/i.test(val);
+    const shouldShow = /(?:^|\s)(?:@(?:b|bo|boi)?|boi)$/i.test(val);
     boiSuggestWrap.hidden = !shouldShow;
   };
 
   boiInsertButton.addEventListener('click', () => {
     triggerHaptic('tap');
-    messageInput.value = messageInput.value.replace(/(?:^|\s)@(?:b|bo|boi)?$/i, (match) =>
-      match.startsWith(' ') ? ' @boi ' : '@boi ',
+    messageInput.value = messageInput.value.replace(/(?:^|\s)(?:@(?:b|bo|boi)?|boi)$/i, (match) =>
+      match.startsWith(' ') ? ' boi ' : 'boi ',
     );
     boiSuggestWrap.hidden = true;
     autoExpandInput();
