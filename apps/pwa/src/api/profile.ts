@@ -9,6 +9,9 @@ export interface UpdateProfilePayload {
   loveStartDate?: string;
   birthday?: string | null;
   partnerBirthday?: string | null;
+  locationName?: string | null;
+  locationLat?: number | null;
+  locationLon?: number | null;
 }
 
 export function updateProfile(data: UpdateProfilePayload): Promise<{ user: User }> {
@@ -19,6 +22,9 @@ export function updateProfile(data: UpdateProfilePayload): Promise<{ user: User 
       partnerName: data.partnerName,
       birthday: data.birthday ?? undefined,
       partnerBirthday: data.partnerBirthday ?? undefined,
+      ...(data.locationName !== undefined ? { locationName: data.locationName ?? undefined } : {}),
+      ...(data.locationLat !== undefined ? { locationLat: data.locationLat ?? undefined } : {}),
+      ...(data.locationLon !== undefined ? { locationLon: data.locationLon ?? undefined } : {}),
     };
     preview.user = { ...preview.user, ...updates, updatedAt: new Date().toISOString() };
     if (data.loveStartDate) {

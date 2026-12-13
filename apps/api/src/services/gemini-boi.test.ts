@@ -54,7 +54,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       ADMIN_EMAIL: 'admin@couple.io.vn',
       ADMIN_PASSWORD: 'StrongAdminPassword123',
       GEMINI_API_KEY: 'test-gemini-key',
-      GEMINI_MODEL: 'gemini-3.6-flash',
+      GEMINI_MODEL: 'gemini-4-hydrogen',
       GEMINI_FALLBACK_MODEL: 'gemini-3.5-flash-lite',
       WORKERS_AI_MODEL: '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
       GEMINI_DAILY_LIMIT: '3',
@@ -129,11 +129,14 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     let lastRequestBody: Record<string, unknown> = {};
     const mockFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      if (url.includes('api.open-meteo.com')) {
+        return new Response(JSON.stringify({ current: { temperature_2m: 28, weather_code: 2 } }), { status: 200 });
+      }
       calledUrls.push(url);
       calledHeaders.push((init?.headers ?? {}) as Record<string, string>);
       lastRequestBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
       requestBodies.push(lastRequestBody);
-      if (url.includes('gemini-3.6-flash:')) {
+      if (url.includes('gemini-4-hydrogen:')) {
         return new Response('Rate limited', { status: 429 });
       }
       return new Response(
@@ -170,7 +173,7 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
 
     // Verify URL has no raw API key query param & uses x-goog-api-key header (search tool off by default on Free Tier)
     expect(calledUrls).toHaveLength(2);
-    expect(calledUrls[0]).toContain('gemini-3.6-flash:generateContent');
+    expect(calledUrls[0]).toContain('gemini-4-hydrogen:generateContent');
     expect(calledUrls[0]).not.toContain('key=');
     expect(calledUrls[1]).toContain('gemini-3.5-flash-lite:generateContent');
     expect(calledHeaders[0]['x-goog-api-key']).toBe('test-gemini-key');
@@ -347,7 +350,10 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
         cfCountry: 'VN',
         fetcher: vi.fn(async (input: RequestInfo | URL) => {
           const url = String(input);
-          if (url.includes('gemini-3.6-flash')) {
+          if (url.includes('/v1beta/models?')) {
+            return new Response(JSON.stringify({ models: [{ name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent'] }] }), { status: 200 });
+          }
+          if (url.includes('gemini-4-hydrogen')) {
             return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chào hai bạn!' }] } }] }), { status: 200 });
           }
           return new Response('Quota exceeded', { status: 429 });
@@ -359,8 +365,9 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(report.cfColo).toBe('SIN');
     expect(report.geminiApiKeyConfigured).toBe(true);
     expect(report.workersAiBindingConfigured).toBe(true);
+    expect(report.availableGeminiModels).toContain('gemini-4-hydrogen');
     expect(report.tiers).toHaveLength(3);
-    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-3.6-flash', ok: true, status: 200 });
+    expect(report.tiers[0]).toMatchObject({ tier: 1, provider: 'gemini', model: 'gemini-4-hydrogen', ok: true, status: 200 });
     expect(report.tiers[1]).toMatchObject({ tier: 2, provider: 'gemini', model: 'gemini-3.5-flash-lite', ok: false, status: 429 });
     expect(report.tiers[2]).toMatchObject({ tier: 3, provider: 'workers_ai', model: '@cf/aisingapore/gemma-sea-lion-v4-27b-it', ok: true, status: 200 });
     expect(JSON.stringify(report)).not.toContain('test-gemini-key');
@@ -415,5 +422,72 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
       env,
     );
     expect([401, 403]).toContain(forbiddenRes.status);
+  });
+
+  it('saves user location via PATCH /api/me and uses it in @boi weather & dining recommendations', async () => {
+    const app = createApp();
+    const patchRes = await app.request(
+      'http://localhost/api/me',
+      {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token1}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          locationName: 'Quận Hải Châu, Đà Nẵng',
+          locationLat: 16.0678,
+          locationLon: 108.2208,
+        }),
+      },
+      env,
+    );
+    expect(patchRes.status).toBe(200);
+    const patchJson = (await patchRes.json()) as { user: { locationName?: string; locationLat?: number; locationLon?: number } };
+    expect(patchJson.user.locationName).toBe('Quận Hải Châu, Đà Nẵng');
+    expect(patchJson.user.locationLat).toBe(16.0678);
+
+    const updatedUser1 = (await db.prepare('SELECT * FROM users WHERE id = ?').bind('u_minh').first<UserRow>())!;
+    let capturedWeatherUrl = '';
+    let capturedSysPrompt = '';
+    const locFetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('api.open-meteo.com')) {
+        capturedWeatherUrl = url;
+        return new Response(
+          JSON.stringify({
+            current: { temperature_2m: 26, weather_code: 1 },
+            daily: {
+              time: ['2026-12-13'],
+              weather_code: [1],
+              temperature_2m_min: [22],
+              temperature_2m_max: [28],
+              precipitation_probability_max: [10],
+            },
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      const body = JSON.parse(String(init?.body ?? '{}')) as { systemInstruction?: { parts?: Array<{ text?: string }> } };
+      capturedSysPrompt = body.systemInstruction?.parts?.[0]?.text ?? '';
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Ở Hải Châu Đà Nẵng tối nay trời mát 26°C, hai bạn đi ăn mì Quảng hoặc bánh tráng cuốn thịt heo nhé!' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const reply = await handleBoiReply({
+      env,
+      config: resolveConfig(env),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_loc_food', '@boi tối nay ăn gì ngon nhỉ?'),
+      triggerUser: updatedUser1,
+      partner: user2,
+      fetcher: locFetcher,
+    });
+
+    expect(capturedWeatherUrl).toContain('latitude=16.0678&longitude=108.2208');
+    expect(capturedSysPrompt).toContain('Quận Hải Châu, Đà Nẵng');
+    expect(reply?.text).toContain('Đà Nẵng');
   });
 });

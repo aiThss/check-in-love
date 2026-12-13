@@ -40,6 +40,8 @@ export interface WorkerEnv {
   MOCK_EMAIL?: string;
 
   GEMINI_API_KEY?: string;
+  GEMINI_API_BASE_URL?: string;
+  GEMINI_PROXY_SECRET?: string;
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
   WORKERS_AI_MODEL?: string;
@@ -82,6 +84,8 @@ export interface AppConfig {
   MOCK_EMAIL: boolean;
 
   GEMINI_API_KEY: string;
+  GEMINI_API_BASE_URL: string;
+  GEMINI_PROXY_SECRET: string;
   GEMINI_MODEL: string;
   GEMINI_FALLBACK_MODEL: string;
   WORKERS_AI_MODEL: string;
@@ -147,7 +151,9 @@ export function resolveConfig(raw?: Partial<WorkerEnv>): AppConfig {
     MOCK_EMAIL: parseBool(src.MOCK_EMAIL, nodeEnv === 'test'),
 
     GEMINI_API_KEY: (src.GEMINI_API_KEY ?? '').trim(),
-    GEMINI_MODEL: (src.GEMINI_MODEL ?? 'gemini-3.6-flash').trim() || 'gemini-3.6-flash',
+    GEMINI_API_BASE_URL: (src.GEMINI_API_BASE_URL ?? 'https://generativelanguage.googleapis.com').trim().replace(/\/+$/, ''),
+    GEMINI_PROXY_SECRET: (src.GEMINI_PROXY_SECRET ?? '').trim(),
+    GEMINI_MODEL: (src.GEMINI_MODEL ?? 'gemini-4-hydrogen').trim() || 'gemini-4-hydrogen',
     GEMINI_FALLBACK_MODEL: (src.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
     WORKERS_AI_MODEL: (src.WORKERS_AI_MODEL ?? '@cf/aisingapore/gemma-sea-lion-v4-27b-it').trim() || '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
     GEMINI_DAILY_LIMIT: parseIntSafe(src.GEMINI_DAILY_LIMIT, 60),

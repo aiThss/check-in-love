@@ -10,6 +10,7 @@ import {
 import { toCoupleDto, toUserDto } from '../db/types';
 import { authenticate } from '../middleware/auth';
 import { emitRealtimeEvent } from '../services/realtime';
+import { geocodeLocationName } from '../services/gemini-boi';
 import { deleteStoredFile, isUploadedFile, saveUploadedImage } from '../services/storage';
 import { listUserSessions, revokeAllUserSessions, revokeSession } from '../services/sessions';
 import { recalculateCoupleStreak } from '../services/streak';
@@ -24,6 +25,9 @@ const updateProfileSchema = z.object({
   loveStartDate: z.string().trim().max(40).nullable().optional(),
   birthday: z.string().trim().max(40).nullable().optional(),
   partnerBirthday: z.string().trim().max(40).nullable().optional(),
+  locationName: z.string().trim().max(100).nullable().optional(),
+  locationLat: z.number().min(-90).max(90).nullable().optional(),
+  locationLon: z.number().min(-180).max(180).nullable().optional(),
 });
 
 const reminderSchema = z.object({
@@ -75,12 +79,49 @@ meRoutes.patch('/me', authenticate, async (c) => {
     data.partnerBirthday !== undefined ? data.partnerBirthday : user.partner_birthday;
   const nextPartnerBirthday = rawNextPartnerBirthday ?? partner?.birthday ?? null;
 
+  let nextLocationName = user.location_name ?? null;
+  let nextLocationLat = typeof user.location_lat === 'number' ? user.location_lat : null;
+  let nextLocationLon = typeof user.location_lon === 'number' ? user.location_lon : null;
+
+  if (data.locationName !== undefined) {
+    const cleaned = (data.locationName ?? '').trim();
+    if (!cleaned) {
+      nextLocationName = null;
+      nextLocationLat = null;
+      nextLocationLon = null;
+    } else {
+      nextLocationName = cleaned;
+      if (typeof data.locationLat === 'number' && typeof data.locationLon === 'number') {
+        nextLocationLat = data.locationLat;
+        nextLocationLon = data.locationLon;
+      } else {
+        const coords = await geocodeLocationName(cleaned);
+        nextLocationLat = coords ? coords.lat : null;
+        nextLocationLon = coords ? coords.lon : null;
+      }
+    }
+  } else if (data.locationLat !== undefined || data.locationLon !== undefined) {
+    nextLocationLat = data.locationLat ?? null;
+    nextLocationLon = data.locationLon ?? null;
+  }
+
   await execute(
     c.env.DB,
     `UPDATE users
-     SET display_name = ?, partner_name = ?, birthday = ?, partner_birthday = ?, updated_at = ?
+     SET display_name = ?, partner_name = ?, birthday = ?, partner_birthday = ?,
+         location_name = ?, location_lat = ?, location_lon = ?, updated_at = ?
      WHERE id = ?`,
-    [nextDisplayName, nextPartnerName, nextBirthday, nextPartnerBirthday, nowIso, user.id],
+    [
+      nextDisplayName,
+      nextPartnerName,
+      nextBirthday,
+      nextPartnerBirthday,
+      nextLocationName,
+      nextLocationLat,
+      nextLocationLon,
+      nowIso,
+      user.id,
+    ],
   );
 
   if (data.loveStartDate !== undefined && user.couple_id) {

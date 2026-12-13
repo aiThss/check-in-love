@@ -46,6 +46,9 @@ export interface UserRow {
   partner_avatar_url: string | null;
   birthday: string | null;
   partner_birthday: string | null;
+  location_name?: string | null;
+  location_lat?: number | null;
+  location_lon?: number | null;
   trusted_devices_json: string;
   fcm_tokens_json: string;
   reminder_enabled: number;
@@ -242,6 +245,9 @@ export function toUserDto(row: UserRow) {
     partnerAvatarUrl: row.partner_avatar_url ?? undefined,
     birthday: row.birthday ?? undefined,
     partnerBirthday: row.partner_birthday ?? undefined,
+    locationName: row.location_name ?? undefined,
+    locationLat: typeof row.location_lat === 'number' ? row.location_lat : undefined,
+    locationLon: typeof row.location_lon === 'number' ? row.location_lon : undefined,
     reminderEnabled: Boolean(row.reminder_enabled),
     reminderTime: row.reminder_time,
     reminderTimezone: row.reminder_timezone,
@@ -260,6 +266,9 @@ export function toPartnerSummaryDto(row: UserRow) {
     displayName: row.display_name,
     avatarUrl: row.avatar_url ?? undefined,
     birthday: row.birthday ?? undefined,
+    locationName: row.location_name ?? undefined,
+    locationLat: typeof row.location_lat === 'number' ? row.location_lat : undefined,
+    locationLon: typeof row.location_lon === 'number' ? row.location_lon : undefined,
     email: row.email ?? undefined,
   };
 }

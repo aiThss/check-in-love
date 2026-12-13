@@ -642,8 +642,172 @@ export function renderProfilePage(): HTMLElement {
     });
     bdayCard.append(bdayHead, bdayGrid, saveBdayCtrl.element);
 
+    // Location Settings Card (for @boi AI weather & dining recommendations)
+    const locationCard = document.createElement('div');
+    locationCard.className = 'p-profile-card location-settings-card';
+    const partnerLocText = partner?.locationName
+      ? `Người ấy: ${escapeHtml(partner.locationName)}`
+      : 'Giúp @boi AI trả lời thời tiết & gợi ý ăn uống đúng chỗ bạn ở';
+
+    const locHead = document.createElement('div');
+    locHead.style.cssText = 'display:flex;align-items:center;gap:10px;';
+    locHead.innerHTML = `
+      <span style="width:36px;height:36px;border-radius:12px;background:var(--accent-soft, var(--neutral-100));color:var(--accent, var(--text-primary));display:grid;place-items:center;flex-shrink:0;">
+        ${iconMarkup('map', { size: 20 })}
+      </span>
+      <div style="min-width:0;">
+        <strong style="display:block;font-size:14px;">Vị trí của bạn (cho @boi AI)</strong>
+        <span class="u-text-secondary" style="font-size:12px;display:block;">${partnerLocText}</span>
+      </div>
+    `;
+
+    const locInputWrap = document.createElement('div');
+    locInputWrap.style.cssText = 'display:flex;gap:8px;align-items:center;';
+    const locInput = document.createElement('input');
+    locInput.type = 'text';
+    locInput.id = 'profile-location-input';
+    locInput.className = 'c-input';
+    locInput.setAttribute('list', 'vn-location-presets');
+    locInput.placeholder = 'VD: Cầu Giấy, Hà Nội hoặc Quận 1, TP.HCM';
+    locInput.value = user.locationName || '';
+    locInput.maxLength = 100;
+    locInput.style.cssText = 'flex:1;min-width:0;';
+
+    const datalist = document.createElement('datalist');
+    datalist.id = 'vn-location-presets';
+    [
+      'Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Đà Lạt', 'Hải Phòng',
+      'Cần Thơ', 'Huế', 'Nha Trang', 'Vũng Tàu', 'Phú Quốc',
+      'Quy Nhơn', 'Bình Dương', 'Biên Hòa', 'Hạ Long', 'Sa Pa',
+      'Vinh', 'Buôn Ma Thuột', 'Thanh Hóa', 'Hải Dương', 'Nam Định',
+      'Bắc Ninh', 'Thái Nguyên', 'Ninh Bình',
+    ].forEach((city) => {
+      const opt = document.createElement('option');
+      opt.value = city;
+      datalist.appendChild(opt);
+    });
+
+    let pendingLat: number | null = typeof user.locationLat === 'number' ? user.locationLat : null;
+    let pendingLon: number | null = typeof user.locationLon === 'number' ? user.locationLon : null;
+    locInput.addEventListener('input', () => {
+      pendingLat = null;
+      pendingLon = null;
+    });
+
+    const gpsBtnCtrl = createButton({
+      label: 'GPS',
+      variant: 'secondary',
+      size: 'sm',
+      pill: true,
+      leadingIcon: 'map',
+      onClick: async () => {
+        if (!navigator.geolocation) {
+          showToast('Trình duyệt này không hỗ trợ lấy vị trí GPS.', 'error');
+          return;
+        }
+        gpsBtnCtrl.setLoading(true, 'Đang định vị...');
+        try {
+          const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: false,
+              timeout: 10000,
+              maximumAge: 300000,
+            });
+          });
+          const lat = Number(pos.coords.latitude.toFixed(5));
+          const lon = Number(pos.coords.longitude.toFixed(5));
+          pendingLat = lat;
+          pendingLon = lon;
+          let resolvedName = `${lat}, ${lon}`;
+          try {
+            const geoRes = await fetch(
+              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=vi`,
+            );
+            if (geoRes.ok) {
+              const g = (await geoRes.json()) as {
+                locality?: string;
+                city?: string;
+                principalSubdivision?: string;
+              };
+              const parts = [g.locality, g.city || g.principalSubdivision]
+                .map((s) => (s || '').trim())
+                .filter(Boolean);
+              const unique = parts.filter((v, idx) => parts.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx);
+              if (unique.length > 0) resolvedName = unique.join(', ');
+            }
+          } catch {
+            // Keep coordinates fallback if reverse geocoding is unreachable
+          }
+          locInput.value = resolvedName;
+          showToast(`Đã lấy vị trí: ${resolvedName}. Bấm "Lưu vị trí" để xác nhận!`, 'success');
+        } catch (err) {
+          const geoErr = err as GeolocationPositionError | Error;
+          const msg =
+            'code' in geoErr && geoErr.code === 1
+              ? 'Bạn chưa cấp quyền vị trí. Hãy tự gõ tên quận/thành phố bên cạnh nhé!'
+              : 'Chưa lấy được GPS, bạn có thể gõ tay tên khu vực nhé!';
+          showToast(msg, 'info');
+        } finally {
+          gpsBtnCtrl.setLoading(false);
+        }
+      },
+    });
+    locInputWrap.append(locInput, datalist, gpsBtnCtrl.element);
+
+    const locActions = document.createElement('div');
+    locActions.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+    const saveLocCtrl = createButton({
+      label: 'Lưu vị trí',
+      variant: 'secondary',
+      size: 'sm',
+      pill: true,
+      leadingIcon: 'check',
+      onClick: async () => {
+        const nameVal = locInput.value.trim();
+        saveLocCtrl.setLoading(true, 'Đang lưu...');
+        try {
+          await updateProfile({
+            locationName: nameVal || null,
+            locationLat: nameVal ? pendingLat : null,
+            locationLon: nameVal ? pendingLon : null,
+          });
+          showToast(nameVal ? `Đã lưu vị trí: ${nameVal}` : 'Đã xoá vị trí đã lưu.', 'success');
+          void loadProfile();
+        } catch (err) {
+          showToast('Không lưu được vị trí: ' + (err as Error).message, 'error');
+        } finally {
+          saveLocCtrl.setLoading(false);
+        }
+      },
+    });
+    locActions.appendChild(saveLocCtrl.element);
+
+    if (user.locationName) {
+      const clearLocCtrl = createButton({
+        label: 'Xoá vị trí',
+        variant: 'ghost',
+        size: 'sm',
+        pill: true,
+        onClick: async () => {
+          clearLocCtrl.setLoading(true, 'Đang xoá...');
+          try {
+            await updateProfile({ locationName: null, locationLat: null, locationLon: null });
+            showToast('Đã xoá vị trí của bạn.', 'success');
+            void loadProfile();
+          } catch (err) {
+            showToast('Không xoá được vị trí: ' + (err as Error).message, 'error');
+          } finally {
+            clearLocCtrl.setLoading(false);
+          }
+        },
+      });
+      locActions.appendChild(clearLocCtrl.element);
+    }
+
+    locationCard.append(locHead, locInputWrap, locActions);
+
     settingsContainer.appendChild(
-      buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, cardsRow, recapRow]), bdayCard),
+      buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, cardsRow, recapRow]), bdayCard, locationCard),
     );
 
     // ── Section 2: Giao diện (Theme + Free Accent Picker + Reduced Motion) ──

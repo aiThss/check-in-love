@@ -18,6 +18,9 @@ export interface User {
   partnerAvatarUrl?: string;
   birthday?: string;
   partnerBirthday?: string;
+  locationName?: string;
+  locationLat?: number;
+  locationLon?: number;
   role: UserRole;
   status: UserStatus;
   coupleId: string;
