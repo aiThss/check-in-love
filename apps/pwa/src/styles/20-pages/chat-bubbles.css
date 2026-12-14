@@ -369,7 +369,8 @@
     font-weight: var(--font-weight-bold);
   }
 
-  .chat-text-bubble.is-ai-boi {
+  .chat-text-bubble.is-ai-boi,
+  .chat-bubble.has-photo.is-ai-boi {
     background-color: var(--surface-elevated);
     border-color: var(--gold-border);
   }

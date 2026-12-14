@@ -405,7 +405,7 @@ export function createMessageView(
 
   const bubble = document.createElement('div');
   bubble.className = hasPhoto
-    ? `chat-bubble has-photo${isSticker ? ' is-sticker' : ''}`
+    ? `chat-bubble has-photo${isSticker ? ' is-sticker' : ''}${isAiBoi ? ' is-ai-boi' : ''}`
     : `chat-text-bubble${isAiBoi ? ' is-ai-boi' : ''}`;
   if (isAiBoi) {
     const aiBadge = document.createElement('div');

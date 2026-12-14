@@ -4,7 +4,14 @@ import { resolveConfig, type WorkerEnv, type WorkersAiBinding } from '../config/
 import { createTestD1Database, MemoryR2Bucket } from '../db/sqlite-test-d1';
 import type { ChatMessageRow, UserRow } from '../db/types';
 import { signJwt } from '../utils/crypto';
-import { BOI_BOT_USER_ID, ensureBoiBotUser, handleBoiReply, runBoiHealthCheck, shouldInvokeBoi } from './gemini-boi';
+import {
+  BOI_BOT_USER_ID,
+  ensureBoiBotUser,
+  handleBoiReply,
+  isImageGenerationRequest,
+  runBoiHealthCheck,
+  shouldInvokeBoi,
+} from './gemini-boi';
 
 describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => {
   const secret = 'test-jwt-secret-key-min-32-chars!!';
@@ -195,9 +202,17 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(calledHeaders[0]['x-goog-api-key']).toBe('test-gemini-key');
     expect(requestBodies[0].tools).toBeUndefined();
 
-    // Verify thinkingConfig (flash-lite -> minimal), maxOutputTokens 2560, VN timestamp & leading model message stripped
-    const tier1GenCfg = requestBodies[0].generationConfig as { thinkingConfig?: { thinkingLevel?: string }; maxOutputTokens?: number };
-    expect(tier1GenCfg.thinkingConfig?.thinkingLevel).toBe('minimal');
+    // Verify thinkingConfig (gemini-4-hydrogen -> low without temperature/topP, flash-lite -> minimal), VN timestamp & leading model message stripped
+    const tier1GenCfg = requestBodies[0].generationConfig as {
+      thinkingConfig?: { thinkingLevel?: string };
+      maxOutputTokens?: number;
+      temperature?: number;
+      topP?: number;
+    };
+    expect(tier1GenCfg.thinkingConfig?.thinkingLevel).toBe('low');
+    expect(tier1GenCfg.maxOutputTokens).toBe(8192);
+    expect(tier1GenCfg.temperature).toBeUndefined();
+    expect(tier1GenCfg.topP).toBeUndefined();
     const genCfg = lastRequestBody.generationConfig as { thinkingConfig?: { thinkingLevel?: string }; maxOutputTokens?: number };
     expect(genCfg.thinkingConfig?.thinkingLevel).toBe('minimal');
     expect(genCfg.maxOutputTokens).toBe(2560);
@@ -505,5 +520,185 @@ describe('@boi Hybrid AI Assistant (Gemini 3.x + Cloudflare Workers AI)', () => 
     expect(capturedWeatherUrl).toContain('latitude=16.0678&longitude=108.2208');
     expect(capturedSysPrompt).toContain('Quận Hải Châu, Đà Nẵng');
     expect(reply?.text).toContain('Đà Nẵng');
+  });
+
+  it('retries without thinkingConfig when Gemini rejects Thinking level with a space-separated 400 error', async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const retryFetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const parsed = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+      bodies.push(parsed);
+      if (bodies.length === 1) {
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 400,
+              message: 'Thinking level MINIMAL is not supported for this model. Please retry with other thinking level.',
+              status: 'INVALID_ARGUMENT',
+            },
+          }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: 'Chào hai bạn trẻ nha!' }] } }] }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const reply = await handleBoiReply({
+      env,
+      config: resolveConfig(env),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_retry_think', '@boi chào một câu'),
+      triggerUser: user1,
+      partner: user2,
+      fetcher: retryFetch,
+    });
+
+    expect(bodies).toHaveLength(2);
+    expect((bodies[0].generationConfig as { thinkingConfig?: unknown }).thinkingConfig).toEqual({ thinkingLevel: 'low' });
+    expect((bodies[1].generationConfig as { thinkingConfig?: unknown }).thinkingConfig).toBeUndefined();
+    expect(reply?.text).toBe('Chào hai bạn trẻ nha!');
+  });
+
+  it('detects image generation requests accurately without colliding with text mindmaps or partner chat', () => {
+    expect(isImageGenerationRequest('boi vẽ ảnh hai đứa uống trà sữa')).toBe(true);
+    expect(isImageGenerationRequest('@boi tạo ảnh mèo đội vương miện')).toBe(true);
+    expect(isImageGenerationRequest('vẽ ảnh cặp đôi dưới mưa hoa anh đào')).toBe(true);
+    expect(isImageGenerationRequest('tạo hình chibi hai đứa ôm nhau')).toBe(true);
+    expect(shouldInvokeBoi('vẽ ảnh cặp đôi dưới mưa hoa anh đào')).toBe(true);
+
+    // Must NOT treat text mindmaps or direct partner chat as image generation
+    expect(isImageGenerationRequest('boi vẽ sơ đồ tư duy về du lịch Đà Lạt')).toBe(false);
+    expect(isImageGenerationRequest('anh ơi vẽ ảnh đi')).toBe(false);
+    expect(isImageGenerationRequest('hôm nay em vừa vẽ bức tranh đẹp lắm')).toBe(false);
+    expect(isImageGenerationRequest('boi thời tiết Hà Nội hôm nay sao?')).toBe(false);
+  });
+
+  it('generates images via Gemini image tier and falls back to Cloudflare Workers AI Flux when Gemini image tiers fail', async () => {
+    // Minimal valid 1x1 PNG bytes (base64)
+    const tinyPngB64 =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    // Case 1: Gemini Image Tier 1 succeeds -> saves to R2 and inserts type='image' chat_message
+    const calledUrls: string[] = [];
+    const geminiImageFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calledUrls.push(url);
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        generationConfig?: { responseModalities?: string[]; maxOutputTokens?: number };
+      };
+      expect(body.generationConfig?.responseModalities).toEqual(['TEXT', 'IMAGE']);
+      expect(body.generationConfig?.maxOutputTokens).toBeUndefined();
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { text: 'Ảnh hai bạn ở Đà Lạt đây nè!' },
+                  { inlineData: { mimeType: 'image/png', data: tinyPngB64 } },
+                ],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as unknown as typeof fetch;
+
+    const reply1 = await handleBoiReply({
+      env,
+      config: resolveConfig(env),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_img_1', 'boi vẽ ảnh hai đứa uống cà phê ở Đà Lạt'),
+      triggerUser: user1,
+      partner: user2,
+      fetcher: geminiImageFetch,
+    });
+
+    expect(calledUrls).toHaveLength(1);
+    expect(calledUrls[0]).toContain('gemini-3.1-flash-lite-image:generateContent');
+    expect(reply1).not.toBeNull();
+    expect(reply1!.type).toBe('image');
+    expect(reply1!.image_url).toMatch(/\/uploads\/messages\/.+\.png$/);
+    expect(reply1!.storage_path).toMatch(/^messages\/.+\.png$/);
+    expect(reply1!.text).toContain('Đà Lạt');
+    expect(JSON.parse(reply1!.system_event_json ?? '{}')).toMatchObject({
+      kind: 'ai_boi',
+      provider: 'gemini',
+      model: 'gemini-3.1-flash-lite-image',
+      mediaKind: 'image',
+    });
+
+    // Case 2: Both Gemini image tiers fail (429) -> falls back to Cloudflare Workers AI Flux
+    const aiMock: WorkersAiBinding = {
+      run: vi.fn(async (model: string) => {
+        if (model.includes('flux')) {
+          return { image: tinyPngB64 };
+        }
+        return { response: 'A cute pastel corgi wearing a crown' };
+      }),
+    };
+    const envWithAi: WorkerEnv = { ...env, AI: aiMock };
+    const failGeminiFetch = vi.fn(async () => new Response('Quota exceeded', { status: 429 })) as unknown as typeof fetch;
+
+    const reply2 = await handleBoiReply({
+      env: envWithAi,
+      config: resolveConfig(envWithAi),
+      coupleId: 'couple_ai',
+      triggerMessage: makeTrigger('msg_img_2', 'boi tạo ảnh chú chó corgi đội vương miện'),
+      triggerUser: user1,
+      partner: user2,
+      fetcher: failGeminiFetch,
+    });
+
+    expect(reply2).not.toBeNull();
+    expect(reply2!.type).toBe('image');
+    expect(reply2!.storage_path).toMatch(/^messages\/.+\.png$/);
+    expect(JSON.parse(reply2!.system_event_json ?? '{}')).toMatchObject({
+      kind: 'ai_boi',
+      provider: 'workers_ai',
+      model: '@cf/black-forest-labs/flux-1-schnell',
+      mediaKind: 'image',
+    });
+
+    // Case 3: Health check with testImage: true probes image tiers
+    const health = await runBoiHealthCheck(
+      envWithAi,
+      resolveConfig(envWithAi),
+      {
+        testImage: true,
+        fetcher: vi.fn(async (input: RequestInfo | URL) => {
+          const url = String(input);
+          if (url.includes('/v1beta/models?')) {
+            return new Response(
+              JSON.stringify({
+                models: [
+                  { name: 'models/gemini-4-hydrogen', supportedGenerationMethods: ['generateContent'] },
+                  { name: 'models/gemini-3.1-flash-lite-image', supportedGenerationMethods: ['generateContent'] },
+                  { name: 'models/gemini-nano-banana-2.1', supportedGenerationMethods: ['generateContent'] },
+                ],
+              }),
+              { status: 200 },
+            );
+          }
+          if (url.includes('image') || url.includes('banana')) {
+            return new Response(
+              JSON.stringify({ candidates: [{ content: { parts: [{ inlineData: { mimeType: 'image/png', data: tinyPngB64 } }] } }] }),
+              { status: 200 },
+            );
+          }
+          return new Response(
+            JSON.stringify({ candidates: [{ content: { parts: [{ text: 'OK' }] } }] }),
+            { status: 200 },
+          );
+        }) as unknown as typeof fetch,
+      },
+    );
+
+    expect(health.availableImageModels).toEqual(['gemini-3.1-flash-lite-image', 'gemini-nano-banana-2.1']);
+    expect(health.imageTiers).toHaveLength(3);
+    expect(health.imageTiers?.every((t) => t.ok && (t.bytes ?? 0) > 0)).toBe(true);
   });
 });

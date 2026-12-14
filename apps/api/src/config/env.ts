@@ -44,7 +44,10 @@ export interface WorkerEnv {
   GEMINI_PROXY_SECRET?: string;
   GEMINI_MODEL?: string;
   GEMINI_FALLBACK_MODEL?: string;
+  GEMINI_IMAGE_MODEL?: string;
+  GEMINI_IMAGE_FALLBACK_MODEL?: string;
   WORKERS_AI_MODEL?: string;
+  WORKERS_AI_IMAGE_MODEL?: string;
   GEMINI_DAILY_LIMIT?: string;
 
   GITHUB_WEBHOOK_SECRET?: string;
@@ -88,7 +91,10 @@ export interface AppConfig {
   GEMINI_PROXY_SECRET: string;
   GEMINI_MODEL: string;
   GEMINI_FALLBACK_MODEL: string;
+  GEMINI_IMAGE_MODEL: string;
+  GEMINI_IMAGE_FALLBACK_MODEL: string;
   WORKERS_AI_MODEL: string;
+  WORKERS_AI_IMAGE_MODEL: string;
   GEMINI_DAILY_LIMIT: number;
 
   GITHUB_WEBHOOK_SECRET: string;
@@ -155,7 +161,12 @@ export function resolveConfig(raw?: Partial<WorkerEnv>): AppConfig {
     GEMINI_PROXY_SECRET: (src.GEMINI_PROXY_SECRET ?? '').trim(),
     GEMINI_MODEL: (src.GEMINI_MODEL ?? 'gemini-4-hydrogen').trim() || 'gemini-4-hydrogen',
     GEMINI_FALLBACK_MODEL: (src.GEMINI_FALLBACK_MODEL ?? 'gemini-3.5-flash-lite').trim() || 'gemini-3.5-flash-lite',
+    GEMINI_IMAGE_MODEL: (src.GEMINI_IMAGE_MODEL ?? 'gemini-3.1-flash-lite-image').trim() || 'gemini-3.1-flash-lite-image',
+    GEMINI_IMAGE_FALLBACK_MODEL:
+      (src.GEMINI_IMAGE_FALLBACK_MODEL ?? 'gemini-nano-banana-2.1').trim() || 'gemini-nano-banana-2.1',
     WORKERS_AI_MODEL: (src.WORKERS_AI_MODEL ?? '@cf/aisingapore/gemma-sea-lion-v4-27b-it').trim() || '@cf/aisingapore/gemma-sea-lion-v4-27b-it',
+    WORKERS_AI_IMAGE_MODEL:
+      (src.WORKERS_AI_IMAGE_MODEL ?? '@cf/black-forest-labs/flux-1-schnell').trim() || '@cf/black-forest-labs/flux-1-schnell',
     GEMINI_DAILY_LIMIT: parseIntSafe(src.GEMINI_DAILY_LIMIT, 60),
 
     GITHUB_WEBHOOK_SECRET: (src.GITHUB_WEBHOOK_SECRET ?? '').trim(),

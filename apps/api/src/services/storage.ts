@@ -216,6 +216,41 @@ export async function saveUploadedImage(
   return { url, storagePath: key };
 }
 
+export async function saveGeneratedImageBytes(
+  bucket: R2Bucket,
+  config: AppConfig,
+  bytes: Uint8Array,
+  declaredMime: string,
+  folder: 'messages' | 'occasion-cards' = 'messages',
+): Promise<StoredUpload> {
+  const maxBytes = config.MAX_UPLOAD_MB * 1024 * 1024;
+  if (bytes.byteLength <= 0) {
+    throw new AppError('Ảnh tạo ra trống', 502, 'EMPTY_GENERATED_IMAGE');
+  }
+  if (bytes.byteLength > maxBytes) {
+    throw new AppError(`Ảnh tạo ra vượt quá giới hạn ${config.MAX_UPLOAD_MB}MB`, 413, 'FILE_TOO_LARGE');
+  }
+
+  const detected = detectImageType(bytes, declaredMime || 'image/png');
+  if (!detected) {
+    throw new AppError('Định dạng ảnh tạo ra không hợp lệ', 502, 'INVALID_IMAGE_TYPE');
+  }
+
+  const now = new Date();
+  const monthKey = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+  const key = `${folder}/${monthKey}/${crypto.randomUUID()}.${detected.ext}`;
+
+  await bucket.put(key, bytes, {
+    httpMetadata: {
+      contentType: detected.mime,
+      cacheControl: 'private, max-age=1800',
+    },
+  });
+
+  const url = `${config.PUBLIC_BASE_URL}/uploads/${key}`;
+  return { url, storagePath: key };
+}
+
 export async function deleteStoredFile(
   bucket: R2Bucket | undefined,
   storagePathOrUrl: string | null | undefined,

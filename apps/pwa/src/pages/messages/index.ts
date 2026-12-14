@@ -244,7 +244,7 @@ export function renderMessagesPage(): RoutePage {
       <div class="messages-boi-suggest" hidden>
         <button type="button" class="messages-boi-chip" data-insert-boi>
           ${iconMarkup('sparkle', { size: 16 })}
-          <span><strong>boi</strong> — Gọi Boi AI (hoặc hỏi thẳng thời tiết, ăn gì...)</span>
+          <span><strong>boi</strong> — Gọi Boi AI (hỏi thời tiết, ăn gì, vẽ ảnh...)</span>
         </button>
       </div>
       <div class="messages-reply-preview" hidden></div>
