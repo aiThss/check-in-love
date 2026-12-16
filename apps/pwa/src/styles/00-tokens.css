@@ -92,11 +92,27 @@
     --color-info-soft: #dbeafe;
 
     /* ── Selective Glass (MIX: B — ONLY nav, sheet, composer) ──── */
-    --glass-blur: blur(18px) saturate(165%);
+    --glass-blur: var(--glass-blur-regular);
     --glass-nav-bg: rgba(255, 248, 244, 0.84);
     --glass-nav-border: rgba(120, 45, 72, 0.15);
     --glass-sheet-bg: rgba(255, 248, 244, 0.94);
     --glass-composer-bg: rgba(255, 248, 244, 0.88);
+
+    /* ── Liquid Glass v3 — 3 độ dày + scrim (dùng qua glass.css) ── */
+    --glass-blur-scrim: blur(6px);
+    --glass-blur-thin: blur(10px) saturate(150%);
+    --glass-blur-regular: blur(16px) saturate(165%);
+    --glass-blur-thick: blur(24px) saturate(180%);
+    --glass-fill-thin: rgba(255, 250, 247, 0.52);
+    --glass-fill-regular: rgba(255, 249, 245, 0.7);
+    --glass-fill-thick: rgba(255, 248, 244, 0.84);
+    --glass-tint-strength: 7%;
+    --glass-tint: color-mix(in oklab, var(--accent-600) var(--glass-tint-strength), transparent);
+    --glass-rim: linear-gradient(160deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.25) 38%, rgba(255, 255, 255, 0.08) 62%, rgba(255, 255, 255, 0.6) 100%);
+    --glass-specular-color: rgba(255, 255, 255, 0.55);
+    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 -1px 0 rgba(255, 255, 255, 0.25), inset 0 0 0 0.5px rgba(255, 255, 255, 0.35);
+    --glass-shadow: 0 10px 30px -8px rgba(110, 28, 58, 0.2), 0 2px 6px -2px rgba(110, 28, 58, 0.1);
+    --glass-shadow-lg: 0 22px 48px -12px rgba(90, 18, 44, 0.28), 0 4px 12px -4px rgba(90, 18, 44, 0.12);
 
     /* ── Editorial Paper Grain SVG ─────────────────────────────── */
     --editorial-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.15 0 0 0 0 0.22 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
@@ -170,6 +186,10 @@
     --ease-standard: cubic-bezier(0.2, 0, 0, 1);
     --ease-emphasized: cubic-bezier(0.3, 0, 0.1, 1);
     --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* Lò xo thật (fallback cubic-bezier; trình duyệt hỗ trợ linear() sẽ ghi đè bên dưới) */
+    --ease-spring-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-spring-soft: cubic-bezier(0.25, 1.25, 0.5, 1);
+    --duration-spring: 520ms;
 
     /* ── Layout & Safe Area ────────────────────────────────────── */
     --nav-height: 82px;
@@ -271,6 +291,16 @@
     --glass-nav-border: rgba(255, 255, 255, 0.14);
     --glass-sheet-bg: rgba(33, 33, 39, 0.94);
     --glass-composer-bg: rgba(28, 28, 34, 0.86);
+
+    --glass-fill-thin: rgba(30, 31, 40, 0.48);
+    --glass-fill-regular: rgba(26, 27, 37, 0.66);
+    --glass-fill-thick: rgba(22, 23, 32, 0.82);
+    --glass-tint-strength: 9%;
+    --glass-rim: linear-gradient(160deg, rgba(255, 255, 255, 0.32) 0%, rgba(255, 255, 255, 0.08) 40%, rgba(255, 255, 255, 0.03) 62%, rgba(255, 255, 255, 0.18) 100%);
+    --glass-specular-color: rgba(255, 255, 255, 0.1);
+    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04), inset 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+    --glass-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55), 0 2px 6px -2px rgba(0, 0, 0, 0.35);
+    --glass-shadow-lg: 0 24px 56px -12px rgba(0, 0, 0, 0.62), 0 4px 12px -4px rgba(0, 0, 0, 0.4);
 
     --elev-1: 0 4px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     --elev-2: 0 12px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.09);
@@ -479,6 +509,36 @@
       --accent-600: var(--accent-custom-dark-solid-p3, var(--accent-custom-dark-solid-bg, #e0246a));
       --accent-700: var(--accent-custom-dark-ink-p3, var(--accent-custom-dark-ink-on-paper, #ff8fb6));
     }
+  }
+
+  /* ── Spring easing thật qua linear() (Chrome 113+/WebView, Safari 17.2+) ── */
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root {
+      --ease-spring-bouncy: linear(0, 0.092, 0.305, 0.557, 0.791, 0.974, 1.092, 1.151, 1.162, 1.141, 1.104, 1.063, 1.026, 0.999, 0.982, 0.974, 0.974, 0.978, 0.985, 0.991, 0.997, 1.001, 1.003, 1.004, 1.004, 1.003, 1.002, 1.001, 1, 1, 1);
+      --ease-spring-soft: linear(0, 0.098, 0.306, 0.531, 0.726, 0.871, 0.965, 1.018, 1.042, 1.046, 1.04, 1.03, 1.02, 1.011, 1.005, 1.001, 0.999, 0.998, 0.998, 0.998, 0.999, 0.999, 1, 1, 1);
+    }
+  }
+
+  /* ── Glass "lite": máy yếu / người dùng giảm trong suốt → bỏ blur, giữ tint + viền + vệt sáng ── */
+  :root[data-glass='lite'] {
+    --glass-blur-scrim: none;
+    --glass-blur-thin: none;
+    --glass-blur-regular: none;
+    --glass-blur-thick: none;
+    --glass-fill-thin: rgba(255, 249, 245, 0.94);
+    --glass-fill-regular: rgba(255, 249, 245, 0.96);
+    --glass-fill-thick: rgba(255, 248, 244, 0.98);
+    --glass-nav-bg: rgba(255, 248, 244, 0.97);
+    --glass-sheet-bg: #fff8f4;
+    --glass-composer-bg: rgba(255, 248, 244, 0.97);
+  }
+  [data-theme='dark'][data-glass='lite'] {
+    --glass-fill-thin: rgba(26, 27, 37, 0.95);
+    --glass-fill-regular: rgba(24, 25, 34, 0.96);
+    --glass-fill-thick: rgba(22, 23, 32, 0.98);
+    --glass-nav-bg: rgba(28, 28, 34, 0.97);
+    --glass-sheet-bg: #212127;
+    --glass-composer-bg: rgba(28, 28, 34, 0.97);
   }
 
   /* ── Opaque Fallback When backdrop-filter Unsupported ────────── */

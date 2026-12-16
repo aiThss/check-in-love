@@ -28,9 +28,7 @@
     z-index: var(--z-sheet);
     display: block;
     overflow: hidden;
-    background: var(--glass-sheet-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
+    /* nền/blur/bóng: glass.css (Liquid Glass v3, độ dày thick) */
     border-top: 1px solid var(--glass-nav-border);
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: var(--elev-4);

@@ -2,7 +2,7 @@ import { icon, type IconName, type IconSize } from './icons/icons';
 
 // ── Button ───────────────────────────────────────────────────────────────────
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'sticker';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'sticker' | 'glass';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonOptions {

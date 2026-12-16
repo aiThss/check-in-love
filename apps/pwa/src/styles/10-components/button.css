@@ -22,10 +22,12 @@
     cursor: pointer;
     user-select: none;
     touch-action: manipulation;
+    /* Thả tay: lò xo nảy nhẹ (linear() spring) — chỉ transform/opacity/màu */
     transition:
-      transform var(--duration-instant) var(--ease-standard),
+      transform var(--duration-spring) var(--ease-spring-bouncy),
       opacity var(--duration-fast) var(--ease-standard),
-      background-color var(--duration-fast) var(--ease-standard);
+      background-color var(--duration-fast) var(--ease-standard),
+      box-shadow var(--duration-fast) var(--ease-standard);
   }
 
   .c-btn--sm {
@@ -84,9 +86,12 @@
   }
 
   /* Tactile Press & Pointer Hover */
+  /* Nhấn vào: co nhanh (90ms), thả ra dùng transition lò xo ở trên */
   .c-btn:active:not(:disabled),
   .c-btn.is-pressed:not(:disabled) {
-    transform: scale(0.97);
+    transform: scale(0.96);
+    transition-duration: var(--duration-instant), var(--duration-fast), var(--duration-fast), var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
   }
 
   .c-btn--sticker:active:not(:disabled),
@@ -139,7 +144,7 @@
     cursor: pointer;
     touch-action: manipulation;
     transition:
-      transform var(--duration-instant) var(--ease-standard),
+      transform var(--duration-spring) var(--ease-spring-bouncy),
       background-color var(--duration-fast) var(--ease-standard);
   }
 
@@ -163,7 +168,9 @@
   }
 
   .c-icon-btn:active:not(:disabled) {
-    transform: scale(0.92);
+    transform: scale(0.9);
+    transition-duration: var(--duration-instant), var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
   }
 
   .c-icon-btn--sticker:active:not(:disabled) {

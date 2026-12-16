@@ -465,3 +465,12 @@ Mẫu mỗi mục:
   - **Kiểm chứng**: bổ sung regression test trong `apps/pwa/src/pages/messages.test.ts`, `apps/pwa/src/ui/phase-c-controls.test.ts`, `apps/api/src/routes/messages.test.ts`, xác minh thực tế trên Chromium (nhắn liên tục 3 tin `"Tin 1"`, `"Tin 2"`, `"Tin 3"` + kiểm tra ảnh chụp vòng tròn đồng tâm và đường bay/quay về).
 - Kiểm: `npm run lint` ✅ · `npm test` ✅ (**52 file / 258 test pass**) · `npm run build --workspace=apps/api` ✅ · `npm run build --workspace=apps/pwa` ✅.
 - Dở: không có.
+
+
+## 2026-12-16 14:10 — Liquid Glass v3: G3 dọn CSS + G1 hệ kính + G2 shell (Claude Code)
+- Làm:
+  - G3: 10 `transition: all` → thuộc tính cụ thể; 52 blur cố định → token `--glass-blur-{scrim,thin,regular,thick}`.
+  - G1: token kính 3 độ dày + spring `linear()`, `styles/10-components/glass.css`, `ui/glass.ts` (phân hạng full/lite + vệt sáng theo ngón tay), nút lò xo, demo `/preview/ui`.
+  - G2: nav, viên chỉ tab, sheet, dialog, toast, popover, modal/toast v2, composer Chat dùng chung công thức kính.
+- Kiểm: `npm run lint` ✅ · `npm test` ✅ (62 file / 294 test, gồm `glass.test.ts`) · `vite build` ✅ · xem thực tế `/preview/ui` Sáng/Tối/Lite trên Chromium 375×812.
+- Dở: G4 (khúc xạ SVG, nghiêng máy, đo FPS APK, công tắc kính trong Hồ sơ).

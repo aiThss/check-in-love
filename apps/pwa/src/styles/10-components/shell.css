@@ -71,11 +71,8 @@
     height: 70px;
     padding: 0 6px;
     border-radius: 26px;
-    background: var(--glass-nav-bg);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
     border: 1px solid var(--glass-nav-border);
-    box-shadow: var(--elev-3);
+    /* nền/blur/bóng: glass.css (Liquid Glass v3, độ dày regular) */
   }
 
   .c-nav__indicator {
@@ -118,11 +115,13 @@
     user-select: none;
     transition:
       color var(--duration-fast) var(--ease-standard),
-      transform var(--duration-instant) var(--ease-standard);
+      transform var(--duration-spring) var(--ease-spring-bouncy);
   }
 
   .c-nav__item:active {
-    transform: scale(0.92);
+    transform: scale(0.9);
+    transition-duration: var(--duration-fast), var(--duration-instant);
+    transition-timing-function: var(--ease-standard);
   }
 
   .c-nav__item.active {
@@ -260,8 +259,8 @@
   /* ── Global Modal v2 & Toast v2 Harmonization ──────────────── */
   .modal-overlay.c-modal-overlay-v2 {
     background-color: var(--overlay-scrim);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: var(--glass-blur-scrim);
+    -webkit-backdrop-filter: var(--glass-blur-scrim);
   }
 
   .modal.c-modal-v2 {

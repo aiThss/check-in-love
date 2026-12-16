@@ -18,6 +18,34 @@
     gap: var(--space-3);
   }
 
+  .p-ui-preview__glass-stage {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(circle at 20% 30%, var(--accent-500), transparent 45%),
+      radial-gradient(circle at 80% 70%, #ffb547, transparent 40%),
+      radial-gradient(circle at 60% 10%, #7c5cff, transparent 35%),
+      var(--bg-canvas);
+  }
+
+  .p-ui-preview__glass-stage > .u-row {
+    grid-column: 1 / -1;
+  }
+
+  .p-ui-preview__glass-tile {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border-radius: 22px;
+    font-weight: var(--font-weight-semibold);
+    color: var(--ink-1);
+    cursor: pointer;
+    user-select: none;
+  }
+
   .p-ui-preview__swatches {
     display: flex;
     flex-wrap: wrap;

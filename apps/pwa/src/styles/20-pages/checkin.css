@@ -199,8 +199,8 @@
     border: 1px solid rgba(255, 255, 255, 0.24);
     color: #ffffff;
     background: rgba(0, 0, 0, 0.44);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: var(--glass-blur-thin);
+    -webkit-backdrop-filter: var(--glass-blur-thin);
     cursor: pointer;
     transition: transform 150ms ease, background-color 150ms ease;
   }

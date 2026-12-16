@@ -1,4 +1,5 @@
 import '../styles/20-pages/preview-ui.css';
+import { getGlassPreference, setGlassPreference, type GlassPreference } from '../ui/glass';
 import { store } from '../store/index';
 import {
   ACCENT_PRESETS,
@@ -334,6 +335,40 @@ export function renderUiPreviewPage(): HTMLElement {
   });
 
   renderIconGrid();
+
+  // ── Liquid Glass v3 demo ─────────────────────────────────────
+  const glassSection = document.createElement('section');
+  glassSection.className = 'p-ui-preview__section';
+  glassSection.innerHTML = `<h2 class="t-display" style="margin:0;font-size:var(--text-xl);">Liquid Glass v3</h2>`;
+  const glassSeg = createSegmentedControl<GlassPreference>({
+    ariaLabel: 'Chế độ kính',
+    items: [
+      { value: 'auto', label: 'Tự động' },
+      { value: 'full', label: 'Đầy đủ' },
+      { value: 'lite', label: 'Nhẹ' },
+    ],
+    value: getGlassPreference(),
+    onChange: (val) => setGlassPreference(val),
+  });
+  const glassStage = document.createElement('div');
+  glassStage.className = 'p-ui-preview__glass-stage';
+  for (const level of ['thin', 'regular', 'thick'] as const) {
+    const tile = document.createElement('div');
+    tile.className = `glass glass-press p-ui-preview__glass-tile${level === 'regular' ? '' : ` glass--${level}`}`;
+    tile.textContent = level;
+    glassStage.appendChild(tile);
+  }
+  const glassBtnRow = document.createElement('div');
+  glassBtnRow.className = 'u-row';
+  glassBtnRow.style.flexWrap = 'wrap';
+  glassBtnRow.style.gap = '10px';
+  glassBtnRow.append(
+    createButton({ label: 'Nút kính', variant: 'glass', leadingIcon: 'heart', pill: true }).element,
+    createButton({ label: 'Primary lò xo', variant: 'primary', pill: true }).element,
+  );
+  glassStage.appendChild(glassBtnRow);
+  glassSection.append(glassSeg.element, glassStage);
+  root.appendChild(glassSection);
 
   const iconSection = document.createElement('section');
   iconSection.className = 'p-ui-preview__section';

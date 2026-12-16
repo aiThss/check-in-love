@@ -1,6 +1,7 @@
 import './styles/index.css';
 import { store } from './store/index';
 import { initUiThemeEngine } from './ui/theme/index';
+import { initGlass } from './ui/glass';
 import { initSwrBar } from './ui/swr-bar';
 import { initRouter, navigate } from './router';
 import { clearPrivateClientState } from './session';
@@ -19,6 +20,7 @@ import { initAppLock } from './ui/app-lock';
 
 store.initTheme();
 initUiThemeEngine();
+initGlass();
 initSwrBar();
 initKeyboardViewport();
 initAuthFocusScroll();
