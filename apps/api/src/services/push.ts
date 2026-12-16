@@ -584,6 +584,22 @@ export async function checkAndNotifyNewApkRelease(
   if (!latest || !latest.hasApkAsset) return { action: 'noop' };
 
   const existingRelease = await getStoredLatestApkRelease(env.DB);
+  const stored = await queryOne<{ value: string }>(
+    env.DB,
+    'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
+    [APK_UPDATE_KV_KEY],
+  );
+
+  // Fast zero-write path when this release is already stored, mirrored (if STORAGE exists), and notified
+  const alreadyMirrored = !env.STORAGE || Boolean(existingRelease?.r2Key);
+  if (
+    existingRelease?.version === latest.version &&
+    alreadyMirrored &&
+    stored?.value === latest.version
+  ) {
+    return { action: 'noop', version: latest.version };
+  }
+
   let r2Key = existingRelease?.version === latest.version ? existingRelease.r2Key : undefined;
   let sha256 = latest.sha256;
   let sizeBytes = latest.sizeBytes;
@@ -614,11 +630,6 @@ export async function checkAndNotifyNewApkRelease(
     publishedAt: latest.publishedAt || new Date().toISOString(),
   });
 
-  const stored = await queryOne<{ value: string }>(
-    env.DB,
-    'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
-    [APK_UPDATE_KV_KEY],
-  );
   if (!stored?.value) {
     await recordLastNotifiedApkVersion(env.DB, latest.version);
     return { action: 'seeded', version: latest.version };
