@@ -190,3 +190,11 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
   - Tắt hoàn toàn `POST /api/admin/login` (trả HTTP `404`), siết `authenticateAdmin` bắt buộc short-lived JWT (`iss: 'admin.aiths.cloud'`, `aud: 'check-in-love'`, TTL `<= 180s`), xoay `ADMIN_JWT_SECRET` 256-bit dùng chung nội bộ với Worker `admin-hub` qua Cloudflare Service Binding, thu gọn `ALLOWED_ORIGINS` về `https://couple.io.vn`, và xóa hẳn Cloudflare Pages project `check-in-love-admin`.
 - PWA shell, tài nguyên `vnlogos` & offline: `apps/pwa/public/{manifest.webmanifest,offline.html,sw.js,icons/*,screenshots/*,vn/*}`, `apps/pwa/vn-manifest.json`, `scripts/vnlogos-{sync,check}.mjs`, `THIRD_PARTY_LICENSES.md`
 - Tài liệu & đối chiếu: `docs/redesign-v2/{PROMPT,DECISIONS,PROGRESS,REPORT}.md`, `design/redesign-v2/{audit,metrics,icon-spec,decisions}.md`, `design/redesign-v2/{baseline,after}/`
+
+## Kết nối & Deploy nhanh (Ops Hub)
+- **Môi trường chạy**: Cloudflare Worker API + Cloudflare Pages + D1 (`couple-db`)
+- **Trung tâm kết nối & tài khoản (đọc trước khi thao tác VPS/Cloudflare/OCI/GitHub)**: `D:\memory\ops-hub\OPS_GUIDE.md`
+- **SSH VPS tức thì (đã cấu hình alias & tin cậy thiết bị, không spam Telegram)**: `ssh vps` *(hoặc `powershell -File D:\memory\ops-hub\vps_ssh.ps1 "<lệnh bash>"`)*
+- **Cloudflare Account ID**: `8ccdd0f39d9060b1de9fdb6132acbcb7` (`wrangler` & GitHub `aiThss` đã đăng nhập sẵn trên máy)
+- **Lệnh Deploy 1 dòng (tự kiểm tra + build + đẩy + healthcheck)**: `powershell -File D:\memory\ops-hub\deploy.ps1 check-in-love` *(thêm `-DryRun` để xem trước)*
+- **Kiểm tra sức khỏe toàn hệ sinh thái**: `powershell -File D:\memory\ops-hub\deploy.ps1 -Health`

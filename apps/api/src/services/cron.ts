@@ -466,16 +466,11 @@ export async function runScheduledTasks(env: WorkerEnv, now: Date = new Date()):
     }
   }
 
-  // 5) Every 15 minutes: detect newly published GitHub APK release and push FCM to Android devices
-  if (vnClock.minute % 15 === 0) {
-    const bucketKey = `${vnClock.dateKey}-${String(vnClock.hour).padStart(2, '0')}:${String(vnClock.minute).padStart(2, '0')}`;
-    const locked = await claimDailyCronLock(env.DB, 'cron:apk-update-check', bucketKey);
-    if (locked) {
-      try {
-        await checkAndNotifyNewApkRelease(env, config);
-      } catch (err) {
-        logger.error('Cron APK update check error', err);
-      }
-    }
+  // 5) Every 1 minute: detect newly published GitHub APK release (0 D1 writes when idle)
+  //    Serves as fast fallback if GitHub Actions direct publish or GitHub Release webhook is delayed.
+  try {
+    await checkAndNotifyNewApkRelease(env, config);
+  } catch (err) {
+    logger.error('Cron APK update check error', err);
   }
 }
