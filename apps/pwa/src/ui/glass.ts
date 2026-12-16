@@ -124,6 +124,69 @@ function onPointerMove(event: PointerEvent): void {
   if (pressTarget) schedule(event.clientX, event.clientY);
 }
 
+// ── G4: vệt sáng trôi theo nghiêng máy (deviceorientation) ─────────────────
+const TILT_SELECTOR = '.c-nav__bar, .c-nav__checkin, .glass-tilt';
+const tilt = { lx: 28, ly: -12, targetLx: 28, targetLy: -12, raf: 0, lastWritten: '' };
+
+/** gamma (nghiêng trái/phải) & beta (ngả trước/sau, cầm máy ~45°) → toạ độ vệt sáng (%) */
+export function tiltToSpecular(gamma: number, beta: number): { lx: number; ly: number } {
+  const g = Math.max(-30, Math.min(30, gamma || 0)) / 30;
+  const b = Math.max(-30, Math.min(30, (beta || 45) - 45)) / 30;
+  return { lx: 28 + g * 32, ly: -12 + b * 26 };
+}
+
+function isMotionReduced(): boolean {
+  const attr = document.documentElement.getAttribute('data-reduced-motion');
+  if (attr === 'on') return true;
+  if (attr === 'off') return false;
+  try {
+    return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  } catch {
+    return false;
+  }
+}
+
+function tiltFrame(): void {
+  tilt.raf = 0;
+  // Lò xo mềm: tiến 18% mỗi khung → mượt, không rung theo nhiễu cảm biến
+  tilt.lx += (tilt.targetLx - tilt.lx) * 0.18;
+  tilt.ly += (tilt.targetLy - tilt.ly) * 0.18;
+  const value = `${tilt.lx.toFixed(1)}|${tilt.ly.toFixed(1)}`;
+  if (value !== tilt.lastWritten) {
+    tilt.lastWritten = value;
+    // Chỉ ghi lên vài bề mặt kính (không ghi lên :root → tránh recalc style toàn cây)
+    document.querySelectorAll<HTMLElement>(TILT_SELECTOR).forEach((el) => {
+      if (el.classList.contains('is-glass-pressed')) return;
+      el.style.setProperty('--glass-lx', `${tilt.lx.toFixed(1)}%`);
+      el.style.setProperty('--glass-ly', `${tilt.ly.toFixed(1)}%`);
+    });
+  }
+  if (Math.abs(tilt.targetLx - tilt.lx) > 0.2 || Math.abs(tilt.targetLy - tilt.ly) > 0.2) {
+    tilt.raf = requestAnimationFrame(tiltFrame);
+  }
+}
+
+function onDeviceOrientation(event: DeviceOrientationEvent): void {
+  if (event.gamma === null || event.beta === null) return;
+  if (document.documentElement.getAttribute('data-glass') !== 'full' || isMotionReduced()) return;
+  const next = tiltToSpecular(event.gamma, event.beta);
+  tilt.targetLx = next.lx;
+  tilt.targetLy = next.ly;
+  if (!tilt.raf) tilt.raf = requestAnimationFrame(tiltFrame);
+}
+
+function initGlassTilt(): void {
+  if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) return;
+  // iOS 13+ bắt xin quyền qua cử chỉ người dùng → bỏ qua, giữ vệt sáng tĩnh.
+  // (Chromium mới cũng có requestPermission nhưng vẫn bắn sự kiện không cần hỏi → không dựa vào nó.)
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  if (isIOS) return;
+  // Chỉ thiết bị cảm ứng (desktop có thể bắn event rỗng)
+  if (!window.matchMedia?.('(pointer: coarse)').matches) return;
+  window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+}
+
 let initialized = false;
 
 export function initGlass(): void {
@@ -141,4 +204,5 @@ export function initGlass(): void {
   document.addEventListener('pointermove', onPointerMove, { passive: true });
   document.addEventListener('pointerup', releasePress, { passive: true });
   document.addEventListener('pointercancel', releasePress, { passive: true });
+  initGlassTilt();
 }

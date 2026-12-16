@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-16 14:10 bởi Claude Code
+Updated: 2026-12-16 14:15 bởi Claude Code
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -120,7 +120,14 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - **G3**: thay 10 chỗ `transition: all` bằng thuộc tính cụ thể (bánh xe ngày dùng `transform: scale(1.2)` thay `font-size` → hết reflow); đưa 52 `backdrop-filter: blur(Npx)` cố định về 4 token `--glass-blur-{scrim,thin,regular,thick}`.
   - **G1**: token kính 3 độ dày (fill/tint màu nhấn/rim gradient/inner highlight/shadow, Sáng + Tối), easing lò xo thật `--ease-spring-{bouncy,soft}` bằng `linear()` (fallback cubic-bezier), `glass.css` công thức 5 lớp + rim 1px qua `::after` mask + class `.glass`, `.glass--thin/thick`, `.c-btn--glass`; `ui/glass.ts` phân hạng máy → `<html data-glass="full|lite">` (RAM ≤3GB, ≤2 nhân, 4 nhân + RAM ≤4GB, Save-Data, `prefers-reduced-transparency`; ghi đè `lovecheck_ui_v2_glass`) và vệt sáng chạy theo ngón tay khi nhấn (`--glass-lx/ly`, rAF, listener passive uỷ quyền). Nút `.c-btn`/`.c-icon-btn`/`.c-nav__item`: nhấn co 90ms, thả nảy lò xo 520ms. Demo + công tắc Tự động/Đầy đủ/Nhẹ ở `/preview/ui`.
   - **G2**: nav bar, viên chỉ tab (kính màu nhấn trượt lò xo), sheet, dialog, toast, popover, modal v2, toast v2, composer Chat (giữ viền mực + bóng sticker) đều dùng chung công thức trong `glass.css`.
-  - **Bước tiếp (G4, chưa làm)**: khúc xạ SVG `feDisplacementMap` cho nav + nút `+`, vệt sáng theo nghiêng máy, đo FPS trên APK; nút bật/tắt chế độ kính trong Hồ sơ → Giao diện.
+  - **G4 (`ui/glass-lens.ts`, `ui/glass.ts`, `utils/fps-probe.ts`, `components/nav.ts`, `components/dev-helper.ts`, `pages/profile.ts`, `shell.css`, `glass.css`)**:
+    - Khúc xạ mép kính thật cho thanh nav: canvas vẽ bản đồ dịch chuyển theo hình bo góc (profile t², bezel 18px, lệch tối đa 9px) → SVG `feDisplacementMap` → `backdrop-filter: blur(...) url(#cil-lens-N)`; tự dựng lại khi đổi kích thước (ResizeObserver). Chỉ Chromium (Chrome/Android WebView/Edge) + tier `full`; iOS/Firefox giữ kính mờ thường.
+    - Nút `+`: thêm mái vòm kính (`::after`) có vệt sáng.
+    - Vệt sáng theo nghiêng máy (`deviceorientation`, lerp 18%/khung, chỉ ghi lên `.c-nav__bar`, `.c-nav__checkin`, `.glass-tilt` — không ghi lên `:root`), tắt khi `lite`/giảm chuyển động; bỏ qua iOS (cần xin quyền). Lưu ý: Chromium mới cũng có `DeviceOrientationEvent.requestPermission` nên KHÔNG dùng nó để nhận diện iOS.
+    - **Sửa lỗi có từ trước**: `.c-nav` mang `view-transition-name` → thành "backdrop root" nên `.c-nav__bar` chưa bao giờ làm mờ nền trang trên Chromium. Đã chuyển `view-transition-name: cil-bottom-nav` xuống `.c-nav__bar` (có test chặn).
+    - Đo FPS 5 giây (`utils/fps-probe.ts`): nút trong Dev Helper (mở bằng `?dev=1` hoặc `lovecheck_dev_mode=1`) và `/preview/ui` → FPS TB, % khung giật, p95, Hz màn, tier kính.
+    - Hồ sơ → Giao diện: thêm "Hiệu ứng kính" `Tự động / Đầy đủ / Nhẹ` (`lovecheck_ui_v2_glass`).
+    - Chưa đo FPS trên APK thật: sau khi GitHub Actions build, mở Dev Helper trên máy Android → "Đo độ mượt" so sánh `Đầy đủ` vs `Nhẹ`.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**

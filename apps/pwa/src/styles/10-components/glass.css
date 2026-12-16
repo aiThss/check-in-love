@@ -144,6 +144,29 @@
       0 4px 16px -6px color-mix(in oklab, var(--accent-600) 55%, transparent);
   }
 
+  /* ── G4: khúc xạ mép kính (chỉ Chromium, chỉ tier full — glass-lens.ts gắn --_lens) ── */
+  :root[data-glass='full'] [data-glass-lens] {
+    -webkit-backdrop-filter: var(--_blur) var(--_lens);
+    backdrop-filter: var(--_blur) var(--_lens);
+  }
+
+  /* ── G4: mái vòm kính cho nút + (vệt sáng trôi theo nghiêng máy) ── */
+  .c-nav__checkin::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: inherit;
+    background:
+      radial-gradient(70% 55% at var(--glass-lx, 34%) var(--glass-ly, 18%), rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 62%),
+      radial-gradient(90% 60% at 50% 120%, rgba(255, 255, 255, 0.22), transparent 60%);
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+
+  :root[data-glass='lite'] .c-nav__checkin::after {
+    background: radial-gradient(70% 55% at 34% 18%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 62%);
+  }
+
   /* Lite: bỏ bóng đổ lớn cho nhẹ GPU, giữ rim + tint */
   :root[data-glass='lite'] .c-dialog,
   :root[data-glass='lite'] .c-sheet,

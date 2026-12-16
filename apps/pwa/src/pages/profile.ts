@@ -27,6 +27,7 @@ import { iconMarkup } from '../ui/icons/icons';
 import { createButton, getInitials } from '../ui/primitives';
 import { enhanceDownloadButton, type DownloadPillController } from '../ui/download-pill';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
+import { getGlassPreference, setGlassPreference, type GlassPreference } from '../ui/glass';
 import { createListGroup, createListRow, createSkeleton } from '../ui/feedback';
 import { openSheet } from '../ui/overlays';
 import { triggerHaptic } from '../ui/haptics';
@@ -866,7 +867,28 @@ export function renderProfilePage(): HTMLElement {
     });
     motionRow.appendChild(motionSwitch.element);
 
-    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow);
+    const glassHeader = document.createElement('div');
+    glassHeader.style.cssText = 'padding-top:8px;border-top:1px solid var(--border-subtle);';
+    glassHeader.innerHTML = `
+      <strong style="display:block;font-size:13px;">Hiệu ứng kính</strong>
+      <span class="u-text-secondary" style="font-size:11px;">Máy hơi lag thì chọn Nhẹ</span>
+    `;
+    const glassSeg = createSegmentedControl<GlassPreference>({
+      ariaLabel: 'Chọn mức hiệu ứng kính',
+      value: getGlassPreference(),
+      fullWidth: true,
+      items: [
+        { value: 'auto', label: 'Tự động' },
+        { value: 'full', label: 'Đầy đủ' },
+        { value: 'lite', label: 'Nhẹ' },
+      ],
+      onChange: (selected) => {
+        triggerHaptic('select');
+        setGlassPreference(selected);
+      },
+    });
+
+    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow, glassHeader, glassSeg.element);
     settingsContainer.appendChild(buildSection('Giao diện', appearanceCard));
 
     // ── Section 3: Tài khoản ──

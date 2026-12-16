@@ -1,5 +1,7 @@
 import '../styles/20-pages/preview-ui.css';
 import { getGlassPreference, setGlassPreference, type GlassPreference } from '../ui/glass';
+import { attachGlassLens } from '../ui/glass-lens';
+import { formatFpsReport, measureFps } from '../utils/fps-probe';
 import { store } from '../store/index';
 import {
   ACCENT_PRESETS,
@@ -355,7 +357,11 @@ export function renderUiPreviewPage(): HTMLElement {
   for (const level of ['thin', 'regular', 'thick'] as const) {
     const tile = document.createElement('div');
     tile.className = `glass glass-press p-ui-preview__glass-tile${level === 'regular' ? '' : ` glass--${level}`}`;
-    tile.textContent = level;
+    tile.textContent = level === 'thick' ? 'thick + lens' : level;
+    if (level === 'thick') {
+      tile.classList.add('glass-tilt');
+      attachGlassLens(tile, { bezel: 20, strength: 12 });
+    }
     glassStage.appendChild(tile);
   }
   const glassBtnRow = document.createElement('div');
@@ -366,8 +372,23 @@ export function renderUiPreviewPage(): HTMLElement {
     createButton({ label: 'Nút kính', variant: 'glass', leadingIcon: 'heart', pill: true }).element,
     createButton({ label: 'Primary lò xo', variant: 'primary', pill: true }).element,
   );
+  const fpsOut = document.createElement('p');
+  fpsOut.className = 'u-text-secondary';
+  fpsOut.style.cssText = 'margin:0;font-size:12px;';
+  const fpsBtn = createButton({
+    label: 'Đo FPS 5 giây',
+    variant: 'secondary',
+    size: 'sm',
+    onClick: async () => {
+      fpsBtn.setDisabled(true);
+      fpsOut.textContent = 'Đang đo… hãy cuộn trang.';
+      fpsOut.textContent = formatFpsReport(await measureFps(5000));
+      fpsBtn.setDisabled(false);
+    },
+  });
+  glassBtnRow.append(fpsBtn.element);
   glassStage.appendChild(glassBtnRow);
-  glassSection.append(glassSeg.element, glassStage);
+  glassSection.append(glassSeg.element, glassStage, fpsOut);
   root.appendChild(glassSection);
 
   const iconSection = document.createElement('section');

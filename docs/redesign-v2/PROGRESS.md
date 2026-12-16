@@ -474,3 +474,9 @@ Mẫu mỗi mục:
   - G2: nav, viên chỉ tab, sheet, dialog, toast, popover, modal/toast v2, composer Chat dùng chung công thức kính.
 - Kiểm: `npm run lint` ✅ · `npm test` ✅ (62 file / 294 test, gồm `glass.test.ts`) · `vite build` ✅ · xem thực tế `/preview/ui` Sáng/Tối/Lite trên Chromium 375×812.
 - Dở: G4 (khúc xạ SVG, nghiêng máy, đo FPS APK, công tắc kính trong Hồ sơ).
+
+
+## 2026-12-16 14:15 — Liquid Glass v3 G4: khúc xạ, nghiêng máy, đo FPS, công tắc kính (Claude Code)
+- Làm: `ui/glass-lens.ts` (khúc xạ mép nav qua SVG displacement, chỉ Chromium + tier full), mái vòm kính nút `+`, vệt sáng theo `deviceorientation`, `utils/fps-probe.ts` + nút đo trong Dev Helper và `/preview/ui`, công tắc "Hiệu ứng kính" trong Hồ sơ; sửa lỗi cũ `.c-nav` là backdrop root (do `view-transition-name`) khiến nav không mờ nền.
+- Kiểm: `npm run lint` ✅ · `npm test` ✅ (62 file / 298 test) · `vite build` ✅ · xem thực tế Chromium 375×812: lens bẻ sọc ở mép, nav/composer mờ nền, công tắc Nhẹ tắt blur, nghiêng giả lập dịch vệt sáng.
+- Dở: đo FPS trên APK thật (chờ GitHub Actions build).

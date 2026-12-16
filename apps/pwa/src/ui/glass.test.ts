@@ -2,7 +2,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GLASS_STORAGE_KEY, detectGlassTier, getGlassPreference, resolveGlassTier, setGlassPreference } from './glass';
+import { GLASS_STORAGE_KEY, detectGlassTier, getGlassPreference, resolveGlassTier, setGlassPreference, tiltToSpecular } from './glass';
+import { computeLensMap } from './glass-lens';
+import { summarizeFrames } from '../utils/fps-probe';
 
 const STYLES_ROOT = path.resolve(__dirname, '../styles');
 
@@ -78,5 +80,45 @@ describe('Liquid Glass v3 — phân hạng máy', () => {
     setGlassPreference('auto');
     expect(localStorage.getItem(GLASS_STORAGE_KEY)).toBeNull();
     expect(getGlassPreference()).toBe('auto');
+  });
+});
+
+describe('Liquid Glass v3 — G4', () => {
+  it('nav: view-transition-name nằm trên .c-nav__bar, không trên .c-nav (tránh backdrop root làm mất blur)', () => {
+    const shell = fs.readFileSync(path.join(STYLES_ROOT, '10-components/shell.css'), 'utf8');
+    const navBlock = shell.slice(shell.indexOf('  .c-nav {'), shell.indexOf('}', shell.indexOf('  .c-nav {')));
+    const barBlock = shell.slice(shell.indexOf('  .c-nav__bar {'), shell.indexOf('}', shell.indexOf('  .c-nav__bar {')));
+    expect(navBlock).not.toMatch(/view-transition-name\s*:/);
+    expect(barBlock).toMatch(/view-transition-name:\s*cil-bottom-nav/);
+  });
+
+  it('lens map: tâm trung tính (128), mép trái/phải lệch ngược hướng nhau', () => {
+    const w = 100;
+    const h = 40;
+    const map = computeLensMap(w, h, 20, 12);
+    const px = (x: number, y: number) => map.slice((y * w + x) * 4, (y * w + x) * 4 + 2);
+    expect(Array.from(px(50, 20))).toEqual([128, 128]);
+    const left = px(0, 20)[0];
+    const right = px(w - 1, 20)[0];
+    expect(left).toBeGreaterThan(128); // mép trái lấy mẫu dịch vào trong (sang phải)
+    expect(right).toBeLessThan(128);
+    expect(left - 128).toBeCloseTo(128 - right, -1);
+  });
+
+  it('nghiêng máy → vệt sáng di chuyển trong giới hạn', () => {
+    expect(tiltToSpecular(0, 45)).toEqual({ lx: 28, ly: -12 });
+    expect(tiltToSpecular(90, 120).lx).toBeCloseTo(60);
+    expect(tiltToSpecular(-90, -20).lx).toBeCloseTo(-4);
+    expect(tiltToSpecular(-90, -20).ly).toBeCloseTo(-38);
+  });
+
+  it('FPS: 60Hz đều → ~60 FPS, 0% giật; có khung 50ms → báo giật', () => {
+    const smooth = summarizeFrames(Array.from({ length: 120 }, () => 16.7));
+    expect(Math.round(smooth.avgFps)).toBe(60);
+    expect(smooth.jankPercent).toBe(0);
+    const janky = summarizeFrames([...Array.from({ length: 90 }, () => 16.7), ...Array.from({ length: 10 }, () => 50)]);
+    expect(janky.jankPercent).toBe(10);
+    expect(janky.worstFrameMs).toBe(50);
+    expect(summarizeFrames([]).frames).toBe(0);
   });
 });

@@ -49,7 +49,8 @@
     justify-content: center;
     padding: 8px 14px calc(10px + var(--safe-bottom));
     pointer-events: none;
-    view-transition-name: cil-bottom-nav;
+    /* KHÔNG đặt view-transition-name ở đây: nó biến .c-nav thành "backdrop root"
+       → .c-nav__bar chỉ blur được nền rỗng của chính nav (kính không mờ trang). */
     transition:
       transform var(--duration-base) var(--ease-standard),
       opacity var(--duration-fast) var(--ease-standard);
@@ -73,6 +74,7 @@
     border-radius: 26px;
     border: 1px solid var(--glass-nav-border);
     /* nền/blur/bóng: glass.css (Liquid Glass v3, độ dày regular) */
+    view-transition-name: cil-bottom-nav;
   }
 
   .c-nav__indicator {
