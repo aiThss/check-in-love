@@ -1,0 +1,64 @@
+/* ============================================================
+   styles/liquid-glass-tw.css — Tailwind v4 thu hẹp cho bộ GlassTabs
+   (bê nguyên xi từ clik-shortener). Chỉ nạp lười cùng cầu nối React.
+   - `@layer theme` xếp THẤP NHẤT (khai báo ở styles/index.css) → token app thắng.
+   - source(none): chỉ quét components/liquid-glass + cầu nối, không đụng class của app.
+   ============================================================ */
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+
+@source '../components/liquid-glass/glass-tabs.tsx';
+@source '../components/liquid-glass/glass-lens.tsx';
+@source '../ui/liquid-glass-bridge/index.tsx';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@layer base {
+  [data-glass-host] {
+    --glass-tint: initial;
+  }
+
+  .lg-island {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  /* Reset tối thiểu thay cho preflight, chỉ trong island */
+  .lg-island :where(button, input) {
+    appearance: none;
+    background-color: transparent;
+    border: 0 solid transparent;
+    box-shadow: none;
+    color: inherit;
+    font: inherit;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+  }
+}
+
+@layer utilities {
+  /* Nhóm nút gốc đã được thay bằng GlassTabs: bỏ khung cũ, ẩn nút gốc (vẫn giữ trong DOM để chạy logic) */
+  .lg-tabs-host.lg-tabs-host.lg-tabs-host {
+    display: block;
+    padding: 0;
+    gap: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    min-height: 0;
+    height: auto;
+    overflow: visible;
+  }
+
+  .lg-tabs-host.lg-tabs-host > :not(.lg-tabs-slot) {
+    display: none;
+  }
+
+  .lg-tabs-host.lg-tabs-inline {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+  }
+}

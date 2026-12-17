@@ -1,4 +1,5 @@
 import { Map as MapLibreMap, Marker, LngLatBounds, setWorkerUrl } from 'maplibre-gl';
+import { enhanceWithGlassTabs } from '../ui/glass-tabs-enhance';
 import { attachGlassThumb } from '../ui/glass-thumb';
 import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
@@ -580,6 +581,7 @@ export function renderLoveJourneyPage(): HTMLElement {
 
   // Tab switcher
   attachGlassThumb(tabContainer, '.journey-tab-btn');
+  enhanceWithGlassTabs(tabContainer, '.journey-tab-btn', { full: true });
   tabContainer.querySelectorAll<HTMLButtonElement>('.journey-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab as 'map' | 'bucket';
@@ -677,7 +679,10 @@ export function renderLoveJourneyPage(): HTMLElement {
 
   // Map Controls Events
   const mapFilterGroup = mapPanel.querySelector<HTMLElement>('.journey-map-filter-group');
-  if (mapFilterGroup) attachGlassThumb(mapFilterGroup, '.journey-map-filter-btn');
+  if (mapFilterGroup) {
+    attachGlassThumb(mapFilterGroup, '.journey-map-filter-btn');
+    enhanceWithGlassTabs(mapFilterGroup, '.journey-map-filter-btn', { size: 'sm' });
+  }
   mapPanel.querySelectorAll<HTMLButtonElement>('.journey-map-filter-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeMapFilter = btn.dataset.mapFilter as 'all' | 'visited' | 'wishlist';

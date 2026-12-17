@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 
 /** Recomputes SHA-256 CSP script hashes from the emitted HTML so dist/_headers never drifts. */
@@ -42,12 +44,15 @@ export default defineConfig(({ mode }) => {
   const googleClientId = process.env.VITE_GOOGLE_CLIENT_ID || env.VITE_GOOGLE_CLIENT_ID || '';
 
   return {
-    plugins: [syncCspScriptHashes()],
+    plugins: [react(), tailwindcss(), syncCspScriptHashes()],
     server: {
       host: true,
       port: 5173,
     },
     resolve: {
+      alias: {
+        '@': resolve(__dirname, 'src'),
+      },
       extensions: ['.ts', '.tsx', '.mjs', '.js', '.json'],
     },
     optimizeDeps: {

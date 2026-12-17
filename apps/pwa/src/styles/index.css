@@ -5,7 +5,7 @@
    and `@layer utilities` naturally win by cascade layer priority.
    ============================================================ */
 
-@layer legacy, tokens, base, components, utilities;
+@layer ui-sdk, theme, legacy, tokens, base, components, utilities;
 
 @import './components.css' layer(legacy);
 @import './animations.css' layer(legacy);

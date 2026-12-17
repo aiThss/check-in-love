@@ -3,7 +3,7 @@
    MIX Editorial + Sticker design (<= 400 lines)
    ============================================================ */
 
-@layer legacy, tokens, base, components, utilities;
+@layer ui-sdk, theme, legacy, tokens, base, components, utilities;
 
 @layer components {
   .c-vn-picker {

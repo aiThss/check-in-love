@@ -1,4 +1,5 @@
 import '../styles/20-pages/checkin.css';
+import { enhanceWithGlassTabs } from '../ui/glass-tabs-enhance';
 import { attachGlassThumb } from '../ui/glass-thumb';
 import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
@@ -88,6 +89,7 @@ export function renderCheckinPage(): HTMLElement {
   });
   root.appendChild(tabsWrapper);
   attachGlassThumb(tabsWrapper, '.p-checkin-tab');
+  enhanceWithGlassTabs(tabsWrapper, '.p-checkin-tab', { full: true });
 
   // Content Stage Card
   const contentArea = document.createElement('div');

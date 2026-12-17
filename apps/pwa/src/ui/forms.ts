@@ -1,4 +1,5 @@
 import { icon, type IconName } from './icons/icons';
+import { enhanceWithGlassTabs } from './glass-tabs-enhance';
 import { stretchGlassThumb } from './glass-thumb';
 
 let fieldSeq = 0;
@@ -250,6 +251,7 @@ export function createSegmentedControl<T extends string = string>(
     group.classList.add('is-ready');
   }
 
+  enhanceWithGlassTabs(group, '.c-seg-btn', options.fullWidth ? { full: true } : { size: 'sm', compact: true });
   return { element: group, setValue };
 }
 

@@ -3,7 +3,7 @@
    For Random Box ("Ăn gì hôm nay?") & Recent Draws History (<= 400 lines)
    ============================================================ */
 
-@layer legacy, tokens, base, components, utilities;
+@layer ui-sdk, theme, legacy, tokens, base, components, utilities;
 
 @layer components {
   .p-random-dish-hero {
