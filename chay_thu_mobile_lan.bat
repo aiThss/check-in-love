@@ -19,5 +19,6 @@ echo   [2] Neu dien thoai khong vao duoc, cho phep cong 5173 qua Windows Firewal
 echo   [3] Nhan Ctrl + C de dung server.
 echo ============================================================
 echo.
-npm run dev:pwa -- --host 0.0.0.0 --port 5173
+cd /d "%~dp0apps\pwa"
+npx vite --host 0.0.0.0 --port 5173
 pause

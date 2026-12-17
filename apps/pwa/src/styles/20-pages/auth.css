@@ -35,7 +35,7 @@
     max-width: 160px;
     height: 6px;
     border-radius: var(--radius-pill);
-    background: var(--neutral-200);
+    background: var(--border-subtle);
     overflow: hidden;
   }
 

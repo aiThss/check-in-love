@@ -65,6 +65,42 @@ import { AppIcon } from './app-icon';
 
 // ── Shared Hooks & Root Lifecycle ────────────────────────────────────────────
 
+// Bảo vệ thứ tự CSS Cascade Layers: React 19 <GlassStyles /> hoist <style href="liquid-glass">
+// chứa `@layer components` lên đầu <head>, nếu đứng trước `@layer theme, legacy, ...` sẽ đảo
+// ngược toàn bộ cascade (khiến legacy `padding: 0` đè toàn bộ components). Luôn ghim #cil-layer-order đầu tiên.
+const LAYER_ORDER_RULE = '@layer ui-sdk, theme, legacy, tokens, base, components, utilities;';
+let layerOrderObserverStarted = false;
+
+function ensureLayerOrderFirst(): void {
+  if (typeof document === 'undefined' || !document.head) return;
+  let el = document.getElementById('cil-layer-order') as HTMLStyleElement | null;
+  if (!el) {
+    el = document.createElement('style');
+    el.id = 'cil-layer-order';
+    el.textContent = LAYER_ORDER_RULE;
+    document.head.prepend(el);
+  } else {
+    let prev = el.previousElementSibling;
+    while (prev) {
+      if (
+        prev.tagName === 'STYLE' ||
+        (prev.tagName === 'LINK' && prev.getAttribute('rel') === 'stylesheet')
+      ) {
+        document.head.prepend(el);
+        break;
+      }
+      prev = prev.previousElementSibling;
+    }
+  }
+  if (!layerOrderObserverStarted && typeof MutationObserver !== 'undefined') {
+    layerOrderObserverStarted = true;
+    const headObserver = new MutationObserver(() => ensureLayerOrderFirst());
+    headObserver.observe(document.head, { childList: true });
+  }
+}
+
+ensureLayerOrderFirst();
+
 const NARROW_QUERY = '(max-width: 359px)';
 
 function subscribeNarrow(cb: () => void): () => void {
@@ -132,8 +168,12 @@ function DomNodeSlot({ node, className }: { node: Node; className?: string }) {
     const host = ref.current;
     if (!host) return;
     host.replaceChildren(node);
+    return () => {
+      // Tháo node ngoại lai trước khi React unmount để không bao giờ văng NotFoundError removeChild
+      if (node.parentNode === host) host.removeChild(node);
+    };
   }, [node]);
-  return <div ref={ref} className={className} />;
+  return <div ref={ref} className={`lg-native-slot ${className ?? ''}`} />;
 }
 
 export interface IslandHandle<P = void> {
@@ -148,7 +188,13 @@ function mountManagedRoot<P>(
   renderEl: (props: P) => ReactNode,
 ): IslandHandle<P> {
   host.classList.add('lg-island');
-  const root: Root = createRoot(host);
+  // Cấp 1 node con riêng biệt cho React sở hữu toàn phần — tránh caller gọi replaceChildren làm crash removeChild
+  const mountNode = document.createElement('div');
+  mountNode.className = 'lg-react-mount';
+  mountNode.style.width = '100%';
+  host.appendChild(mountNode);
+
+  const root: Root = createRoot(mountNode);
   let destroyed = false;
 
   const draw = (props: P) => {
@@ -167,29 +213,33 @@ function mountManagedRoot<P>(
     window.clearTimeout(disconnectTimer);
     observer?.disconnect();
     observer = null;
-    queueMicrotask(() => {
-      try {
-        root.unmount();
-      } catch {
-        /* ignore double unmount */
-      }
-    });
+    try {
+      root.unmount();
+    } catch {
+      /* fallback nếu đang trong pha render React */
+      queueMicrotask(() => {
+        try {
+          root.unmount();
+        } catch {
+          /* ignore */
+        }
+      });
+    }
+    mountNode.remove();
   };
 
   if (typeof MutationObserver !== 'undefined' && document.body) {
     observer = new MutationObserver(() => {
       if (destroyed) return;
-      if (!host.isConnected) {
-        // Chờ 1 tick phòng trường hợp host được tạo ngoài DOM trước khi append vào page
+      if (!mountNode.isConnected) {
         window.clearTimeout(disconnectTimer);
         disconnectTimer = window.setTimeout(() => {
-          if (!host.isConnected) destroy();
+          if (!mountNode.isConnected) destroy();
         }, 400);
       }
     });
-    // Chỉ theo dõi khi host đã được gắn vào document
     queueMicrotask(() => {
-      if (!destroyed && host.isConnected && document.body) {
+      if (!destroyed && mountNode.isConnected && document.body) {
         observer?.observe(document.body, { childList: true, subtree: true });
       }
     });
@@ -326,7 +376,7 @@ function GlassSwitchIsland({
   }, [checked]);
 
   return (
-    <span className="inline-flex items-center" title={ariaLabel}>
+    <span className="inline-flex items-center px-2" title={ariaLabel}>
       <Switch
         label=""
         theme={theme}
@@ -1070,9 +1120,10 @@ export function openGlassDateReelDialog(options: {
   };
 }
 
-// ── 12. Full Interactive Showcase (cho trang /preview/ui) ────────────────────
+// ── 12. Full Interactive Showcase (cho trang /preview/ui — chia nhóm tối ưu mobile) ──
 
 function LiquidGlassShowcasePanel() {
+  const [group, setGroup] = useState<'controls' | 'menus' | 'dialogs'>('controls');
   const [range, setRange] = useState<'day' | 'week' | 'month' | 'year'>('week');
   const [notifOn, setNotifOn] = useState(true);
   const [speed, setSpeed] = useState<string | null>('express');
@@ -1104,175 +1155,195 @@ function LiquidGlassShowcasePanel() {
     },
   ];
 
+  // Chỉ mount 1 nhóm (2-3 WebGL surface) cùng lúc để mobile 390px mượt 60fps & không tràn ngang
   return (
-    <div className="flex flex-col gap-6 py-2">
-      {/* 1. GlassTabs + GlassCounter */}
-      <div className="flex flex-col items-center gap-3">
-        <div className="text-center">
-          <p className="m-0 text-4xl font-semibold tracking-tight tabular-nums">
-            <GlassCounter value={counts[range]} locales="vi-VN" />
-            <span className="ml-1.5 text-base font-medium opacity-60">ngày</span>
-          </p>
-        </div>
+    <div className="flex w-full max-w-full flex-col gap-5 py-1">
+      <div className="flex justify-center">
         <GlassTabs
-          aria-label="Khoảng thời gian demo"
-          value={range}
-          onValueChange={setRange}
+          aria-label="Nhóm demo Liquid Glass"
+          size="sm"
+          value={group}
+          onValueChange={setGroup}
           options={[
-            { value: 'day', label: 'Ngày' },
-            { value: 'week', label: 'Tuần' },
-            { value: 'month', label: 'Tháng' },
-            { value: 'year', label: 'Năm' },
+            { value: 'controls', label: 'Cơ bản' },
+            { value: 'menus', label: 'Menu & Tìm' },
+            { value: 'dialogs', label: 'Hộp thoại' },
           ]}
         />
       </div>
 
-      {/* 2. GlassCard */}
-      <GlassCard className="flex items-center justify-between p-4">
-        <div>
-          <p className="m-0 text-xs font-semibold opacity-65">GlassCard (WebGL2)</p>
-          <p className="m-0 mt-1 text-lg font-bold">Bên nhau {counts[range]} ngày</p>
-        </div>
-        <AppIcon name="heart" size={24} variant="filled" />
-      </GlassCard>
-
-      {/* 3. Switch + 4. GlassSelect */}
-      <div className="flex flex-wrap items-center gap-4">
-        <Switch
-          label="Thông báo"
-          description="Nhắc check-in mỗi ngày"
-          checked={notifOn}
-          onChange={setNotifOn}
-          theme={readThemeName()}
-          color={readResolvedAccentRgb()}
-        />
-        <GlassSelect
-          tempo="quick"
-          label="Chế độ xem"
-          placeholder="Chọn chế độ"
-          value={speed}
-          onValueChange={setSpeed}
-          options={[
-            { value: 'standard', label: 'Mặc định' },
-            { value: 'express', label: 'Nổi bật' },
-            { value: 'compact', label: 'Thu gọn' },
-          ]}
-        />
-      </div>
-
-      {/* 5. GlassDropdownMenu + 6. GlassPopover + 8. GlassDialog + 10. GlassToaster */}
-      <div className="flex flex-wrap items-center gap-3">
-        <GlassDropdownMenu over="center" tempo="quick">
-          <GlassDropdownMenuTrigger className="h-10 px-4 text-sm">
-            <span>Tùy chọn</span>
-            <AppIcon name="chevron-down" size={16} className="opacity-65" />
-          </GlassDropdownMenuTrigger>
-          <GlassDropdownMenuContent>
-            <GlassDropdownMenuItem onSelect={() => pushGlassToast('Đã chọn Đổi tên', 'info')}>
-              <AppIcon name="edit" size={16} /> Đổi tên
-            </GlassDropdownMenuItem>
-            <GlassDropdownMenuItem onSelect={() => pushGlassToast('Đã sao chép', 'success')}>
-              <AppIcon name="copy" size={16} /> Sao chép
-            </GlassDropdownMenuItem>
-            <GlassDropdownMenuSeparator />
-            <GlassDropdownMenuItem destructive onSelect={() => pushGlassToast('Đã xóa mẫu thử', 'error')}>
-              <AppIcon name="delete" size={16} /> Xoá
-            </GlassDropdownMenuItem>
-          </GlassDropdownMenuContent>
-        </GlassDropdownMenu>
-
-        <GlassPopover tempo="quick">
-          <GlassPopoverTrigger className="h-10 px-4 text-sm">
-            <AppIcon name="bell" size={16} />
-            <span>{remindAt ?? 'Nhắc mình'}</span>
-          </GlassPopoverTrigger>
-          <GlassPopoverContent>
-            <GlassPopoverTitle>Nhắc check-in</GlassPopoverTitle>
-            <GlassPopoverDescription>Gửi một lời nhắc nhẹ rồi để hai bạn tự nhiên.</GlassPopoverDescription>
-            <div className="flex flex-col gap-1.5">
-              {['Sau 1 giờ', 'Tối nay 20:00', 'Sáng mai 09:00'].map((lbl) => (
-                <GlassPopoverClose
-                  key={lbl}
-                  className="justify-start px-4"
-                  onClick={() => setRemindAt(lbl)}
-                >
-                  {lbl}
-                </GlassPopoverClose>
-              ))}
+      {group === 'controls' && (
+        <div className="flex w-full flex-col items-center gap-5">
+          <div className="text-center">
+            <p className="m-0 text-4xl font-semibold tracking-tight tabular-nums">
+              <GlassCounter value={counts[range]} locales="vi-VN" />
+              <span className="ml-1.5 text-base font-medium opacity-60">ngày</span>
+            </p>
+          </div>
+          <GlassTabs
+            aria-label="Khoảng thời gian demo"
+            size="sm"
+            value={range}
+            onValueChange={setRange}
+            options={[
+              { value: 'day', label: 'Ngày' },
+              { value: 'week', label: 'Tuần' },
+              { value: 'month', label: 'Tháng' },
+              { value: 'year', label: 'Năm' },
+            ]}
+          />
+          <GlassCard className="flex w-full items-center justify-between p-4">
+            <div>
+              <p className="m-0 text-xs font-semibold opacity-65">GlassCard (WebGL2)</p>
+              <p className="m-0 mt-1 text-lg font-bold">Bên nhau {counts[range]} ngày</p>
             </div>
-          </GlassPopoverContent>
-        </GlassPopover>
+            <AppIcon name="heart" size={24} variant="filled" />
+          </GlassCard>
+          <div className="flex w-full items-center justify-between rounded-2xl bg-white/70 px-5 py-3 dark:bg-white/10">
+            <Switch
+              label="Thông báo"
+              description="Nhắc check-in mỗi ngày"
+              checked={notifOn}
+              onChange={setNotifOn}
+              theme={readThemeName()}
+              color={readResolvedAccentRgb()}
+            />
+          </div>
+        </div>
+      )}
 
-        <GlassButton
-          size="md"
-          icon={<AppIcon name="edit" size={16} />}
-          iconPosition="start"
-          onClick={() => {
-            const input = document.createElement('input');
-            input.value = boardName;
-            input.className = 'c-input';
-            input.setAttribute('aria-label', 'Tên album');
-            openGlassDialog({
-              title: 'Đổi tên album',
-              content: input,
-              cancelText: 'Hủy',
-              confirmText: 'Lưu',
-              onConfirm: () => {
-                if (input.value.trim()) setBoardName(input.value.trim());
-                pushGlassToast('Đã đổi tên album', 'success');
-              },
-            });
-          }}
-        >
-          {boardName}
-        </GlassButton>
+      {group === 'menus' && (
+        <div className="flex w-full flex-col gap-4">
+          <GlassSelect
+            tempo="quick"
+            label="Chế độ xem"
+            placeholder="Chọn chế độ"
+            value={speed}
+            onValueChange={setSpeed}
+            className="w-full"
+            options={[
+              { value: 'standard', label: 'Mặc định' },
+              { value: 'express', label: 'Nổi bật' },
+              { value: 'compact', label: 'Thu gọn' },
+            ]}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <GlassDropdownMenu over="center" tempo="quick">
+              <GlassDropdownMenuTrigger className="h-10 px-4 text-sm">
+                <span>Tùy chọn</span>
+                <AppIcon name="chevron-down" size={16} className="opacity-65" />
+              </GlassDropdownMenuTrigger>
+              <GlassDropdownMenuContent>
+                <GlassDropdownMenuItem onSelect={() => pushGlassToast('Đã chọn Đổi tên', 'info')}>
+                  <AppIcon name="edit" size={16} /> Đổi tên
+                </GlassDropdownMenuItem>
+                <GlassDropdownMenuItem onSelect={() => pushGlassToast('Đã sao chép', 'success')}>
+                  <AppIcon name="copy" size={16} /> Sao chép
+                </GlassDropdownMenuItem>
+                <GlassDropdownMenuSeparator />
+                <GlassDropdownMenuItem destructive onSelect={() => pushGlassToast('Đã xóa mẫu thử', 'error')}>
+                  <AppIcon name="delete" size={16} /> Xoá
+                </GlassDropdownMenuItem>
+              </GlassDropdownMenuContent>
+            </GlassDropdownMenu>
 
-        <GlassButton
-          size="md"
-          icon={<AppIcon name="bell" size={16} />}
-          iconPosition="start"
-          onClick={() => pushGlassToast('Đã lưu khoảnh khắc mới', 'success', 'Vừa xong · Check IN Love')}
-        >
-          Thử Toast
-        </GlassButton>
-      </div>
+            <GlassPopover tempo="quick">
+              <GlassPopoverTrigger className="h-10 px-4 text-sm">
+                <AppIcon name="bell" size={16} />
+                <span>{remindAt ?? 'Nhắc mình'}</span>
+              </GlassPopoverTrigger>
+              <GlassPopoverContent>
+                <GlassPopoverTitle>Nhắc check-in</GlassPopoverTitle>
+                <GlassPopoverDescription>Gửi một lời nhắc nhẹ rồi để hai bạn tự nhiên.</GlassPopoverDescription>
+                <div className="flex flex-col gap-1.5">
+                  {['Sau 1 giờ', 'Tối nay 20:00', 'Sáng mai 09:00'].map((lbl) => (
+                    <GlassPopoverClose
+                      key={lbl}
+                      className="justify-start px-4"
+                      onClick={() => setRemindAt(lbl)}
+                    >
+                      {lbl}
+                    </GlassPopoverClose>
+                  ))}
+                </div>
+              </GlassPopoverContent>
+            </GlassPopover>
+          </div>
 
-      {/* 7. GlassSearch */}
-      <GlassSearch
-        label="Tìm kỷ niệm"
-        placeholder={searchPicked ? `Đã mở: ${searchPicked}` : 'Tìm khoảnh khắc, album...'}
-        layers={searchLayers}
-        limit={3}
-        className="w-full"
-        onAction={(item) => setSearchPicked(item.label)}
-      />
+          <GlassSearch
+            label="Tìm kỷ niệm"
+            placeholder={searchPicked ? `Đã mở: ${searchPicked}` : 'Tìm khoảnh khắc, album...'}
+            layers={searchLayers}
+            limit={3}
+            className="w-full"
+            onAction={(item) => setSearchPicked(item.label)}
+          />
+        </div>
+      )}
 
-      {/* 9. GlassAccordion */}
-      <GlassAccordion variant="tiles" collapsible className="w-full">
-        <GlassAccordionItem value="puzzle">
-          <GlassAccordionTrigger>Theme Puzzle (Giấy & Nét Mực)</GlassAccordionTrigger>
-          <GlassAccordionContent>
-            <p className="m-0 text-sm">Siêu nhẹ, 0 KB React/WebGL2, tối ưu pin và FPS cho máy tầm trung.</p>
-          </GlassAccordionContent>
-        </GlassAccordionItem>
-        <GlassAccordionItem value="liquid">
-          <GlassAccordionTrigger>Theme Liquid Glass (WebGL2)</GlassAccordionTrigger>
-          <GlassAccordionContent>
-            <p className="m-0 text-sm">Khúc xạ thật bằng shader WebGL2 nguyên bản từ bilalgursen/liquid-glass.</p>
-          </GlassAccordionContent>
-        </GlassAccordionItem>
-      </GlassAccordion>
+      {group === 'dialogs' && (
+        <div className="flex w-full flex-col gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <GlassButton
+              size="md"
+              icon={<AppIcon name="edit" size={16} />}
+              iconPosition="start"
+              onClick={() => {
+                const input = document.createElement('input');
+                input.value = boardName;
+                input.className = 'c-input';
+                input.setAttribute('aria-label', 'Tên album');
+                openGlassDialog({
+                  title: 'Đổi tên album',
+                  content: input,
+                  cancelText: 'Hủy',
+                  confirmText: 'Lưu',
+                  onConfirm: () => {
+                    if (input.value.trim()) setBoardName(input.value.trim());
+                    pushGlassToast('Đã đổi tên album', 'success');
+                  },
+                });
+              }}
+            >
+              {boardName}
+            </GlassButton>
 
-      {/* 11. GlassDateReel */}
-      <div className="flex flex-col items-center gap-2">
-        <GlassDateReel
-          aria-label="Chọn ngày kỷ niệm mẫu"
-          mode="date"
-          locale="vi-VN"
-          defaultValue={reelVal}
-          onValueChange={(v) => setReelVal(v)}
-        />
-      </div>
+            <GlassButton
+              size="md"
+              icon={<AppIcon name="bell" size={16} />}
+              iconPosition="start"
+              onClick={() => pushGlassToast('Đã lưu khoảnh khắc mới', 'success', 'Vừa xong · Check IN Love')}
+            >
+              Thử Toast
+            </GlassButton>
+          </div>
+
+          <GlassAccordion variant="tiles" collapsible className="w-full">
+            <GlassAccordionItem value="puzzle">
+              <GlassAccordionTrigger>Theme Puzzle (Giấy & Nét Mực)</GlassAccordionTrigger>
+              <GlassAccordionContent>
+                <p className="m-0 text-sm">Siêu nhẹ, 0 KB React/WebGL2, tối ưu pin và FPS cho mọi máy Android.</p>
+              </GlassAccordionContent>
+            </GlassAccordionItem>
+            <GlassAccordionItem value="liquid">
+              <GlassAccordionTrigger>Theme Liquid Glass (WebGL2)</GlassAccordionTrigger>
+              <GlassAccordionContent>
+                <p className="m-0 text-sm">Khúc xạ thật bằng shader WebGL2 nguyên bản từ bilalgursen/liquid-glass.</p>
+              </GlassAccordionContent>
+            </GlassAccordionItem>
+          </GlassAccordion>
+
+          <div className="flex w-full flex-col items-center gap-2">
+            <GlassDateReel
+              aria-label="Chọn ngày kỷ niệm mẫu"
+              mode="date"
+              locale="vi-VN"
+              defaultValue={reelVal}
+              onValueChange={(v) => setReelVal(v)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

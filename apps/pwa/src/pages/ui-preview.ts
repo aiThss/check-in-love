@@ -49,7 +49,7 @@ export function renderUiPreviewPage(): HTMLElement {
   const titleWrap = document.createElement('div');
   titleWrap.innerHTML = `
     <p class="t-eyebrow">Check IN Love · Design System v2 (MIX)</p>
-    <h1 class="t-display" style="font-size:var(--text-2xl);margin:4px 0 0;">Bộ Linh Kiện &amp; 78 Icon "Nét Yêu"</h1>
+    <h1 class="t-display" style="font-size:var(--text-2xl);margin:4px 0 0;">Bộ Linh Kiện &amp; ${ICON_NAMES.length} Icon "Nét Yêu"</h1>
   `;
   header.appendChild(titleWrap);
   header.appendChild(
@@ -328,7 +328,7 @@ export function renderUiPreviewPage(): HTMLElement {
   });
 
   const searchField = createField({
-    label: 'Tìm nhanh trong 78 icon riêng',
+    label: `Tìm nhanh trong ${ICON_NAMES.length} icon riêng`,
     type: 'search',
     placeholder: 'Ví dụ: heart, react-, camera, location...',
     leadingIcon: 'search',
@@ -369,23 +369,28 @@ export function renderUiPreviewPage(): HTMLElement {
     onChange: (val) => setGlassPreference(val),
   });
   const showcaseHost = document.createElement('div');
-  showcaseHost.className = 'p-ui-preview__glass-stage';
+  showcaseHost.className = 'p-ui-preview__showcase';
   let showcaseHandle: { destroy: () => void } | null = null;
+  let showcaseHint: HTMLParagraphElement | null = null;
+  let showcaseToken = 0;
   const renderShowcase = (): void => {
+    const seq = ++showcaseToken;
     showcaseHandle?.destroy();
     showcaseHandle = null;
-    showcaseHost.replaceChildren();
+    showcaseHint?.remove();
+    showcaseHint = null;
     if (isLiquidGlassStyle()) {
       void loadLiquidGlassBridge().then((lg) => {
-        if (!isLiquidGlassStyle()) return;
+        if (seq !== showcaseToken || !isLiquidGlassStyle()) return;
         showcaseHandle = lg.mountLiquidGlassShowcase(showcaseHost);
       });
       return;
     }
     const hint = document.createElement('p');
     hint.className = 'u-text-secondary';
-    hint.style.cssText = 'margin:0;font-size:13px;';
+    hint.style.cssText = 'margin:0;font-size:13px;line-height:1.5;';
     hint.textContent = 'Đang ở Theme Puzzle (Giấy & Nét Mực, 0 KB React/WebGL2). Chuyển sang Liquid Glass ở trên để xem trực tiếp cả 11 thành phần WebGL2.';
+    showcaseHint = hint;
     showcaseHost.appendChild(hint);
   };
   renderShowcase();

@@ -25,7 +25,6 @@ import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createAvatarPair, createButton } from '../ui/primitives';
 import { createThemeSwitch } from '../ui/theme-switch';
 import {
-  enhanceGlassPopover,
   upgradeGlassCard,
   upgradeGlassCounter,
 } from '../ui/liquid-glass-bridge/enhance';
@@ -822,28 +821,11 @@ export function renderHomePage(): HTMLElement {
   upgradeGlassCounter(streakVal, streak, ' ngày');
   streakChip.appendChild(streakVal);
 
-  const streakSlot = document.createElement('div');
-  streakSlot.style.display = 'inline-flex';
-  streakSlot.appendChild(streakChip);
-  enhanceGlassPopover(streakSlot, streakChip, {
-    triggerLabel: `${streak} ngày`,
-    triggerAriaLabel: `Chuỗi check-in ${streak} ngày`,
-    triggerIcon: 'streak',
-    title: streak > 0 ? `Chuỗi ${streak} ngày liên tiếp` : 'Bắt đầu chuỗi check-in',
-    description: days > 0 ? `Hai bạn đã đồng hành ${days.toLocaleString('vi-VN')} ngày bên nhau.` : 'Gửi một khoảnh khắc mỗi ngày để giữ lửa.',
-    from: 'top',
-    actions: [
-      { label: 'Gửi khoảnh khắc ngay', icon: 'camera', variant: 'solid', onSelect: () => navigate('/app/checkin') },
-      { label: 'Xem lịch đếm ngược', icon: 'calendar', onSelect: () => navigate('/app/countdowns') },
-      { label: 'Bản đồ hẹn hò', icon: 'map', onSelect: () => navigate('/app/journey') },
-    ],
-  });
-
   // Hidden legacy hook in case external callers inspect .streak-banner
   const legacyStreakHook = document.createElement('span');
   legacyStreakHook.className = 'streak-banner';
   legacyStreakHook.hidden = true;
-  brandWrap.append(streakSlot, legacyStreakHook);
+  brandWrap.append(streakChip, legacyStreakHook);
 
   const daysSub = document.createElement('div');
   daysSub.className = 'p-home-days-sub';

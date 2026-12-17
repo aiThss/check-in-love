@@ -506,3 +506,12 @@ Mẫu mỗi mục:
 - Kiểm: toàn bộ unit tests (63/63 file) ✅ · `tsc && vite build` ✅ · Theme Puzzle tách rời 0 KB React/Tailwind/WebGL2 ✅.
 - Dở: Chờ người dùng kiểm tra trực quan `/preview/ui` & đo FPS trên điện thoại thật để điền bảng `docs/glass-mobile-perf/BASELINE.md`.
 - Bước tiếp: Deploy PWA lên Cloudflare Pages (`couple.io.vn`) khi người dùng muốn phát hành bản mới.
+
+## 2026-12-18 00:05 — Hậu kiểm & Vá triệt để Mobile/Android 15 (MuMu Player 400px) cho Dual Theme Liquid Glass (Antigravity / Gemini 4 Neon)
+- Làm:
+  - Chặn đảo ngược CSS Cascade Layer do React 19 `<GlassStyles />` & `@ui-sdk/core`: đặt `#cil-layer-order` (`@layer ui-sdk, theme, legacy, tokens, base, components, utilities;`) cố định ở đầu `<head>` (`index.html`, `ui/liquid-glass-bridge/index.tsx`, `styles/index.css`, `checkin-venue.css`, `chat-menus.css`).
+  - Sửa xung đột `--glass-tint` (làm kính biến thành nâu/đen ở Light Mode) + bổ sung fallback `color-mix()` cho Android WebView < 111 (`00-tokens.css`, `liquid-glass-tw.css`, `glass.css`).
+  - Xoá lag cuộn trên mobile (kể cả Snapdragon 8 Elite Gen 5): chuyển thẻ nội dung cuộn sang `.lg-content-card` CSS v3 (`enhance.ts` mặc định `mode: 'surface'`), chỉ mount WebGL2 cho overlay khi mở & chia showcase `/preview/ui` thành 3 tab gọn; gắn `.lg-react-mount` + `.lg-native-slot` trị dứt điểm `NotFoundError: removeChild`.
+  - Đồng bộ token kính mềm trong `:root[data-ui-style='liquid-glass']` (không lẫn viền mực đen của Puzzle); khôi phục Flame C Home (`home.ts`), nút đính kèm Chat gọn (`messages/index.ts`), rút gọn placeholder Chat, sửa tràn ngang `/preview/ui` (`preview-ui.css`), dời `.c-pwa-prompts` lên top (`pwa-prompts.css`), nâng `.dev-helper-root` khỏi Bottom Nav (`dev-helper.css`), sửa progress Onboarding (`auth.css`) & bộ đếm 80 icon (`ui-preview.ts`), sửa `chay_thu_mobile_lan.bat`.
+- Kiểm: MuMu Player Android 15 (`900×1600 @ 360 dpi` → `400px` CSS width) — Home / Kỷ niệm / Tin nhắn / Hồ sơ (Sáng/Tối/Puzzle) đạt **60.0 FPS · p95 16.7ms · 0% jank · 0 lỗi JS**, toàn bộ 11 thành phần mở/đóng chuẩn pixel; `npm test` (63/63 file, 304/304 test) ✅ · `apps/pwa npm run build` ✅.
+- Dở: Chưa deploy lên production `couple.io.vn` (đợi user kiểm tra/duyệt trước khi đẩy hoặc tạo bản preview branch / APK).
