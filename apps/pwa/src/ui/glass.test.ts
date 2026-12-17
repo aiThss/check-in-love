@@ -2,7 +2,19 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GLASS_STORAGE_KEY, detectGlassTier, getGlassPreference, resolveGlassTier, setGlassPreference, tiltToSpecular } from './glass';
+import {
+  GLASS_AUTO_TTL_MS,
+  GLASS_STORAGE_KEY,
+  detectGlassTier,
+  downgradeTier,
+  evaluateAutoDowngrade,
+  getGlassPreference,
+  readAutoDowngrade,
+  resolveGlassTier,
+  saveAutoDowngrade,
+  setGlassPreference,
+  tiltToSpecular,
+} from './glass';
 import { clearLensCache, computeLensMap, isFullGlassTier } from './glass-lens';
 import { summarizeFrames } from '../utils/fps-probe';
 
@@ -49,6 +61,7 @@ describe('Liquid Glass v3 — CSS hygiene (G3)', () => {
     for (const name of ['scrim', 'thin', 'regular', 'thick']) {
       expect(tokens).toContain(`--glass-blur-${name}:`);
     }
+    expect(tokens).toContain(":root[data-glass='mid']");
     expect(tokens).toContain(":root[data-glass='lite']");
     expect(tokens).toContain('--ease-spring-bouncy: linear(');
   });
@@ -66,17 +79,46 @@ describe('Liquid Glass v3 — phân hạng máy', () => {
     document.documentElement.removeAttribute('data-glass');
   });
 
-  it('máy mạnh → full; RAM thấp / Save-Data / giảm trong suốt → lite', () => {
+  it('D1: máy mạnh → full; RAM ≤6GB hoặc ≤6 nhân → mid; máy yếu → lite', () => {
     expect(detectGlassTier({ deviceMemory: 8, hardwareConcurrency: 8 })).toBe('full');
+    expect(detectGlassTier({ deviceMemory: 6, hardwareConcurrency: 8 })).toBe('mid');
+    expect(detectGlassTier({ deviceMemory: 8, hardwareConcurrency: 6 })).toBe('mid');
+    expect(detectGlassTier({ hardwareConcurrency: 4 })).toBe('mid');
+    expect(detectGlassTier({ hardwareConcurrency: 4, deviceMemory: 4 })).toBe('lite');
     expect(detectGlassTier({ deviceMemory: 2, hardwareConcurrency: 8 })).toBe('lite');
     expect(detectGlassTier({ saveData: true })).toBe('lite');
     expect(detectGlassTier({ reducedTransparency: true, deviceMemory: 8 })).toBe('lite');
     expect(detectGlassTier({ hardwareConcurrency: 2 })).toBe('lite');
   });
 
-  it('iOS (không có deviceMemory, báo 4 nhân) vẫn giữ full', () => {
-    expect(detectGlassTier({ hardwareConcurrency: 4 })).toBe('full');
-    expect(detectGlassTier({ hardwareConcurrency: 4, deviceMemory: 4 })).toBe('lite');
+  it('tự hạ tầng (P-D): ≥2 mẫu p95 > 24ms mới hạ, hết hạn sau 7 ngày / đổi UA, pref tay luôn thắng', () => {
+    expect(downgradeTier('full')).toBe('mid');
+    expect(downgradeTier('mid')).toBe('lite');
+    expect(downgradeTier('lite')).toBe('lite');
+
+    const slow = summarizeFrames(Array.from({ length: 30 }, () => 30));
+    const fast = summarizeFrames(Array.from({ length: 30 }, () => 16.7));
+    expect(evaluateAutoDowngrade('full', [slow])).toBeNull();
+    expect(evaluateAutoDowngrade('full', [slow, fast])).toBeNull();
+    expect(evaluateAutoDowngrade('full', [slow, slow])).toBe('mid');
+    expect(evaluateAutoDowngrade('mid', [slow, slow])).toBe('lite');
+    expect(evaluateAutoDowngrade('lite', [slow, slow])).toBeNull();
+
+    const t0 = 1_700_000_000_000;
+    const ua = navigator.userAgent || '';
+    saveAutoDowngrade('lite', t0, ua);
+    expect(readAutoDowngrade(t0 + 1000, ua)).toBe('lite');
+    expect(readAutoDowngrade(t0 + GLASS_AUTO_TTL_MS + 1, ua)).toBeNull();
+    expect(readAutoDowngrade(t0 + 1000, `${ua} DifferentWebView/99`)).toBeNull();
+
+    // Lưu bản ghi hợp lệ ở thời điểm hiện tại → pref thủ công vẫn ưu tiên hơn
+    saveAutoDowngrade('lite', Date.now(), ua);
+    setGlassPreference('full');
+    expect(resolveGlassTier()).toBe('full');
+    setGlassPreference('mid');
+    expect(resolveGlassTier()).toBe('mid');
+    setGlassPreference('auto');
+    expect(resolveGlassTier()).toBe('lite');
   });
 
   it('ghi đè thủ công được lưu và áp vào <html data-glass>', () => {

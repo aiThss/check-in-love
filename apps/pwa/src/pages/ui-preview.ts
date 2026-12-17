@@ -347,6 +347,7 @@ export function renderUiPreviewPage(): HTMLElement {
     items: [
       { value: 'auto', label: 'Tự động' },
       { value: 'full', label: 'Đầy đủ' },
+      { value: 'mid', label: 'Vừa' },
       { value: 'lite', label: 'Nhẹ' },
     ],
     value: getGlassPreference(),

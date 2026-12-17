@@ -528,6 +528,14 @@
     }
   }
 
+  /* ── Glass "mid": máy tầm trung → blur nhẹ (≤12px), không lens, không tilt ── */
+  :root[data-glass='mid'] {
+    --glass-blur-scrim: blur(4px);
+    --glass-blur-thin: blur(8px) saturate(135%);
+    --glass-blur-regular: blur(12px) saturate(145%);
+    --glass-blur-thick: blur(12px) saturate(150%);
+  }
+
   /* ── Glass "lite": máy yếu / người dùng giảm trong suốt → bỏ blur, giữ tint + viền + vệt sáng ── */
   :root[data-glass='lite'] {
     --glass-blur-scrim: none;

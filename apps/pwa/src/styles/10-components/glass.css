@@ -163,6 +163,7 @@
     pointer-events: none;
   }
 
+  :root[data-glass='mid'] .c-nav__checkin::after,
   :root[data-glass='lite'] .c-nav__checkin::after {
     background: radial-gradient(70% 55% at 34% 18%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 62%);
   }

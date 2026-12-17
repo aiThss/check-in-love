@@ -880,6 +880,7 @@ export function renderProfilePage(): HTMLElement {
       items: [
         { value: 'auto', label: 'Tự động' },
         { value: 'full', label: 'Đầy đủ' },
+        { value: 'mid', label: 'Vừa' },
         { value: 'lite', label: 'Nhẹ' },
       ],
       onChange: (selected) => {
