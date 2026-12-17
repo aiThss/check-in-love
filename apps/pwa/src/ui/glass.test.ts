@@ -30,10 +30,18 @@ describe('Liquid Glass v3 — CSS hygiene (G3)', () => {
     for (const f of files) {
       if (f.endsWith('00-tokens.css')) continue;
       fs.readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-        if (/backdrop-filter\s*:\s*blur\(/.test(line)) offenders.push(`${path.relative(STYLES_ROOT, f)}:${i + 1}`);
+        if (/(?:-webkit-)?backdrop-filter\s*:\s*blur\(/.test(line)) offenders.push(`${path.relative(STYLES_ROOT, f)}:${i + 1}`);
       });
     }
     expect(offenders).toEqual([]);
+  });
+
+  it('bong bóng chat (.chat-bubble) không dùng backdrop-filter blur (P-B ngân sách blur)', () => {
+    const components = fs.readFileSync(path.join(STYLES_ROOT, 'components.css'), 'utf8');
+    const start = components.indexOf('\n.chat-bubble {');
+    const end = components.indexOf('}', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(components.slice(start, end)).not.toMatch(/backdrop-filter\s*:/);
   });
 
   it('token có đủ 3 độ dày + scrim + chế độ lite', () => {

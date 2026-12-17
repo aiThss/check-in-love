@@ -519,6 +519,15 @@
     }
   }
 
+  /* ── Mobile touch: giảm bán kính blur để giảm chi phí GPU ───── */
+  @media (pointer: coarse) {
+    :root {
+      --glass-blur-thin: blur(8px) saturate(140%);
+      --glass-blur-regular: blur(12px) saturate(150%);
+      --glass-blur-thick: blur(16px) saturate(160%);
+    }
+  }
+
   /* ── Glass "lite": máy yếu / người dùng giảm trong suốt → bỏ blur, giữ tint + viền + vệt sáng ── */
   :root[data-glass='lite'] {
     --glass-blur-scrim: none;
