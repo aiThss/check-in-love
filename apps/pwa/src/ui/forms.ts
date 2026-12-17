@@ -1,4 +1,5 @@
 import { icon, type IconName } from './icons/icons';
+import { stretchGlassThumb } from './glass-thumb';
 
 let fieldSeq = 0;
 
@@ -208,6 +209,7 @@ export function createSegmentedControl<T extends string = string>(
   group.classList.add('has-thumb');
   group.style.setProperty('--seg-n', String(Math.max(1, options.items.length)));
   group.appendChild(thumb);
+  let lastSegIndex = -1;
 
   const setValue = (next: T): void => {
     let index = 0;
@@ -221,6 +223,8 @@ export function createSegmentedControl<T extends string = string>(
       btn.tabIndex = active ? 0 : -1;
     });
     group.style.setProperty('--seg-i', String(index));
+    if (lastSegIndex >= 0 && index !== lastSegIndex) stretchGlassThumb(thumb, index - lastSegIndex);
+    lastSegIndex = index;
   };
 
   for (const item of options.items) {

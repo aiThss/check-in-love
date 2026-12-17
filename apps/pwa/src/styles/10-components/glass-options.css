@@ -25,11 +25,19 @@
   }
 
   .c-segmented {
-    background-color: var(--surface-sunken);
-    border: 1px solid var(--border-subtle);
+    background-color: rgba(120, 120, 128, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.35);
     box-shadow:
-      inset 0 1px 3px rgba(60, 20, 40, 0.1),
-      inset 0 -1px 0 rgba(255, 255, 255, 0.28);
+      inset 0 1px 2px rgba(0, 0, 0, 0.08),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+  }
+
+  [data-theme='dark'] .c-segmented {
+    background-color: rgba(118, 118, 128, 0.22);
+    border-color: rgba(255, 255, 255, 0.08);
+    box-shadow:
+      inset 0 1px 2px rgba(0, 0, 0, 0.35),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.05);
   }
 
   .c-segmented--full,
@@ -65,7 +73,7 @@
   .c-glass-group.has-thumb > [aria-selected='true']:not(.c-seg-thumb) {
     background: transparent;
     box-shadow: none;
-    color: var(--accent-on-solid, #fff);
+    color: var(--ink-1, #1f0f15);
   }
 
   /* Lọc trên bản đồ nằm cạnh nút zoom → giữ độ rộng theo nội dung */
@@ -85,18 +93,26 @@
     border-radius: var(--radius-pill);
     pointer-events: none;
     transform: translate3d(calc(var(--seg-i, 0) * 100%), 0, 0);
-    background-color: var(--accent-600);
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--accent-600) 90%, #fff) 0%,
-      color-mix(in srgb, var(--accent-600) 94%, #000) 100%
-    );
+    /* kính lỏng xám trung tính (không theo màu nhấn) */
+    background-color: rgba(255, 255, 255, 0.78);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(240, 240, 245, 0.7) 100%);
     box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.34),
-      inset 0 1px 0 rgba(255, 255, 255, 0.55),
-      inset 0 -6px 10px -6px rgba(0, 0, 0, 0.28),
-      0 5px 12px -4px var(--accent-glow, rgba(217, 32, 95, 0.4));
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.9),
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.06),
+      0 3px 8px rgba(0, 0, 0, 0.12),
+      0 1px 2px rgba(0, 0, 0, 0.08);
     transition: none;
+  }
+
+  [data-theme='dark'] .c-seg-thumb {
+    background-color: rgba(255, 255, 255, 0.16);
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 100%);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.25),
+      0 3px 10px rgba(0, 0, 0, 0.35);
   }
 
   /* vệt phản chiếu phía trên viên kính */
@@ -108,8 +124,8 @@
     top: 2px;
     height: 42%;
     border-radius: var(--radius-pill);
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0));
-    opacity: 0.7;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+    opacity: 0.5;
   }
 
   /* trượt êm, giảm tốc dần, không vượt đích */
