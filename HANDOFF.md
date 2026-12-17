@@ -134,6 +134,7 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Kính nhẹ: `styles/10-components/glass-options.css` + `ui/forms.ts` (`createSegmentedControl` có viên kính `.c-seg-thumb`) + `ui/glass-thumb.ts` (`attachGlassThumb` cho tab Check-in, tab Bản đồ/Ước mơ, lọc bản đồ). Ô chia đều, vị trí thuần CSS `--seg-i/--seg-n/--seg-pad`, chỉ animate transform 280ms ease-out không nảy, KHÔNG blur. Chip & tab Auth giữ nguyên code cũ (user chọn).
   - Bộ lọc Kỷ niệm gọn 1 hàng với tag tháng ở màn ≥360px (`memories.css`).
   - (e781d15) Viên kính đổi sang kính lỏng XÁM trung tính (không dùng màu nhấn; sáng = kính trắng, tối = xám khói), chữ active `--ink-1`; hiệu ứng giãn khi trượt `stretchGlassThumb()` (WAAPI trên `scale`, tắt khi giảm chuyển động).
+  - (36c4a94) Bộ chọn option dùng `GlassTabs` (thấu kính WebGL2) bê NGUYÊN XI từ D:/memory/clik-shortener (5 file trong `components/liquid-glass/`, KHÔNG sửa). Gắn qua `ui/glass-tabs-enhance.ts` → `ui/liquid-glass-bridge/index.tsx` (React 19 island, tải lười); nút gốc ẩn nhưng vẫn giữ logic (kính gọi `.click()`). Tailwind thu hẹp ở `styles/liquid-glass-tw.css` (source(none), chỉ quét glass-tabs/lens/bridge); thứ tự layer `ui-sdk, theme, legacy, …` ghim trong index.html + các file CSS trang. Viên kính CSS cũ (`glass-thumb.ts`) chỉ còn là fallback trước khi island tải.
   - Lưu ý test: `security.test.ts` (CSP hash) chỉ fail trên checkout Windows CRLF; bản LF trong repo khớp hash.
 
 ## 2. Trạng thái hiện tại
