@@ -925,6 +925,7 @@ export function ensureGlassToaster(): void {
   toasterRoot.render(
     <GlassToaster
       title="Thông báo"
+      gather={false}
       side="top"
       align="center"
       maxVisible={3}
