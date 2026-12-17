@@ -240,7 +240,12 @@ function isMotionReduced(): boolean {
 
 function tiltFrame(now: number): void {
   tilt.raf = 0;
-  if (document.hidden || document.documentElement.getAttribute('data-glass') !== 'full' || isMotionReduced()) {
+  if (
+    document.hidden ||
+    document.documentElement.getAttribute('data-ui-style') === 'puzzle' ||
+    document.documentElement.getAttribute('data-glass') !== 'full' ||
+    isMotionReduced()
+  ) {
     return;
   }
   if (now - tilt.lastFrameTime < TILT_MIN_INTERVAL_MS) {
@@ -271,7 +276,14 @@ function tiltFrame(now: number): void {
 
 function onDeviceOrientation(event: DeviceOrientationEvent): void {
   if (event.gamma === null || event.beta === null) return;
-  if (document.hidden || document.documentElement.getAttribute('data-glass') !== 'full' || isMotionReduced()) return;
+  if (
+    document.hidden ||
+    document.documentElement.getAttribute('data-ui-style') === 'puzzle' ||
+    document.documentElement.getAttribute('data-glass') !== 'full' ||
+    isMotionReduced()
+  ) {
+    return;
+  }
   const next = tiltToSpecular(event.gamma, event.beta);
   tilt.targetLx = next.lx;
   tilt.targetLy = next.ly;

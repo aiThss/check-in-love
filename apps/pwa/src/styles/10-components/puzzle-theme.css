@@ -1,0 +1,83 @@
+/* ============================================================
+   10-components/puzzle-theme.css — Theme "Puzzle" (Giấy & Nét Mực)
+   Khôi phục đúng thẩm mỹ gọn nhẹ trước commit 833d46e:
+     - Bề mặt giấy rõ nét, viền mực / đường mảnh, bóng đổ elevation
+     - Không backdrop-filter blur, không lớp rim kính, không lens/tilt
+     - Tải 0 KB React / Tailwind / WebGL2
+   ============================================================ */
+
+@layer components {
+  :root[data-ui-style='puzzle'] .glass,
+  :root[data-ui-style='puzzle'] .c-nav__bar,
+  :root[data-ui-style='puzzle'] .c-sheet,
+  :root[data-ui-style='puzzle'] .c-dialog,
+  :root[data-ui-style='puzzle'] .c-toast,
+  :root[data-ui-style='puzzle'] .c-popover,
+  :root[data-ui-style='puzzle'] .c-btn--glass,
+  :root[data-ui-style='puzzle'] .modal.c-modal-v2,
+  :root[data-ui-style='puzzle'] .toast.c-toast-v2,
+  :root[data-ui-style='puzzle'] .messages-page > .messages-composer {
+    background: var(--surface-elevated);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1.5px solid var(--border-subtle);
+    box-shadow: var(--elev-3);
+  }
+
+  :root[data-ui-style='puzzle'] .c-nav__bar {
+    background: var(--surface-paper);
+    border: 1.5px solid var(--border-subtle);
+    box-shadow: var(--elev-3);
+  }
+
+  :root[data-ui-style='puzzle'] .c-sheet,
+  :root[data-ui-style='puzzle'] .c-dialog,
+  :root[data-ui-style='puzzle'] .modal.c-modal-v2 {
+    background: var(--surface-paper);
+    border: 1.5px solid var(--border-subtle);
+    box-shadow: var(--elev-4);
+  }
+
+  :root[data-ui-style='puzzle'] .c-nav__bar::after,
+  :root[data-ui-style='puzzle'] .glass::after,
+  :root[data-ui-style='puzzle'] .c-sheet::after,
+  :root[data-ui-style='puzzle'] .c-dialog::after,
+  :root[data-ui-style='puzzle'] .c-toast::after,
+  :root[data-ui-style='puzzle'] .c-popover::after,
+  :root[data-ui-style='puzzle'] .c-btn--glass::after,
+  :root[data-ui-style='puzzle'] .modal.c-modal-v2::after,
+  :root[data-ui-style='puzzle'] .toast.c-toast-v2::after,
+  :root[data-ui-style='puzzle'] .messages-page > .messages-composer::after,
+  :root[data-ui-style='puzzle'] .c-nav__checkin::after {
+    display: none;
+  }
+
+  :root[data-ui-style='puzzle'] .c-nav__indicator {
+    background: var(--accent-100);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-500) 20%, transparent);
+    transition:
+      transform var(--duration-base) var(--ease-standard),
+      width var(--duration-base) var(--ease-standard),
+      opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  :root[data-ui-style='puzzle'][data-theme='dark'] .c-nav__indicator {
+    background: color-mix(in srgb, var(--accent-500) 22%, var(--surface-elevated));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-500) 32%, transparent);
+  }
+
+  :root[data-ui-style='puzzle'] .modal-overlay.c-modal-overlay-v2,
+  :root[data-ui-style='puzzle'] .modal-overlay,
+  :root[data-ui-style='puzzle'] .p-album-sheet-backdrop,
+  :root[data-ui-style='puzzle'] .journey-modal-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-ui-style='puzzle'] .c-btn,
+  :root[data-ui-style='puzzle'] .c-icon-btn,
+  :root[data-ui-style='puzzle'] .c-nav__item {
+    transition-timing-function: var(--ease-standard);
+    transition-duration: var(--duration-fast);
+  }
+}

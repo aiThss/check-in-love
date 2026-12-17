@@ -1,0 +1,28 @@
+/* ============================================================
+   styles/liquid-glass-tw.css — Tailwind CSS v4 (Scoped Lazy Entry)
+   Chỉ được nạp khi Theme "Liquid Glass" kích hoạt (qua React Island bridge).
+   Không import preflight để tuyệt đối không ảnh hưởng CSS thuần của PWA.
+   ============================================================ */
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@source "../components/liquid-glass";
+@source "../ui/liquid-glass-bridge";
+
+@layer base {
+  .lg-island,
+  .lg-island *,
+  .lg-island *::before,
+  .lg-island *::after {
+    box-sizing: border-box;
+    border-style: solid;
+    border-width: 0;
+  }
+
+  :root[data-ui-style='liquid-glass'] {
+    --glass-tint: color-mix(in oklab, var(--accent-500, #ff3b7f) 12%, transparent);
+  }
+}

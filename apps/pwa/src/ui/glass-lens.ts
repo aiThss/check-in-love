@@ -54,6 +54,7 @@ export function clearLensCache(): void {
 
 export function isFullGlassTier(): boolean {
   if (typeof document === 'undefined') return false;
+  if (document.documentElement.getAttribute('data-ui-style') === 'puzzle') return false;
   return document.documentElement.getAttribute('data-glass') === 'full';
 }
 
@@ -229,7 +230,7 @@ export function attachGlassLens(el: HTMLElement, options: LensOptions = {}): () 
         else el.removeAttribute('data-glass-lens');
       })
     : null;
-  mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-glass'] });
+  mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-glass', 'data-ui-style'] });
 
   return () => {
     window.clearTimeout(timer);
