@@ -49,3 +49,9 @@
 | Mở / đóng Modal | `full` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
 | Mở / đóng Modal | `mid` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
 | Mở / đóng Modal | `lite` | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo | chưa đo |
+
+## 5. Rà soát Android WebView (P-F)
+
+- `apps/android/app/src/main/AndroidManifest.xml`: không tắt `android:hardwareAccelerated` (mặc định Android ≥ API 14 là `true`).
+- `apps/android/app/src/main/java/.../MainActivity.kt`: `StickerWebView` cấu hình `cacheMode = LOAD_DEFAULT`, `javaScriptEnabled = true`, `domStorageEnabled = true`, **không** gọi `setLayerType(LAYER_TYPE_SOFTWARE, ...)` → compositing phần cứng mặc định không bị cản trở.
+- Không sửa code native Android; chỉ cần người dùng đo lại trên APK thực tế và điền bảng mục 4 ở trên.

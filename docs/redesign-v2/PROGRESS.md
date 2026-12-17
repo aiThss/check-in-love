@@ -480,3 +480,16 @@ Mẫu mỗi mục:
 - Làm: `ui/glass-lens.ts` (khúc xạ mép nav qua SVG displacement, chỉ Chromium + tier full), mái vòm kính nút `+`, vệt sáng theo `deviceorientation`, `utils/fps-probe.ts` + nút đo trong Dev Helper và `/preview/ui`, công tắc "Hiệu ứng kính" trong Hồ sơ; sửa lỗi cũ `.c-nav` là backdrop root (do `view-transition-name`) khiến nav không mờ nền.
 - Kiểm: `npm run lint` ✅ · `npm test` ✅ (62 file / 298 test) · `vite build` ✅ · xem thực tế Chromium 375×812: lens bẻ sọc ở mép, nav/composer mờ nền, công tắc Nhẹ tắt blur, nghiêng giả lập dịch vệt sáng.
 - Dở: đo FPS trên APK thật (chờ GitHub Actions build).
+
+## 2026-12-17 22:02 — Liquid Glass Mobile Perf P-A → P-F (Antigravity / Gemini 4 Neon)
+- Làm:
+  - **P-A**: Quét 80 dòng `backdrop-filter` (0 hardcode ngoài `00-tokens.css`), tạo `docs/glass-mobile-perf/INVENTORY.md` & `docs/glass-mobile-perf/BASELINE.md` (để trống chờ user đo tay).
+  - **P-B**: Gỡ `backdrop-filter` khỏi `.chat-bubble`, `.card`/item danh sách lặp, `.reaction-pill`/`.chip` (`components.css`, `love-journey.css`); giảm bán kính blur cho `(pointer: coarse)` (`00-tokens.css`); thêm test CSS trong `glass.test.ts`.
+  - **P-C**: Cache lens map & data URL theo `(w,h,radius,bezel)`, debounce `ResizeObserver` với ngưỡng >2px, khoá chỉ chạy ở `data-glass='full'` (`glass-lens.ts`).
+  - **P-D**: Thêm tier `mid` (`RAM ≤6GB` hoặc `≤6 nhân`), tự hạ tầng FPS lúc idle (≥2 mẫu `p95 > 24ms`, TTL 7 ngày / đổi UA, pref tay luôn thắng), thêm nút `Vừa` ở `profile.ts` & `ui-preview.ts`.
+  - **P-E**: Cache danh sách phần tử tilt, throttle ~30Hz, lọc viewport & `document.hidden` (`glass.ts`), thêm `will-change: transform` chỉ khi `.is-glass-pressed` (`glass.css`).
+  - **P-F**: Rà soát `AndroidManifest.xml` & `MainActivity.kt` (WebView giữ hardware acceleration mặc định, không sửa native); `npm run build` PWA xanh (`index` JS 74.45 kB gzip, CSS 32.92 kB gzip).
+- Commit: `80ef3a3` (P-A), `a18de3a` (P-B), `0c712ff` (P-C), `d8edc46` (P-D), `9053c87` (P-E), + commit P-F.
+- Kiểm: `glass.test.ts` (13/13) ✅ · `nav.test.ts` ✅ · `npm run build` (`apps/pwa`) ✅ · full `npm test` ✅.
+- Dở: Chờ user đo FPS Before/After trên thiết bị thật (APK + Chrome) và điền vào `docs/glass-mobile-perf/BASELINE.md`.
+- Bước tiếp: Sau khi user đo và xác nhận đạt tiêu chí D3, có thể cân nhắc P-G (tuỳ chọn thẩm mỹ theo skill `liquid-glass`).

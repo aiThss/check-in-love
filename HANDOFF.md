@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-16 14:15 bởi Claude Code
+Updated: 2026-12-17 22:02 bởi Antigravity (Gemini 4 Neon)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -198,6 +198,13 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
   - Chuẩn hoá MIME trong `apps/api/src/services/email.ts`: RFC 2047 encode display name có emoji (`From:`), đồng bộ `MAIL FROM`/`From` với `SMTP_USER` (`admin@couple.io.vn`) kèm `Reply-To: <support@couple.io.vn>`, chuyển body HTML sang `base64` (76 ký tự/dòng) và log queue reply của SMTP relay (`250 Message queued`).
   - Sửa `apps/pwa/public/_headers` sang `Referrer-Policy: no-referrer-when-downgrade` (đúng yêu cầu Google Identity Services trên Web); sửa `apps/pwa/src/api/client.ts` không redirect về `/onboarding` khi các endpoint `/auth/*` trả `401`.
   - Android APK `v0.0.2` (`versionCode 2`): phát hiện R8 trong `v0.0.1` đã obfuscate `com.google.android.gms.auth.api.identity.SignInCredential -> ws1` làm hỏng bước nhận credential sau khi chọn tài khoản Google; bổ sung `-keep class com.google.android.gms.auth.** { *; }` trong `proguard-rules.pro`, cải thiện báo lỗi OAuth trong `MainActivity.kt`, cập nhật `apps/android/app/google-services.json` mới (chứa SHA-1 `d8080c70...`), và build ký `app-release.apk` mới (`2.61 MB`, SHA-256 `a5a53f47f6c5d3e8db50abeed111457d1562a19d56c4502962a2544e4dfe0f29`).
+- **Liquid Glass Mobile Perf (2026-12-17, `docs/glass-mobile-perf/PLAN.md` P-A → P-F)**:
+  - **P-A**: Kiểm kê toàn bộ 80 dòng `backdrop-filter` (0 hardcode `blur(px)` ngoài `00-tokens.css`) vào `docs/glass-mobile-perf/INVENTORY.md`, tạo bảng trống `docs/glass-mobile-perf/BASELINE.md` chờ user đo tay trên máy thật.
+  - **P-B**: Bỏ `backdrop-filter` trên `.chat-bubble`, `.card`/item danh sách lặp, `.reaction-pill`/`.chip` trong `components.css` và nhãn nhỏ trong `love-journey.css`; giảm bán kính blur trên `@media (pointer: coarse)` trong `00-tokens.css`; thêm test khoá `.chat-bubble` không blur trong `glass.test.ts`.
+  - **P-C**: Cache displacement map + data URL theo `(w,h,radius,bezel)` (tối đa 16 mục), debounce `ResizeObserver` + ngưỡng đổi kích thước >2px, chỉ chạy lens khi `data-glass='full'` (có `MutationObserver` phản ứng khi đổi tier) trong `glass-lens.ts`.
+  - **P-D**: Thêm tier `mid` (`RAM <= 6GB` hoặc `<= 6 nhân`, blur ≤12px, không lens/tilt), tự hạ tầng FPS idle (≥2 mẫu `p95 > 24ms` lưu `lovecheck_ui_v2_glass_auto`, hết hạn 7 ngày / đổi UA, pref tay luôn ưu tiên), thêm lựa chọn `Vừa` trong `profile.ts` & `ui-preview.ts`.
+  - **P-E**: Tối ưu tilt trong `glass.ts` (cache danh sách phần tử + `MutationObserver`/`popstate`, throttle ~30Hz, chỉ cập nhật phần tử trong viewport và khi tab visible) + `will-change: transform` chỉ khi `.is-glass-pressed`.
+  - **P-F**: Rà `AndroidManifest.xml` & `MainActivity.kt` (không có `setLayerType` cản compositing, không sửa native), build PWA xanh (`tsc && vite build`), chờ user đo Before/After trên máy thật.
 - **Hợp nhất quản trị sang `https://admin.aiths.cloud` & khóa login mật khẩu cũ (2026-12-09)**:
   - Tắt hoàn toàn `POST /api/admin/login` (trả HTTP `404`), siết `authenticateAdmin` bắt buộc short-lived JWT (`iss: 'admin.aiths.cloud'`, `aud: 'check-in-love'`, TTL `<= 180s`), xoay `ADMIN_JWT_SECRET` 256-bit dùng chung nội bộ với Worker `admin-hub` qua Cloudflare Service Binding, thu gọn `ALLOWED_ORIGINS` về `https://couple.io.vn`, và xóa hẳn Cloudflare Pages project `check-in-love-admin`.
 - PWA shell, tài nguyên `vnlogos` & offline: `apps/pwa/public/{manifest.webmanifest,offline.html,sw.js,icons/*,screenshots/*,vn/*}`, `apps/pwa/vn-manifest.json`, `scripts/vnlogos-{sync,check}.mjs`, `THIRD_PARTY_LICENSES.md`
