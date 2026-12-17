@@ -143,9 +143,7 @@ initRouter({
     if (isIOS && !isStandalone) return import('./pages/install').then(({ renderInstallPage }) => renderInstallPage());
     return import('./pages/onboarding').then(({ renderOnboardingPage }) => renderOnboardingPage());
   },
-  ...(isViteDev ? {
-    '/preview/ui': () => import('./pages/ui-preview').then(({ renderUiPreviewPage }) => renderUiPreviewPage()),
-  } : {}),
+  '/preview/ui': () => import('./pages/ui-preview').then(({ renderUiPreviewPage }) => renderUiPreviewPage()),
   '/preview/cards': () => {
     if (isViteDev || isCardPreviewHost || isPrivateDevHost) {
       return import('./pages/card-preview').then(({ renderCardPreviewPage }) => renderCardPreviewPage());
