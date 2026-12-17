@@ -5,73 +5,17 @@
 @layer components {
   .p-ui-preview {
     max-width: 880px;
-    width: 100%;
     margin: 0 auto;
-    padding: calc(var(--safe-top) + 24px) 16px calc(var(--safe-bottom) + 96px);
+    padding: calc(var(--safe-top) + 24px) 20px calc(var(--safe-bottom) + 96px);
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
-    overflow-x: clip;
   }
 
   .p-ui-preview__section {
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    min-width: 0;
-  }
-
-  .p-ui-preview__showcase {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    padding: 16px;
-    width: 100%;
-    min-width: 0;
-    border-radius: var(--radius-lg);
-    background:
-      radial-gradient(circle at 20% 25%, color-mix(in srgb, var(--accent-500) 42%, transparent), transparent 48%),
-      radial-gradient(circle at 82% 72%, rgba(255, 181, 71, 0.35), transparent 44%),
-      radial-gradient(circle at 58% 12%, rgba(124, 92, 255, 0.28), transparent 38%),
-      var(--bg-canvas);
-  }
-
-  .p-ui-preview__glass-stage {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-    padding: 14px;
-    width: 100%;
-    min-width: 0;
-    border-radius: var(--radius-lg);
-    background:
-      radial-gradient(circle at 20% 30%, var(--accent-500), transparent 45%),
-      radial-gradient(circle at 80% 70%, #ffb547, transparent 40%),
-      radial-gradient(circle at 60% 10%, #7c5cff, transparent 35%),
-      var(--bg-canvas);
-  }
-
-  .p-ui-preview__glass-stage > .u-row {
-    grid-column: 1 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .p-ui-preview__glass-tile {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1;
-    min-width: 0;
-    padding: 6px;
-    text-align: center;
-    font-size: 12px;
-    border-radius: 20px;
-    font-weight: var(--font-weight-semibold);
-    color: var(--ink-1);
-    cursor: pointer;
-    user-select: none;
   }
 
   .p-ui-preview__swatches {

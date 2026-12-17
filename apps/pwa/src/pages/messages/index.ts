@@ -276,7 +276,7 @@ export function renderMessagesPage(): RoutePage {
             name="chat_message_input"
             rows="1"
             maxlength="1000"
-            placeholder="Nhắn gì đó..."
+            placeholder="Nhắn điều nhỏ bé cho người ấy..."
             aria-label="Nội dung tin nhắn"
             autocomplete="off"
             autocorrect="off"

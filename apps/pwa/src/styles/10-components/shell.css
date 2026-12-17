@@ -49,8 +49,7 @@
     justify-content: center;
     padding: 8px 14px calc(10px + var(--safe-bottom));
     pointer-events: none;
-    /* KHÔNG đặt view-transition-name ở đây: nó biến .c-nav thành "backdrop root"
-       → .c-nav__bar chỉ blur được nền rỗng của chính nav (kính không mờ trang). */
+    view-transition-name: cil-bottom-nav;
     transition:
       transform var(--duration-base) var(--ease-standard),
       opacity var(--duration-fast) var(--ease-standard);
@@ -72,9 +71,11 @@
     height: 70px;
     padding: 0 6px;
     border-radius: 26px;
+    background: var(--glass-nav-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
     border: 1px solid var(--glass-nav-border);
-    /* nền/blur/bóng: glass.css (Liquid Glass v3, độ dày regular) */
-    view-transition-name: cil-bottom-nav;
+    box-shadow: var(--elev-3);
   }
 
   .c-nav__indicator {
@@ -117,13 +118,11 @@
     user-select: none;
     transition:
       color var(--duration-fast) var(--ease-standard),
-      transform var(--duration-spring) var(--ease-spring-bouncy);
+      transform var(--duration-instant) var(--ease-standard);
   }
 
   .c-nav__item:active {
-    transform: scale(0.9);
-    transition-duration: var(--duration-fast), var(--duration-instant);
-    transition-timing-function: var(--ease-standard);
+    transform: scale(0.92);
   }
 
   .c-nav__item.active {
@@ -261,8 +260,8 @@
   /* ── Global Modal v2 & Toast v2 Harmonization ──────────────── */
   .modal-overlay.c-modal-overlay-v2 {
     background-color: var(--overlay-scrim);
-    backdrop-filter: var(--glass-blur-scrim);
-    -webkit-backdrop-filter: var(--glass-blur-scrim);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
   .modal.c-modal-v2 {

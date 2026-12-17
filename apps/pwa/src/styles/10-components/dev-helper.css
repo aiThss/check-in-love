@@ -6,8 +6,8 @@
 @layer components {
   .dev-helper-root {
     position: fixed;
-    bottom: calc(96px + var(--safe-bottom, 0px));
-    right: 14px;
+    bottom: 20px;
+    right: 20px;
     z-index: 9999;
     font-family: var(--font-sans);
     display: flex;

@@ -27,12 +27,6 @@ import { iconMarkup } from '../ui/icons/icons';
 import { createButton, getInitials } from '../ui/primitives';
 import { enhanceDownloadButton, type DownloadPillController } from '../ui/download-pill';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
-import { getUiStylePreference, setUiStylePreference, type UiStylePreference } from '../ui/style-theme';
-import {
-  enhanceGlassAccordion,
-  upgradeGlassCard,
-  upgradeGlassCounter,
-} from '../ui/liquid-glass-bridge/enhance';
 import { createListGroup, createListRow, createSkeleton } from '../ui/feedback';
 import { openSheet } from '../ui/overlays';
 import { triggerHaptic } from '../ui/haptics';
@@ -483,14 +477,7 @@ export function renderProfilePage(): HTMLElement {
         showToast('Đã sao chép Couple Code!', 'success');
       }
     });
-    const streakStrong = streakPill.querySelector<HTMLElement>('strong');
-    if (streakStrong) upgradeGlassCounter(streakStrong, streakCount, ' ngày');
-    const daysStrong = daysBox.querySelector<HTMLElement>('strong');
-    if (daysStrong && days > 0) upgradeGlassCounter(daysStrong, days);
-
     profileCard.appendChild(codeBar);
-    delete profileCard.dataset.lgCardManaged;
-    upgradeGlassCard(profileCard, { ariaLabel: 'Thông tin cặp đôi' });
   }
 
   function promptAvatarUpload(type: 'my' | 'partner'): void {
@@ -879,34 +866,7 @@ export function renderProfilePage(): HTMLElement {
     });
     motionRow.appendChild(motionSwitch.element);
 
-    const styleHeader = document.createElement('div');
-    styleHeader.style.cssText = 'padding-top:8px;border-top:1px solid var(--border-subtle);';
-    styleHeader.innerHTML = `
-      <strong style="display:block;font-size:13px;">Phong cách giao diện</strong>
-      <span class="u-text-secondary" style="font-size:11px;">Liquid Glass (kính 3D) hoặc Puzzle (giấy nhẹ cho máy tầm trung)</span>
-    `;
-    const styleSeg = createSegmentedControl<UiStylePreference>({
-      ariaLabel: 'Chọn phong cách giao diện',
-      value: getUiStylePreference(),
-      fullWidth: true,
-      items: [
-        { value: 'auto', label: 'Tự động' },
-        { value: 'liquid-glass', label: 'Liquid Glass' },
-        { value: 'puzzle', label: 'Puzzle' },
-      ],
-      onChange: (selected) => {
-        triggerHaptic('select');
-        const activeStyle = setUiStylePreference(selected);
-        showToast(
-          activeStyle === 'liquid-glass'
-            ? 'Đã chuyển sang phong cách Liquid Glass'
-            : 'Đã chuyển sang phong cách Puzzle siêu nhẹ',
-          'info',
-        );
-      },
-    });
-
-    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow, styleHeader, styleSeg.element);
+    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow);
     settingsContainer.appendChild(buildSection('Giao diện', appearanceCard));
 
     // ── Section 3: Tài khoản ──
@@ -979,40 +939,7 @@ export function renderProfilePage(): HTMLElement {
     if (isAndroidApp()) {
       accountNodes.push(buildApkCard());
     }
-    const accountGroupHost = document.createElement('div');
-    const accountList = createListGroup([securityRow, appLockRow, sessionsRow, installGuideRow, privacyRow, logoutRow]);
-    accountGroupHost.appendChild(accountList);
-
-    const securityAccBody = document.createElement('div');
-    securityAccBody.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
-    const appInfoAccBody = document.createElement('div');
-    appInfoAccBody.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
-
-    // Chỉ dựng accordion kính khi bật Theme Liquid Glass (Puzzle giữ nguyên list group chuẩn)
-    const buildAccCloneRow = (title: string, subtitle: string | undefined, iconName: 'shield' | 'lock' | 'install' | 'logout', onClick?: () => void) =>
-      createListRow({ title, subtitle, leadingIcon: iconName, chevron: Boolean(onClick), onClick });
-
-    securityAccBody.append(
-      buildAccCloneRow('Cách đăng nhập', loginSubtitle, 'shield'),
-      buildAccCloneRow('Khóa ứng dụng', appLockEnabled ? 'Đang bật bảo vệ' : 'Thiết lập khóa ứng dụng', 'lock', () => openAppLockDialog(data)),
-      buildAccCloneRow('Thiết bị đang đăng nhập', 'Xem phiên và đăng xuất từ xa', 'shield', () => void openSessionsModal()),
-    );
-    appInfoAccBody.append(
-      buildAccCloneRow('Thêm app ra màn hình chính', 'Cài về iPhone hoặc Android', 'install', () => navigate('/install')),
-      buildAccCloneRow('Chính sách bảo mật', 'Quyền riêng tư & bản quyền tài nguyên', 'lock', () => navigate('/privacy')),
-      buildAccCloneRow('Đăng xuất khỏi thiết bị này', undefined, 'logout', () => logoutRow.click()),
-    );
-
-    enhanceGlassAccordion(accountGroupHost, accountList, {
-      ariaLabel: 'Tùy chọn tài khoản và bảo mật',
-      variant: 'tiles',
-      defaultOpen: ['security'],
-      items: [
-        { value: 'security', title: 'Bảo mật & Phiên đăng nhập', contentNode: securityAccBody },
-        { value: 'app-info', title: 'Cài đặt ứng dụng & Tài khoản', contentNode: appInfoAccBody },
-      ],
-    });
-    accountNodes.push(accountGroupHost);
+    accountNodes.push(createListGroup([securityRow, appLockRow, sessionsRow, installGuideRow, privacyRow, logoutRow]));
 
     settingsContainer.appendChild(buildSection('Tài khoản', ...accountNodes));
   }

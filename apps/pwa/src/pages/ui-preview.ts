@@ -1,9 +1,4 @@
 import '../styles/20-pages/preview-ui.css';
-import { getGlassPreference, setGlassPreference, type GlassPreference } from '../ui/glass';
-import { attachGlassLens } from '../ui/glass-lens';
-import { getUiStylePreference, isLiquidGlassStyle, onUiStyleChange, setUiStylePreference, type UiStylePreference } from '../ui/style-theme';
-import { loadLiquidGlassBridge } from '../ui/liquid-glass-bridge/island';
-import { formatFpsReport, measureFps } from '../utils/fps-probe';
 import { store } from '../store/index';
 import {
   ACCENT_PRESETS,
@@ -49,7 +44,7 @@ export function renderUiPreviewPage(): HTMLElement {
   const titleWrap = document.createElement('div');
   titleWrap.innerHTML = `
     <p class="t-eyebrow">Check IN Love · Design System v2 (MIX)</p>
-    <h1 class="t-display" style="font-size:var(--text-2xl);margin:4px 0 0;">Bộ Linh Kiện &amp; ${ICON_NAMES.length} Icon "Nét Yêu"</h1>
+    <h1 class="t-display" style="font-size:var(--text-2xl);margin:4px 0 0;">Bộ Linh Kiện &amp; 78 Icon "Nét Yêu"</h1>
   `;
   header.appendChild(titleWrap);
   header.appendChild(
@@ -328,7 +323,7 @@ export function renderUiPreviewPage(): HTMLElement {
   });
 
   const searchField = createField({
-    label: `Tìm nhanh trong ${ICON_NAMES.length} icon riêng`,
+    label: 'Tìm nhanh trong 78 icon riêng',
     type: 'search',
     placeholder: 'Ví dụ: heart, react-, camera, location...',
     leadingIcon: 'search',
@@ -339,103 +334,6 @@ export function renderUiPreviewPage(): HTMLElement {
   });
 
   renderIconGrid();
-
-  // ── Dual Theme & 11 Liquid Glass Components Showcase ──────────
-  const glassSection = document.createElement('section');
-  glassSection.className = 'p-ui-preview__section';
-  glassSection.innerHTML = `<h2 class="t-display" style="margin:0;font-size:var(--text-xl);">Dual Theme: Puzzle vs Liquid Glass (11 thành phần)</h2>`;
-  const styleSeg = createSegmentedControl<UiStylePreference>({
-    ariaLabel: 'Phong cách giao diện',
-    items: [
-      { value: 'auto', label: 'Tự động' },
-      { value: 'liquid-glass', label: 'Liquid Glass' },
-      { value: 'puzzle', label: 'Puzzle' },
-    ],
-    value: getUiStylePreference(),
-    onChange: (val) => {
-      setUiStylePreference(val);
-      renderShowcase();
-    },
-  });
-  const glassSeg = createSegmentedControl<GlassPreference>({
-    ariaLabel: 'Chế độ kính',
-    items: [
-      { value: 'auto', label: 'Tự động' },
-      { value: 'full', label: 'Đầy đủ' },
-      { value: 'mid', label: 'Vừa' },
-      { value: 'lite', label: 'Nhẹ' },
-    ],
-    value: getGlassPreference(),
-    onChange: (val) => setGlassPreference(val),
-  });
-  const showcaseHost = document.createElement('div');
-  showcaseHost.className = 'p-ui-preview__showcase';
-  let showcaseHandle: { destroy: () => void } | null = null;
-  let showcaseHint: HTMLParagraphElement | null = null;
-  let showcaseToken = 0;
-  const renderShowcase = (): void => {
-    const seq = ++showcaseToken;
-    showcaseHandle?.destroy();
-    showcaseHandle = null;
-    showcaseHint?.remove();
-    showcaseHint = null;
-    if (isLiquidGlassStyle()) {
-      void loadLiquidGlassBridge().then((lg) => {
-        if (seq !== showcaseToken || !isLiquidGlassStyle()) return;
-        showcaseHandle = lg.mountLiquidGlassShowcase(showcaseHost);
-      });
-      return;
-    }
-    const hint = document.createElement('p');
-    hint.className = 'u-text-secondary';
-    hint.style.cssText = 'margin:0;font-size:13px;line-height:1.5;';
-    hint.textContent = 'Đang ở Theme Puzzle (Giấy & Nét Mực, 0 KB React/WebGL2). Chuyển sang Liquid Glass ở trên để xem trực tiếp cả 11 thành phần WebGL2.';
-    showcaseHint = hint;
-    showcaseHost.appendChild(hint);
-  };
-  renderShowcase();
-  onUiStyleChange(() => {
-    if (glassSection.isConnected) renderShowcase();
-  });
-
-  const glassStage = document.createElement('div');
-  glassStage.className = 'p-ui-preview__glass-stage';
-  for (const level of ['thin', 'regular', 'thick'] as const) {
-    const tile = document.createElement('div');
-    tile.className = `glass glass-press p-ui-preview__glass-tile${level === 'regular' ? '' : ` glass--${level}`}`;
-    tile.textContent = level === 'thick' ? 'thick + lens' : level;
-    if (level === 'thick') {
-      tile.classList.add('glass-tilt');
-      attachGlassLens(tile, { bezel: 20, strength: 12 });
-    }
-    glassStage.appendChild(tile);
-  }
-  const glassBtnRow = document.createElement('div');
-  glassBtnRow.className = 'u-row';
-  glassBtnRow.style.flexWrap = 'wrap';
-  glassBtnRow.style.gap = '10px';
-  glassBtnRow.append(
-    createButton({ label: 'Nút kính', variant: 'glass', leadingIcon: 'heart', pill: true }).element,
-    createButton({ label: 'Primary lò xo', variant: 'primary', pill: true }).element,
-  );
-  const fpsOut = document.createElement('p');
-  fpsOut.className = 'u-text-secondary';
-  fpsOut.style.cssText = 'margin:0;font-size:12px;';
-  const fpsBtn = createButton({
-    label: 'Đo FPS 5 giây',
-    variant: 'secondary',
-    size: 'sm',
-    onClick: async () => {
-      fpsBtn.setDisabled(true);
-      fpsOut.textContent = 'Đang đo… hãy cuộn trang.';
-      fpsOut.textContent = formatFpsReport(await measureFps(5000));
-      fpsBtn.setDisabled(false);
-    },
-  });
-  glassBtnRow.append(fpsBtn.element);
-  glassStage.appendChild(glassBtnRow);
-  glassSection.append(styleSeg.element, showcaseHost, glassSeg.element, glassStage, fpsOut);
-  root.appendChild(glassSection);
 
   const iconSection = document.createElement('section');
   iconSection.className = 'p-ui-preview__section';

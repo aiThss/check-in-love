@@ -1,5 +1,4 @@
 import { getCurrentPath, navigate } from '../router';
-import { attachGlassLens } from '../ui/glass-lens';
 import type { RealtimeEventData } from '../api/events';
 import { triggerHaptic } from '../ui/haptics';
 import { icon, type IconName } from '../ui/icons/icons';
@@ -173,7 +172,6 @@ export function createNav(): HTMLElement {
 
   const inner = document.createElement('div');
   inner.className = 'c-nav__bar';
-  attachGlassLens(inner, { bezel: 18, strength: 9 });
 
   indicatorEl = document.createElement('div');
   indicatorEl.className = 'c-nav__indicator';

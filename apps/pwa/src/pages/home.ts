@@ -24,10 +24,6 @@ import { createMessage } from '../api/messages';
 import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createAvatarPair, createButton } from '../ui/primitives';
 import { createThemeSwitch } from '../ui/theme-switch';
-import {
-  upgradeGlassCard,
-  upgradeGlassCounter,
-} from '../ui/liquid-glass-bridge/enhance';
 import { enhanceSendButton } from '../ui/send-button';
 import { attachPullToRefresh, createEmptyState, createSkeleton } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
@@ -818,7 +814,6 @@ export function renderHomePage(): HTMLElement {
   const streakVal = document.createElement('span');
   streakVal.className = 'p-home-streak__val';
   streakVal.textContent = `${streak} ngày`;
-  upgradeGlassCounter(streakVal, streak, ' ngày');
   streakChip.appendChild(streakVal);
 
   // Hidden legacy hook in case external callers inspect .streak-banner
@@ -893,9 +888,6 @@ export function renderHomePage(): HTMLElement {
     <span class="p-home-hero__eyebrow">Không gian hai đứa</span>
     <h1 class="p-home-hero__title">${days > 0 ? `Ngày thứ <em>${days}</em>` : `Thương chào <em>${escapeHtml(myName)}</em>`}</h1>
   `;
-  const heroDaysEm = days > 0 ? heroCopy.querySelector<HTMLElement>('h1 em') : null;
-  if (heroDaysEm) upgradeGlassCounter(heroDaysEm, days);
-  queueMicrotask(() => upgradeGlassCard(hero, { ariaLabel: 'Không gian hai đứa' }));
   const userMedia = user as { avatarUrl?: string; partnerAvatarUrl?: string; partnerAvatar?: string } | null;
   const avatars = createAvatarPair(
     { name: myName, src: userMedia?.avatarUrl, size: 'md' },

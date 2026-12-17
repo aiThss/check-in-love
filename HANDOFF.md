@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-18 00:05 bởi Antigravity (Gemini 4 Neon)
+Updated: 2026-12-18 bởi Claude Code (Opus 5.5)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -128,6 +128,12 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
     - Đo FPS 5 giây (`utils/fps-probe.ts`): nút trong Dev Helper (mở bằng `?dev=1` hoặc `lovecheck_dev_mode=1`) và `/preview/ui` → FPS TB, % khung giật, p95, Hz màn, tier kính.
     - Hồ sơ → Giao diện: thêm "Hiệu ứng kính" `Tự động / Đầy đủ / Nhẹ` (`lovecheck_ui_v2_glass`).
     - Chưa đo FPS trên APK thật: sau khi GitHub Actions build, mở Dev Helper trên máy Android → "Đo độ mượt" so sánh `Đầy đủ` vs `Nhẹ`.
+
+- **Quay production về code trước Liquid Glass + kính nhẹ cho bộ chọn option (2026-12-18, theo yêu cầu user)**:
+  - `main` đưa cây code về nhánh `prod/pre-glass-mod` = `a57428b` (14/12) + 2 fix không liên quan kính (`ea45d73` CI Android v0.0.7, `f1493b1` poll APK 1 phút) + kính cho bộ chọn. Đã GỠ: Liquid Glass v3/G4 (khúc xạ navbar, tilt), perf P-A→F, Dual Theme Puzzle + nút chọn theme, 11 thành phần React/WebGL2 (GlassToaster "gather" rung cả màn hình, GlassAccordion, GlassTabs…), React/Tailwind. Navbar về code cũ. Lịch sử giữ nguyên (không force push); nhánh `demo/liquid-glass` vẫn còn.
+  - Kính nhẹ: `styles/10-components/glass-options.css` + `ui/forms.ts` (`createSegmentedControl` có viên kính `.c-seg-thumb`) + `ui/glass-thumb.ts` (`attachGlassThumb` cho tab Check-in, tab Bản đồ/Ước mơ, lọc bản đồ). Ô chia đều, vị trí thuần CSS `--seg-i/--seg-n/--seg-pad`, chỉ animate transform 280ms ease-out không nảy, KHÔNG blur. Chip & tab Auth giữ nguyên code cũ (user chọn).
+  - Bộ lọc Kỷ niệm gọn 1 hàng với tag tháng ở màn ≥360px (`memories.css`).
+  - Lưu ý test: `security.test.ts` (CSP hash) chỉ fail trên checkout Windows CRLF; bản LF trong repo khớp hash.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**

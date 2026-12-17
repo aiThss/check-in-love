@@ -18,7 +18,6 @@ import { createEmptyState, createSkeleton } from '../ui/feedback';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
 import { createDateField, formatIsoDateLocal, type DateFieldController } from '../ui/date-wheel';
 import { triggerHaptic } from '../ui/haptics';
-import { upgradeGlassCard, upgradeGlassCounter } from '../ui/liquid-glass-bridge/enhance';
 import { iconMarkup } from '../ui/icons/icons';
 import { openSheet } from '../ui/overlays';
 import { createButton } from '../ui/primitives';
@@ -254,9 +253,6 @@ export function renderCardsStudioPage(): HTMLElement {
         <span class="p-cards-countdown__pill">Còn ${up.daysLeft} ngày</span>
       `;
       stageHost.appendChild(banner);
-      const pillEl = banner.querySelector<HTMLElement>('.p-cards-countdown__pill');
-      if (pillEl && up.daysLeft > 0) upgradeGlassCounter(pillEl, up.daysLeft, ' ngày nữa');
-      upgradeGlassCard(banner, { ariaLabel: `Đếm ngược ${up.label}` });
     }
 
     if (dashboard.receivedAlbum.length === 0) {

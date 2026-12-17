@@ -18,7 +18,6 @@ import { createEmojiPicker, type EmojiPickerController } from '../ui/emoji-picke
 import { createEmptyState, createSkeleton } from '../ui/feedback';
 import { createSegmentedControl } from '../ui/forms';
 import { triggerHaptic } from '../ui/haptics';
-import { upgradeGlassCard } from '../ui/liquid-glass-bridge/enhance';
 import { iconMarkup } from '../ui/icons/icons';
 import { openDialog, openSheet } from '../ui/overlays';
 import { createButton } from '../ui/primitives';
@@ -370,15 +369,10 @@ export function renderCountdownsPage(): RoutePage {
       return;
     }
 
-    let glassCardsCount = 0;
     for (const cd of filtered) {
       const card = document.createElement('article');
       card.className = `p-cd-card${cd.isPast ? ' is-past' : ''}`;
       card.dataset.countdownId = cd.id;
-      if (glassCardsCount < 4) {
-        glassCardsCount += 1;
-        queueMicrotask(() => upgradeGlassCard(card, { ariaLabel: cd.title }));
-      }
 
       const topRow = document.createElement('div');
       topRow.className = 'p-cd-card__top';

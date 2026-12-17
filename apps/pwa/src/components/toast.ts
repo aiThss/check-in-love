@@ -2,8 +2,6 @@
 
 import { loveSparkLoaderMarkup } from './love-spark-loader';
 import { createLoveEqLoaderMarkup } from './love-eq-loader';
-import { loadLiquidGlassBridge } from '../ui/liquid-glass-bridge/island';
-import { isLiquidGlassStyle } from '../ui/style-theme';
 
 type ToastType = 'success' | 'error' | 'info' | 'loading' | 'loading-spark';
 type ToastIcon = string | (() => string);
@@ -292,11 +290,6 @@ function getIconMarkup(type: ToastType): string {
 }
 
 export function showToast(message: string, type: ToastType = 'info'): void {
-  if (isLiquidGlassStyle()) {
-    void loadLiquidGlassBridge().then((lg) => lg.pushGlassToast(message, type));
-    return;
-  }
-
   const container = getContainer();
 
   const toast = document.createElement('div');

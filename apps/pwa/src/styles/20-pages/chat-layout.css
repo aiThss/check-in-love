@@ -235,9 +235,10 @@
     padding: 7px 8px;
     border-radius: 26px;
     border: var(--ink-border);
-    /* Nền + blur + bóng do glass.css (Liquid Glass v3) cấp; giữ viền mực + bóng sticker riêng */
-    --_fill: var(--glass-composer-bg);
-    --_shadow: var(--sticker-shadow-sm), var(--elev-2);
+    background: var(--glass-composer-bg);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--sticker-shadow-sm), var(--elev-2);
   }
 
   :root.keyboard-open .messages-page > .messages-composer {

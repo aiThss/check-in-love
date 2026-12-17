@@ -515,3 +515,7 @@ Mẫu mỗi mục:
   - Đồng bộ token kính mềm trong `:root[data-ui-style='liquid-glass']` (không lẫn viền mực đen của Puzzle); khôi phục Flame C Home (`home.ts`), nút đính kèm Chat gọn (`messages/index.ts`), rút gọn placeholder Chat, sửa tràn ngang `/preview/ui` (`preview-ui.css`), dời `.c-pwa-prompts` lên top (`pwa-prompts.css`), nâng `.dev-helper-root` khỏi Bottom Nav (`dev-helper.css`), sửa progress Onboarding (`auth.css`) & bộ đếm 80 icon (`ui-preview.ts`), sửa `chay_thu_mobile_lan.bat`.
 - Kiểm: MuMu Player Android 15 (`900×1600 @ 360 dpi` → `400px` CSS width) — Home / Kỷ niệm / Tin nhắn / Hồ sơ (Sáng/Tối/Puzzle) đạt **60.0 FPS · p95 16.7ms · 0% jank · 0 lỗi JS**, toàn bộ 11 thành phần mở/đóng chuẩn pixel; `npm test` (63/63 file, 304/304 test) ✅ · `apps/pwa npm run build` ✅.
 - Dở: Chưa deploy lên production `couple.io.vn` (đợi user kiểm tra/duyệt trước khi đẩy hoặc tạo bản preview branch / APK).
+
+## 2026-12-18 — Production về code trước Liquid Glass + kính nhẹ cho bộ chọn
+- main = a57428b + fix CI/API + viên kính trượt CSS cho segmented, tab Check-in, tab/lọc bản đồ; gỡ toàn bộ Liquid Glass v3/G4, perf P-A→F, Dual Theme, React/WebGL2.
+- Bộ lọc Kỷ niệm 1 hàng với tag tháng ở ≥360px.

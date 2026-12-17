@@ -268,8 +268,8 @@
     inset: 0;
     z-index: 100010;
     background: rgba(18, 10, 16, 0.56);
-    backdrop-filter: var(--glass-blur-thin);
-    -webkit-backdrop-filter: var(--glass-blur-thin);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     display: flex;
     align-items: flex-end;
     justify-content: center;

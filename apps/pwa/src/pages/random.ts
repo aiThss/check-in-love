@@ -14,7 +14,6 @@ import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
 import { createBadge, createButton, createIconButton } from '../ui/primitives';
 import { createListGroup, createListRow } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
-import { upgradeGlassCard } from '../ui/liquid-glass-bridge/enhance';
 import { createVnDishArt } from '../ui/vn-icon';
 import type { RandomCategory } from '../api/types';
 
@@ -177,7 +176,6 @@ export function renderRandomPage(): HTMLElement {
 
     const card = document.createElement('article');
     card.className = 'p-random-draw-card u-grain-surface';
-    queueMicrotask(() => upgradeGlassCard(card, { ariaLabel: 'Kết quả hộp bất ngờ' }));
 
     const catLabel = CATEGORY_LABELS[res.category] || res.category;
     card.appendChild(createBadge(`Chủ đề · ${catLabel}`, 'gold'));

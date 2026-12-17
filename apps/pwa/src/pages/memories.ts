@@ -26,7 +26,6 @@ import {
   createMemoriesAlbumsController,
   readAlbumIdFromSearch,
 } from './memories-albums';
-import { enhanceGlassSearch } from '../ui/liquid-glass-bridge/enhance';
 import type { CheckIn, CheckInReply, ReactionType } from '../api/types';
 
 let cachedMemories: CheckIn[] = [];
@@ -439,57 +438,6 @@ export function renderMemoriesPage(): HTMLElement {
     </div>
   `;
   root.appendChild(searchBar);
-  const searchBoxEl = searchBar.querySelector<HTMLElement>('.p-memories-search__box')!;
-  let glassSearchCtrl: { refresh: () => void } | null = null;
-  queueMicrotask(() => {
-    glassSearchCtrl = enhanceGlassSearch(searchBar, searchBoxEl, () => {
-      const memorySearchItems = allItems.slice(0, 80).map((it) => {
-        const dayStr = new Date(it.createdAt).toLocaleDateString('vi-VN');
-        return {
-          value: it.id,
-          label: (it.caption || `Khoảnh khắc ${dayStr}`).slice(0, 64),
-          description: dayStr,
-          keywords: [it.venue?.name, it.ownerName, dayStr].filter((x): x is string => Boolean(x)),
-        };
-      });
-      const albumSearchItems = albumsCtrl.getAlbums().map((al) => ({
-        value: al.id,
-        label: al.name,
-        description: `${al.itemCount ?? (al.checkinIds?.length ?? 0)} ảnh`,
-      }));
-      const seenVenues = new Set<string>();
-      const venueSearchItems: Array<{ value: string; label: string; description: string }> = [];
-      for (const it of allItems) {
-        const vName = it.venue?.name?.trim();
-        if (vName && !seenVenues.has(vName)) {
-          seenVenues.add(vName);
-          venueSearchItems.push({ value: vName, label: vName, description: 'Địa điểm check-in' });
-        }
-      }
-      return {
-        label: 'Tìm kỷ niệm',
-        placeholder: 'Tìm ngày, lời nhắn, album, địa điểm…',
-        limit: 5,
-        layers: [
-          { value: 'memories', label: 'Khoảnh khắc', icon: 'memories', items: memorySearchItems },
-          { value: 'albums', label: 'Album', icon: 'gallery', items: albumSearchItems },
-          { value: 'venues', label: 'Địa điểm', icon: 'map', items: venueSearchItems },
-        ],
-        onAction: (item, layerValue) => {
-          if (layerValue === 'albums') {
-            albumsCtrl.selectAlbum(item.value, { syncUrl: true });
-            return;
-          }
-          const searchInputEl = searchBar.querySelector<HTMLInputElement>('#search-input');
-          searchQuery = layerValue === 'venues' ? item.value : item.label;
-          if (searchInputEl) searchInputEl.value = searchQuery;
-          displayedLimit = PAGE_BATCH;
-          applySearch();
-        },
-      };
-    });
-  });
-  void glassSearchCtrl;
 
   // Shared Photo Albums ("Album ảnh") Chip Bar + Multi-select
   let currentPage = 1;

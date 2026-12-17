@@ -2,7 +2,6 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <style id="cil-layer-order">@layer ui-sdk, theme, legacy, tokens, base, components, utilities;</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
 
@@ -52,8 +51,6 @@
           if (accent) doc.setAttribute('data-accent', accent);
           var motion = localStorage.getItem('lovecheck_ui_v2_reduced_motion');
           if (motion === 'on' || motion === 'off') doc.setAttribute('data-reduced-motion', motion);
-          var uiStyle = localStorage.getItem('lovecheck_ui_v2_style');
-          if (uiStyle === 'puzzle' || uiStyle === 'liquid-glass') doc.setAttribute('data-ui-style', uiStyle);
           var meta = document.getElementById('meta-theme-color');
           if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0F0F12' : '#f8e2e7');
         } catch (_) {}

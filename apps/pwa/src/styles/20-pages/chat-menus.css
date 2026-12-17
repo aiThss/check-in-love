@@ -2,7 +2,7 @@
    20-pages/chat-menus.css — Header Menu, Attach, Món Ngon Stickers, Reactions & Wallpaper
    ============================================================ */
 
-@layer ui-sdk, theme, legacy, tokens, base, components, utilities;
+@layer legacy, tokens, base, components, utilities;
 
 @layer components {
   .messages-attach-backdrop { position: fixed; inset: 0; z-index: 38; }

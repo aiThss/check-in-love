@@ -3,7 +3,7 @@
    Card Venue Badges & Gentle Route Loader (<= 400 lines)
    ============================================================ */
 
-@layer ui-sdk, theme, legacy, tokens, base, components, utilities;
+@layer legacy, tokens, base, components, utilities;
 
 @layer components {
   /* ── Check-in Composer: "Đang ở đâu?" Section ── */

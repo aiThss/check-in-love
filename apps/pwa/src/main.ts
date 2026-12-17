@@ -1,8 +1,6 @@
 import './styles/index.css';
 import { store } from './store/index';
 import { initUiThemeEngine } from './ui/theme/index';
-import { initGlass } from './ui/glass';
-import { initUiStyleTheme } from './ui/style-theme';
 import { initSwrBar } from './ui/swr-bar';
 import { initRouter, navigate } from './router';
 import { clearPrivateClientState } from './session';
@@ -21,8 +19,6 @@ import { initAppLock } from './ui/app-lock';
 
 store.initTheme();
 initUiThemeEngine();
-initGlass();
-initUiStyleTheme();
 initSwrBar();
 initKeyboardViewport();
 initAuthFocusScroll();
@@ -143,7 +139,9 @@ initRouter({
     if (isIOS && !isStandalone) return import('./pages/install').then(({ renderInstallPage }) => renderInstallPage());
     return import('./pages/onboarding').then(({ renderOnboardingPage }) => renderOnboardingPage());
   },
-  '/preview/ui': () => import('./pages/ui-preview').then(({ renderUiPreviewPage }) => renderUiPreviewPage()),
+  ...(isViteDev ? {
+    '/preview/ui': () => import('./pages/ui-preview').then(({ renderUiPreviewPage }) => renderUiPreviewPage()),
+  } : {}),
   '/preview/cards': () => {
     if (isViteDev || isCardPreviewHost || isPrivateDevHost) {
       return import('./pages/card-preview').then(({ renderCardPreviewPage }) => renderCardPreviewPage());

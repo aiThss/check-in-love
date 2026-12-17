@@ -1,4 +1,5 @@
 import { Map as MapLibreMap, Marker, LngLatBounds, setWorkerUrl } from 'maplibre-gl';
+import { attachGlassThumb } from '../ui/glass-thumb';
 import mapLibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import '../styles/love-journey.css';
@@ -17,7 +18,6 @@ import {
   formatIsoDateLocal,
 } from '../ui/date-wheel';
 import { triggerHaptic } from '../ui/haptics';
-import { enhanceGlassSelect, upgradeGlassCard } from '../ui/liquid-glass-bridge/enhance';
 import {
   createAlbum,
   listAlbums,
@@ -543,9 +543,6 @@ export function renderLoveJourneyPage(): HTMLElement {
     </div>
   `;
   root.appendChild(hero);
-  hero.querySelectorAll<HTMLElement>('.journey-stat-card').forEach((statCard) => {
-    upgradeGlassCard(statCard);
-  });
 
   hero.querySelector('#journey-back-btn')?.addEventListener('click', () => {
     navigate('/app/home');
@@ -582,6 +579,7 @@ export function renderLoveJourneyPage(): HTMLElement {
   mainGrid.appendChild(bucketPanel);
 
   // Tab switcher
+  attachGlassThumb(tabContainer, '.journey-tab-btn');
   tabContainer.querySelectorAll<HTMLButtonElement>('.journey-tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const tab = btn.dataset.tab as 'map' | 'bucket';
@@ -678,6 +676,8 @@ export function renderLoveJourneyPage(): HTMLElement {
   });
 
   // Map Controls Events
+  const mapFilterGroup = mapPanel.querySelector<HTMLElement>('.journey-map-filter-group');
+  if (mapFilterGroup) attachGlassThumb(mapFilterGroup, '.journey-map-filter-btn');
   mapPanel.querySelectorAll<HTMLButtonElement>('.journey-map-filter-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       activeMapFilter = btn.dataset.mapFilter as 'all' | 'visited' | 'wishlist';
@@ -1658,20 +1658,6 @@ export function renderLoveJourneyPage(): HTMLElement {
       });
     };
 
-    if (regionGrid.parentElement) {
-      enhanceGlassSelect(regionGrid.parentElement, regionGrid, {
-        label: 'Khu vực',
-        placeholder: 'Chọn khu vực',
-        value: currentRegion,
-        options: REGION_CHOICES.map((c) => ({ value: c.value, label: c.label })),
-        onChange: (val) => {
-          currentRegion = val as 'north' | 'central' | 'south' | 'islands';
-          triggerHaptic('select');
-          renderRegions();
-        },
-      });
-    }
-
     STATUS_CHOICES.forEach((choice) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1704,20 +1690,6 @@ export function renderLoveJourneyPage(): HTMLElement {
         })}<span>${choice.label}</span>`;
       });
     };
-
-    if (statusGroup.parentElement) {
-      enhanceGlassSelect(statusGroup.parentElement, statusGroup, {
-        label: 'Trạng thái',
-        placeholder: 'Chọn trạng thái',
-        value: currentStatus,
-        options: STATUS_CHOICES.map((c) => ({ value: c.value, label: c.label })),
-        onChange: (val) => {
-          currentStatus = val as 'visited' | 'wishlist';
-          triggerHaptic('select');
-          renderStatuses();
-        },
-      });
-    }
 
     const syncAlbumSelectionState = () => {
       albumInput.value = currentAlbumId;

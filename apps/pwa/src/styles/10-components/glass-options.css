@@ -1,23 +1,30 @@
 /* ============================================================
-   10-components/glass-options.css — Liquid Glass cho nút chọn option
-   Áp cho: Segmented (Sáng/Tối/Hệ thống, bộ lọc...), Tabs, Chip chọn.
-   Nguyên tắc nhẹ máy: CHỈ animate transform/scale/opacity (compositor),
-   KHÔNG backdrop-filter, KHÔNG blur động, không đo layout bằng JS.
-   Viên kính trượt định vị thuần CSS: translateX(i * 100%) theo --seg-i/--seg-n.
+   10-components/glass-options.css — Liquid Glass nhẹ cho bộ chọn option
+   Áp cho: Segmented dùng chung (Sáng/Tối/Hệ thống, lọc Kỷ niệm, Đếm ngược,
+   Recap, Thiệp) + nhóm nút gắn `attachGlassThumb` (tab Check-in, tab & lọc
+   bản đồ Hành trình yêu).
+   Nguyên tắc nhẹ máy: chỉ animate transform (compositor), KHÔNG backdrop-filter,
+   KHÔNG blur, không đo layout bằng JS. Trượt êm, không vượt đích (không nảy).
    ============================================================ */
 
 @layer components {
-  /* ── Segmented: ô chia đều + viên kính trượt ───────────────── */
-  .c-segmented {
+  /* ── Khung chứa: ô chia đều ─────────────────────────────────── */
+  .c-segmented,
+  .c-glass-group.has-thumb.has-thumb {
     position: relative;
     isolation: isolate;
     display: inline-grid;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(0, 1fr); /* mọi ô rộng bằng nhau */
+    grid-auto-columns: minmax(0, 1fr);
     align-items: stretch;
     gap: 0;
-    padding: 4px;
+    max-width: 100%;
+    --seg-pad: 4px;
+    padding: var(--seg-pad);
     border-radius: var(--radius-pill);
+  }
+
+  .c-segmented {
     background-color: var(--surface-sunken);
     border: 1px solid var(--border-subtle);
     box-shadow:
@@ -25,7 +32,8 @@
       inset 0 -1px 0 rgba(255, 255, 255, 0.28);
   }
 
-  .c-segmented--full {
+  .c-segmented--full,
+  .c-glass-group.has-thumb.has-thumb {
     display: grid;
     width: 100%;
   }
@@ -37,30 +45,46 @@
     align-items: center;
     justify-content: center;
     min-width: 0;
-    white-space: nowrap;
+    padding-inline: 8px;
+    line-height: 1.15;
     -webkit-tap-highlight-color: transparent;
     transition: color var(--duration-fast) var(--ease-standard);
   }
 
-  /* Có viên trượt → nút active không cần nền riêng */
-  .c-segmented.has-thumb .c-seg-btn[aria-selected='true'],
-  .c-segmented.has-thumb .c-seg-btn.is-active {
-    background-color: transparent;
-    box-shadow: none;
-    color: var(--accent-on-solid);
+  .c-glass-group.has-thumb > :not(.c-seg-thumb) {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+    -webkit-tap-highlight-color: transparent;
   }
 
+  /* Có viên kính → nút đang chọn bỏ nền riêng, chỉ đổi màu chữ */
+  .c-segmented.has-thumb .c-seg-btn[aria-selected='true'],
+  .c-segmented.has-thumb .c-seg-btn.is-active,
+  .c-glass-group.has-thumb > .active:not(.c-seg-thumb),
+  .c-glass-group.has-thumb > [aria-selected='true']:not(.c-seg-thumb) {
+    background: transparent;
+    box-shadow: none;
+    color: var(--accent-on-solid, #fff);
+  }
+
+  /* Lọc trên bản đồ nằm cạnh nút zoom → giữ độ rộng theo nội dung */
+  .journey-map-filter-group.c-glass-group.has-thumb.has-thumb {
+    display: inline-grid;
+    width: auto;
+  }
+
+  /* ── Viên kính trượt ────────────────────────────────────────── */
   .c-seg-thumb {
     position: absolute;
     z-index: 0;
-    top: 4px;
-    bottom: 4px;
-    left: 4px;
-    width: calc((100% - 8px) / var(--seg-n, 1));
+    top: var(--seg-pad, 4px);
+    bottom: var(--seg-pad, 4px);
+    left: var(--seg-pad, 4px);
+    width: calc((100% - 2 * var(--seg-pad, 4px)) / var(--seg-n, 1));
     border-radius: var(--radius-pill);
     pointer-events: none;
     transform: translate3d(calc(var(--seg-i, 0) * 100%), 0, 0);
-    /* nền kính màu nhấn: fallback đặc, rồi nâng cấp bằng color-mix */
     background-color: var(--accent-600);
     background-image: linear-gradient(
       180deg,
@@ -72,7 +96,6 @@
       inset 0 1px 0 rgba(255, 255, 255, 0.55),
       inset 0 -6px 10px -6px rgba(0, 0, 0, 0.28),
       0 5px 12px -4px var(--accent-glow, rgba(217, 32, 95, 0.4));
-    /* chưa sẵn sàng: không trượt từ vị trí 0 khi vừa mount */
     transition: none;
   }
 
@@ -89,29 +112,13 @@
     opacity: 0.7;
   }
 
-  .c-segmented.is-ready .c-seg-thumb {
-    transition:
-      transform 460ms var(--ease-spring),
-      scale 260ms var(--ease-spring);
+  /* trượt êm, giảm tốc dần, không vượt đích */
+  .c-segmented.is-ready .c-seg-thumb,
+  .c-glass-group.is-ready .c-seg-thumb {
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  /* Khi đã nâng cấp lên GlassTabs (WebGL) thì ẩn viên kính CSS */
-  .c-segmented.is-lg-tabs-host .c-seg-thumb {
-    display: none;
-  }
-
-  .c-segmented.is-lg-tabs-host {
-    display: block;
-  }
-
-  /* nhấn: viên kính "nén" nhẹ rồi bật lại theo lò xo */
-  @supports selector(:has(*)) {
-    .c-segmented:has(.c-seg-btn:active) .c-seg-thumb {
-      scale: 1.04 0.92;
-    }
-  }
-
-  /* ── Tabs gạch chân: vạch trượt mở từ giữa ─────────────────── */
+  /* ── Tabs gạch chân: vạch mở êm từ giữa ────────────────────── */
   .c-tab-btn {
     -webkit-tap-highlight-color: transparent;
     transition: color var(--duration-fast) var(--ease-standard);
@@ -126,52 +133,21 @@
     height: 3px;
     border-radius: 3px 3px 0 0;
     background-color: var(--accent-600);
-    box-shadow: 0 -2px 8px -1px var(--accent-glow, transparent);
     transform: scaleX(0);
-    transition: transform 380ms var(--ease-spring);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .c-tab-btn[aria-selected='true']::after {
     transform: scaleX(1);
   }
 
-  /* ── Chip chọn: kính màu nhấn khi bật ──────────────────────── */
-  button.c-chip {
-    transition:
-      transform var(--duration-instant) var(--ease-standard),
-      background-color var(--duration-fast) var(--ease-standard),
-      color var(--duration-fast) var(--ease-standard),
-      box-shadow 260ms var(--ease-standard);
-  }
-
-  .c-chip.is-selected,
-  button.c-chip[aria-pressed='true'] {
-    background-color: var(--accent-600);
-    background-image: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--accent-600) 90%, #fff) 0%,
-      color-mix(in srgb, var(--accent-600) 94%, #000) 100%
-    );
-    color: var(--accent-on-solid);
-    box-shadow:
-      inset 0 0 0 1px rgba(255, 255, 255, 0.32),
-      inset 0 1px 0 rgba(255, 255, 255, 0.5),
-      0 4px 10px -4px var(--accent-glow, rgba(217, 32, 95, 0.4));
-  }
   /* ── Nút chọn trong modal Hành trình yêu: chuyển trạng thái mềm ── */
   .journey-choice-btn,
   .journey-status-btn,
   .journey-album-opt {
     transition:
-      transform var(--duration-instant) var(--ease-standard),
       background-color var(--duration-fast) var(--ease-standard),
       color var(--duration-fast) var(--ease-standard),
-      box-shadow 260ms var(--ease-standard);
-  }
-
-  .journey-choice-btn:active,
-  .journey-status-btn:active,
-  .journey-album-opt:active {
-    transform: scale(0.97);
+      box-shadow 220ms var(--ease-standard);
   }
 }

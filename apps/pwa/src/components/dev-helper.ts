@@ -71,12 +71,6 @@ export function initDevHelper(): void {
         <div class="dev-push-status" id="dev-push-status"></div>
       </div>
 
-      <div class="dev-section-title">${iconMarkup('sparkle', { size: 16 })}<span>Đo độ mượt (FPS 5 giây)</span></div>
-      <div class="dev-push-box">
-        <button class="btn-dev-action" type="button" id="dev-fps-btn">${iconMarkup('sparkle', { size: 16 })}<span>Bắt đầu đo — đóng panel rồi cuộn/bấm</span></button>
-        <div class="dev-push-status" id="dev-fps-result" aria-live="polite"></div>
-      </div>
-
       <div class="dev-section-title">${iconMarkup('sparkle', { size: 16 })}<span>Test Thông báo Toast</span></div>
       <div class="dev-noti-links">
         <button class="dev-noti-btn" type="button" data-noti="checkin-success">${iconMarkup('camera', { size: 16 })}<span>Check-in OK</span></button>
@@ -108,21 +102,6 @@ export function initDevHelper(): void {
   const loadPreviewBtn = root.querySelector<HTMLButtonElement>('#dev-load-preview-btn')!;
   const fillMockBtn = root.querySelector<HTMLButtonElement>('#dev-fill-mock-btn')!;
   const clearBtn = root.querySelector<HTMLButtonElement>('#dev-clear-btn')!;
-  const fpsBtn = root.querySelector<HTMLButtonElement>('#dev-fps-btn')!;
-  const fpsResult = root.querySelector<HTMLElement>('#dev-fps-result')!;
-
-  fpsBtn.addEventListener('click', () => {
-    fpsBtn.disabled = true;
-    fpsResult.textContent = 'Đang đo 5 giây… hãy cuộn trang, mở sheet, bấm nút.';
-    panel.classList.add('hidden-dev-panel');
-    void import('../utils/fps-probe').then(async ({ measureFps, formatFpsReport }) => {
-      const report = await measureFps(5000);
-      const text = formatFpsReport(report);
-      fpsResult.textContent = text;
-      fpsBtn.disabled = false;
-      showToast(text, report.jankPercent > 10 ? 'error' : 'success');
-    });
-  });
 
   function renderPushStatus(): void {
     const perm = getPushPermissionStatus();
