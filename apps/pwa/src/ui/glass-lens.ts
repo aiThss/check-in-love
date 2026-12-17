@@ -29,7 +29,33 @@ interface LensRecord {
 }
 
 const records = new WeakMap<HTMLElement, LensRecord>();
+const mapCache = new Map<string, Uint8ClampedArray>();
+const dataUrlCache = new Map<string, string>();
+const MAX_CACHE_ENTRIES = 16;
+const RESIZE_THRESHOLD_PX = 2;
 let counter = 0;
+
+function lensCacheKey(width: number, height: number, radius: number, bezel: number): string {
+  return `${Math.round(width)}x${Math.round(height)}:${Math.round(radius)}:${Math.round(bezel)}`;
+}
+
+function setBounded<T>(cache: Map<string, T>, key: string, value: T): void {
+  if (cache.size >= MAX_CACHE_ENTRIES) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  cache.set(key, value);
+}
+
+export function clearLensCache(): void {
+  mapCache.clear();
+  dataUrlCache.clear();
+}
+
+export function isFullGlassTier(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.documentElement.getAttribute('data-glass') === 'full';
+}
 
 export function supportsBackdropLens(): boolean {
   if (typeof navigator === 'undefined' || typeof document === 'undefined') return false;
@@ -51,6 +77,10 @@ export function computeLensMap(width: number, height: number, radius: number, be
   const h = Math.max(1, Math.round(height));
   const r = Math.max(1, Math.min(radius, w / 2, h / 2));
   const b = Math.max(1, Math.min(bezel, r));
+  const key = lensCacheKey(w, h, r, b);
+  const cached = mapCache.get(key);
+  if (cached) return cached;
+
   const data = new Uint8ClampedArray(w * h * 4);
   const hw = w / 2;
   const hh = h / 2;
@@ -81,6 +111,7 @@ export function computeLensMap(width: number, height: number, radius: number, be
       data[i + 3] = 255;
     }
   }
+  setBounded(mapCache, key, data);
   return data;
 }
 
@@ -99,7 +130,12 @@ function ensureDefs(): SVGDefsElement {
   return svg.querySelector('defs') as SVGDefsElement;
 }
 
-function mapToDataUrl(width: number, height: number, data: Uint8ClampedArray): string | null {
+function mapToDataUrl(width: number, height: number, radius: number, bezel: number): string | null {
+  const key = lensCacheKey(width, height, radius, bezel);
+  const cached = dataUrlCache.get(key);
+  if (cached) return cached;
+
+  const data = computeLensMap(width, height, radius, bezel);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -108,20 +144,36 @@ function mapToDataUrl(width: number, height: number, data: Uint8ClampedArray): s
   const image = ctx.createImageData(width, height);
   image.data.set(data);
   ctx.putImageData(image, 0, 0);
-  return canvas.toDataURL('image/png');
+  const url = canvas.toDataURL('image/png');
+  setBounded(dataUrlCache, key, url);
+  return url;
 }
 
 function buildFilter(el: HTMLElement, options: Required<LensOptions>): void {
+  // Chỉ tạo canvas/SVG filter khi đang ở tier full — mid/lite không tốn công tính
+  if (!isFullGlassTier()) {
+    el.removeAttribute('data-glass-lens');
+    return;
+  }
+
   const rect = el.getBoundingClientRect();
   const width = Math.round(rect.width);
   const height = Math.round(rect.height);
   if (width < 8 || height < 8) return;
-  const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || Math.min(width, height) / 2;
+  const radius = Math.round(parseFloat(getComputedStyle(el).borderTopLeftRadius) || Math.min(width, height) / 2);
 
   const prev = records.get(el);
-  if (prev && prev.width === width && prev.height === height && prev.radius === radius) return;
+  if (
+    prev &&
+    Math.abs(prev.width - width) <= RESIZE_THRESHOLD_PX &&
+    Math.abs(prev.height - height) <= RESIZE_THRESHOLD_PX &&
+    Math.abs(prev.radius - radius) <= 1
+  ) {
+    el.setAttribute('data-glass-lens', '');
+    return;
+  }
 
-  const url = mapToDataUrl(width, height, computeLensMap(width, height, radius, options.bezel));
+  const url = mapToDataUrl(width, height, radius, options.bezel);
   if (!url) return;
 
   const defs = ensureDefs();
@@ -161,16 +213,28 @@ export function attachGlassLens(el: HTMLElement, options: LensOptions = {}): () 
   let timer = 0;
   const rebuild = (): void => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => buildFilter(el, opts), 120);
+    timer = window.setTimeout(() => buildFilter(el, opts), 150);
   };
 
-  requestAnimationFrame(() => buildFilter(el, opts));
-  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(rebuild) : null;
+  if (isFullGlassTier()) requestAnimationFrame(() => buildFilter(el, opts));
+  const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => {
+    if (isFullGlassTier()) rebuild();
+  }) : null;
   ro?.observe(el);
+
+  // Khi người dùng đổi tier kính trong Settings → bật/tắt lens tương ứng
+  const mo = typeof MutationObserver !== 'undefined'
+    ? new MutationObserver(() => {
+        if (isFullGlassTier()) rebuild();
+        else el.removeAttribute('data-glass-lens');
+      })
+    : null;
+  mo?.observe(document.documentElement, { attributes: true, attributeFilter: ['data-glass'] });
 
   return () => {
     window.clearTimeout(timer);
     ro?.disconnect();
+    mo?.disconnect();
     const rec = records.get(el);
     if (rec) document.getElementById(rec.filterId)?.remove();
     records.delete(el);

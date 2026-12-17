@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { GLASS_STORAGE_KEY, detectGlassTier, getGlassPreference, resolveGlassTier, setGlassPreference, tiltToSpecular } from './glass';
-import { computeLensMap } from './glass-lens';
+import { clearLensCache, computeLensMap, isFullGlassTier } from './glass-lens';
 import { summarizeFrames } from '../utils/fps-probe';
 
 const STYLES_ROOT = path.resolve(__dirname, '../styles');
@@ -111,6 +111,22 @@ describe('Liquid Glass v3 — G4', () => {
     expect(left).toBeGreaterThan(128); // mép trái lấy mẫu dịch vào trong (sang phải)
     expect(right).toBeLessThan(128);
     expect(left - 128).toBeCloseTo(128 - right, -1);
+  });
+
+  it('lens map: cache theo (w,h,radius,bezel) trả về cùng buffer và chỉ bật ở tier full (P-C)', () => {
+    clearLensCache();
+    const first = computeLensMap(120, 48, 24, 16);
+    const second = computeLensMap(120, 48, 24, 16);
+    const other = computeLensMap(140, 48, 24, 16);
+    expect(second).toBe(first);
+    expect(other).not.toBe(first);
+
+    document.documentElement.setAttribute('data-glass', 'lite');
+    expect(isFullGlassTier()).toBe(false);
+    document.documentElement.setAttribute('data-glass', 'mid');
+    expect(isFullGlassTier()).toBe(false);
+    document.documentElement.setAttribute('data-glass', 'full');
+    expect(isFullGlassTier()).toBe(true);
   });
 
   it('nghiêng máy → vệt sáng di chuyển trong giới hạn', () => {
