@@ -319,10 +319,10 @@
   .journey-choice-btn[aria-pressed='true'],
   .journey-status-btn[aria-pressed='true'],
   .journey-album-opt[aria-pressed='true'] {
-    background: var(--accent-500);
-    color: var(--text-on-accent);
-    border-color: var(--ink-stroke-color);
-    box-shadow: 2px 2px 0 var(--ink-stroke-color);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-600) 90%, #fff), color-mix(in srgb, var(--accent-600) 94%, #000)), var(--accent-600);
+    color: var(--accent-on-solid, #fff);
+    border-color: transparent;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 10px -4px var(--accent-glow);
     font-weight: 700;
   }
   .journey-album-options {

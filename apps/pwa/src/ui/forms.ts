@@ -263,14 +263,27 @@ export function createSegmentedControl<T extends string = string>(
   } | null = null;
   let upgradeToken = 0;
 
+  // Viên kính trượt: định vị thuần CSS qua --seg-i / --seg-n (không đo layout, chỉ animate transform)
+  const thumb = document.createElement('span');
+  thumb.className = 'c-seg-thumb';
+  thumb.setAttribute('aria-hidden', 'true');
+  group.classList.add('has-thumb');
+  group.style.setProperty('--seg-n', String(Math.max(1, options.items.length)));
+  group.appendChild(thumb);
+
   const setValue = (next: T): void => {
     currentValue = next;
+    let index = 0;
+    let i = 0;
     buttons.forEach((btn, val) => {
       const active = val === next;
+      if (active) index = i;
+      i += 1;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
       btn.tabIndex = active ? 0 : -1;
     });
+    group.style.setProperty('--seg-i', String(index));
     islandHandle?.update({
       ariaLabel: options.ariaLabel,
       items: options.items,
@@ -346,6 +359,13 @@ export function createSegmentedControl<T extends string = string>(
   onUiStyleChange(() => {
     if (group.isConnected) syncTabsStyle();
   });
+
+  // Bật transition sau 2 khung hình đầu để lần hiện đầu tiên không trượt từ vị trí 0
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => requestAnimationFrame(() => group.classList.add('is-ready')));
+  } else {
+    group.classList.add('is-ready');
+  }
 
   return { element: group, setValue };
 }
