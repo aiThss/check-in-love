@@ -133,6 +133,7 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - `main` đưa cây code về nhánh `prod/pre-glass-mod` = `a57428b` (14/12) + 2 fix không liên quan kính (`ea45d73` CI Android v0.0.7, `f1493b1` poll APK 1 phút) + kính cho bộ chọn. Đã GỠ: Liquid Glass v3/G4 (khúc xạ navbar, tilt), perf P-A→F, Dual Theme Puzzle + nút chọn theme, 11 thành phần React/WebGL2 (GlassToaster "gather" rung cả màn hình, GlassAccordion, GlassTabs…), React/Tailwind. Navbar về code cũ. Lịch sử giữ nguyên (không force push); nhánh `demo/liquid-glass` vẫn còn.
   - Kính nhẹ: `styles/10-components/glass-options.css` + `ui/forms.ts` (`createSegmentedControl` có viên kính `.c-seg-thumb`) + `ui/glass-thumb.ts` (`attachGlassThumb` cho tab Check-in, tab Bản đồ/Ước mơ, lọc bản đồ). Ô chia đều, vị trí thuần CSS `--seg-i/--seg-n/--seg-pad`, chỉ animate transform 280ms ease-out không nảy, KHÔNG blur. Chip & tab Auth giữ nguyên code cũ (user chọn).
   - Bộ lọc Kỷ niệm gọn 1 hàng với tag tháng ở màn ≥360px (`memories.css`).
+  - (e781d15) Viên kính đổi sang kính lỏng XÁM trung tính (không dùng màu nhấn; sáng = kính trắng, tối = xám khói), chữ active `--ink-1`; hiệu ứng giãn khi trượt `stretchGlassThumb()` (WAAPI trên `scale`, tắt khi giảm chuyển động).
   - Lưu ý test: `security.test.ts` (CSP hash) chỉ fail trên checkout Windows CRLF; bản LF trong repo khớp hash.
 
 ## 2. Trạng thái hiện tại
