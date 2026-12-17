@@ -234,4 +234,18 @@
     border-radius: 3px 3px 0 0;
     background-color: var(--accent-600);
   }
+
+  /* Liquid Glass Island slots inside shared factories */
+  .c-segmented.is-lg-tabs-host,
+  .c-tabs.is-lg-tabs-host {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .lg-switch-slot {
+    display: inline-flex;
+    align-items: center;
+  }
 }

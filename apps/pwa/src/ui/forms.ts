@@ -1,4 +1,6 @@
 import { icon, type IconName } from './icons/icons';
+import { loadLiquidGlassBridge } from './liquid-glass-bridge/island';
+import { isLiquidGlassStyle, onUiStyleChange } from './style-theme';
 
 let fieldSeq = 0;
 
@@ -152,16 +154,69 @@ export function createSwitch(options: SwitchOptions): SwitchController {
   btn.appendChild(track);
 
   let checked = Boolean(options.checked);
+  let islandHost: HTMLSpanElement | null = null;
+  let islandHandle: { update: (next: { ariaLabel: string; checked: boolean; disabled?: boolean; onChange?: (c: boolean) => void }) => void; destroy: () => void } | null = null;
+  let upgradeToken = 0;
 
   const setChecked = (next: boolean): void => {
     checked = next;
     btn.setAttribute('aria-checked', String(checked));
+    islandHandle?.update({
+      ariaLabel: options.ariaLabel,
+      checked,
+      disabled: options.disabled,
+      onChange: handleIslandChange,
+    });
+  };
+
+  const handleIslandChange = (next: boolean): void => {
+    checked = next;
+    btn.setAttribute('aria-checked', String(checked));
+    options.onChange?.(checked);
+  };
+
+  const syncSwitchStyle = (): void => {
+    const token = ++upgradeToken;
+    if (!isLiquidGlassStyle()) {
+      islandHandle?.destroy();
+      islandHandle = null;
+      islandHost?.remove();
+      islandHost = null;
+      btn.hidden = false;
+      return;
+    }
+    void loadLiquidGlassBridge().then((lg) => {
+      if (token !== upgradeToken || !isLiquidGlassStyle()) return;
+      const attach = () => {
+        if (token !== upgradeToken || !isLiquidGlassStyle() || !btn.parentNode) return;
+        if (!islandHost) {
+          islandHost = document.createElement('span');
+          islandHost.className = 'lg-switch-slot';
+          btn.after(islandHost);
+        }
+        btn.hidden = true;
+        islandHandle?.destroy();
+        islandHandle = lg.mountGlassSwitch(islandHost, {
+          ariaLabel: options.ariaLabel,
+          checked,
+          disabled: options.disabled,
+          onChange: handleIslandChange,
+        });
+      };
+      if (btn.parentNode) attach();
+      else requestAnimationFrame(attach);
+    });
   };
 
   btn.addEventListener('click', () => {
     if (btn.disabled) return;
     setChecked(!checked);
     options.onChange?.(checked);
+  });
+
+  if (isLiquidGlassStyle()) syncSwitchStyle();
+  onUiStyleChange(() => {
+    if (btn.isConnected) syncSwitchStyle();
   });
 
   return {
@@ -200,14 +255,40 @@ export function createSegmentedControl<T extends string = string>(
   group.setAttribute('aria-label', options.ariaLabel);
 
   const buttons = new Map<T, HTMLButtonElement>();
+  let currentValue: T = options.value;
+  let islandHost: HTMLDivElement | null = null;
+  let islandHandle: {
+    update: (next: { ariaLabel: string; items: readonly SegmentItem<T>[]; value: T; fullWidth?: boolean; onChange?: (v: T) => void }) => void;
+    destroy: () => void;
+  } | null = null;
+  let upgradeToken = 0;
 
   const setValue = (next: T): void => {
+    currentValue = next;
     buttons.forEach((btn, val) => {
       const active = val === next;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-selected', String(active));
       btn.tabIndex = active ? 0 : -1;
     });
+    islandHandle?.update({
+      ariaLabel: options.ariaLabel,
+      items: options.items,
+      value: currentValue,
+      fullWidth: options.fullWidth,
+      onChange: handleIslandChange,
+    });
+  };
+
+  const handleIslandChange = (val: T): void => {
+    currentValue = val;
+    buttons.forEach((btn, itemVal) => {
+      const active = itemVal === val;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+    options.onChange?.(val);
   };
 
   for (const item of options.items) {
@@ -224,7 +305,47 @@ export function createSegmentedControl<T extends string = string>(
     group.appendChild(btn);
   }
 
+  const syncTabsStyle = (): void => {
+    const token = ++upgradeToken;
+    if (!isLiquidGlassStyle()) {
+      islandHandle?.destroy();
+      islandHandle = null;
+      islandHost?.remove();
+      islandHost = null;
+      group.classList.remove('is-lg-tabs-host');
+      buttons.forEach((btn) => {
+        btn.hidden = false;
+      });
+      return;
+    }
+    void loadLiquidGlassBridge().then((lg) => {
+      if (token !== upgradeToken || !isLiquidGlassStyle()) return;
+      if (!islandHost) {
+        islandHost = document.createElement('div');
+        islandHost.className = 'lg-tabs-slot';
+        islandHost.style.width = options.fullWidth ? '100%' : 'auto';
+        group.appendChild(islandHost);
+      }
+      group.classList.add('is-lg-tabs-host');
+      buttons.forEach((btn) => {
+        btn.hidden = true;
+      });
+      islandHandle?.destroy();
+      islandHandle = lg.mountGlassTabs<T>(islandHost, {
+        ariaLabel: options.ariaLabel,
+        items: options.items,
+        value: currentValue,
+        fullWidth: options.fullWidth,
+        onChange: handleIslandChange,
+      });
+    });
+  };
+
   setValue(options.value);
+  if (isLiquidGlassStyle()) syncTabsStyle();
+  onUiStyleChange(() => {
+    if (group.isConnected) syncTabsStyle();
+  });
 
   return { element: group, setValue };
 }
@@ -238,13 +359,38 @@ export function createTabs<T extends string = string>(options: SegmentedOptions<
   bar.setAttribute('aria-label', options.ariaLabel);
 
   const buttons = new Map<T, HTMLButtonElement>();
+  let currentValue: T = options.value;
+  let islandHost: HTMLDivElement | null = null;
+  let islandHandle: {
+    update: (next: { ariaLabel: string; items: readonly SegmentItem<T>[]; value: T; fullWidth?: boolean; onChange?: (v: T) => void }) => void;
+    destroy: () => void;
+  } | null = null;
+  let upgradeToken = 0;
 
   const setValue = (next: T): void => {
+    currentValue = next;
     buttons.forEach((btn, val) => {
       const active = val === next;
       btn.setAttribute('aria-selected', String(active));
       btn.tabIndex = active ? 0 : -1;
     });
+    islandHandle?.update({
+      ariaLabel: options.ariaLabel,
+      items: options.items,
+      value: currentValue,
+      fullWidth: options.fullWidth,
+      onChange: handleIslandChange,
+    });
+  };
+
+  const handleIslandChange = (val: T): void => {
+    currentValue = val;
+    buttons.forEach((btn, itemVal) => {
+      const active = itemVal === val;
+      btn.setAttribute('aria-selected', String(active));
+      btn.tabIndex = active ? 0 : -1;
+    });
+    options.onChange?.(val);
   };
 
   for (const item of options.items) {
@@ -261,6 +407,45 @@ export function createTabs<T extends string = string>(options: SegmentedOptions<
     bar.appendChild(btn);
   }
 
+  const syncTabsStyle = (): void => {
+    const token = ++upgradeToken;
+    if (!isLiquidGlassStyle()) {
+      islandHandle?.destroy();
+      islandHandle = null;
+      islandHost?.remove();
+      islandHost = null;
+      bar.classList.remove('is-lg-tabs-host');
+      buttons.forEach((btn) => {
+        btn.hidden = false;
+      });
+      return;
+    }
+    void loadLiquidGlassBridge().then((lg) => {
+      if (token !== upgradeToken || !isLiquidGlassStyle()) return;
+      if (!islandHost) {
+        islandHost = document.createElement('div');
+        islandHost.className = 'lg-tabs-slot';
+        bar.appendChild(islandHost);
+      }
+      bar.classList.add('is-lg-tabs-host');
+      buttons.forEach((btn) => {
+        btn.hidden = true;
+      });
+      islandHandle?.destroy();
+      islandHandle = lg.mountGlassTabs<T>(islandHost, {
+        ariaLabel: options.ariaLabel,
+        items: options.items,
+        value: currentValue,
+        fullWidth: options.fullWidth,
+        onChange: handleIslandChange,
+      });
+    });
+  };
+
   setValue(options.value);
+  if (isLiquidGlassStyle()) syncTabsStyle();
+  onUiStyleChange(() => {
+    if (bar.isConnected) syncTabsStyle();
+  });
   return { element: bar, setValue };
 }

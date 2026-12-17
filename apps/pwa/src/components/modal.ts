@@ -1,4 +1,6 @@
 import { closeHistoryLayer, openHistoryLayer } from '../router';
+import { loadLiquidGlassBridge } from '../ui/liquid-glass-bridge/island';
+import { isLiquidGlassStyle } from '../ui/style-theme';
 
 // ── Modal (v2 Harmonized with Focus Trap, ESC & History Layer) ────────────────
 
@@ -43,7 +45,25 @@ function removeOverlay(overlay: HTMLElement, keyHandler: (event: KeyboardEvent) 
   }
 }
 
+let activeGlassDialogCloser: (() => void) | null = null;
+
 export function showModal(options: ModalOptions): void {
+  if (isLiquidGlassStyle() && !options.overlayClass && !options.modalClass) {
+    void loadLiquidGlassBridge().then((lg) => {
+      const handle = lg.openGlassDialog({
+        title: options.title,
+        content: options.content,
+        confirmText: options.confirmText,
+        cancelText: options.cancelText,
+        danger: options.danger,
+        onConfirm: options.onConfirm,
+        onCancel: options.onCancel,
+      });
+      activeGlassDialogCloser = handle.close;
+    });
+    return;
+  }
+
   previousFocusedEl = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const overlay = document.createElement('div');
@@ -169,6 +189,11 @@ export function showModal(options: ModalOptions): void {
 }
 
 export function closeModal(): void {
+  if (activeGlassDialogCloser) {
+    const closeFn = activeGlassDialogCloser;
+    activeGlassDialogCloser = null;
+    closeFn();
+  }
   const overlay = activeOverlay;
   const historyLayerId = activeHistoryLayerId;
   const keyHandler = activeKeyHandler;

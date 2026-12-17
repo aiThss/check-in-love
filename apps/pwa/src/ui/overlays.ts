@@ -1,6 +1,8 @@
 import { closeHistoryLayer, openHistoryLayer } from '../router';
 import { icon, type IconName } from './icons/icons';
+import { loadLiquidGlassBridge } from './liquid-glass-bridge/island';
 import { createButton, createIconButton } from './primitives';
+import { isLiquidGlassStyle } from './style-theme';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -221,6 +223,30 @@ export interface DialogOptions {
 }
 
 export function openDialog(options: DialogOptions): { close: () => void } {
+  if (isLiquidGlassStyle()) {
+    let innerClose: (() => void) | null = null;
+    let cancelledEarly = false;
+    void loadLiquidGlassBridge().then((lg) => {
+      if (cancelledEarly) return;
+      const handle = lg.openGlassDialog({
+        title: options.title,
+        content: options.description,
+        confirmText: options.confirmLabel,
+        cancelText: options.cancelLabel ?? 'Huỷ',
+        danger: options.danger,
+        onConfirm: options.onConfirm,
+        onCancel: options.onCancel,
+      });
+      innerClose = handle.close;
+    });
+    return {
+      close: () => {
+        cancelledEarly = true;
+        innerClose?.();
+      },
+    };
+  }
+
   const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const scrim = document.createElement('div');
@@ -442,6 +468,14 @@ export function showUiToast(
   tone: 'success' | 'error' | 'info' = 'info',
   durationMs = 2800,
 ): HTMLElement {
+  if (isLiquidGlassStyle()) {
+    void loadLiquidGlassBridge().then((lg) => lg.pushGlassToast(message, tone));
+    const placeholder = document.createElement('div');
+    placeholder.setAttribute('role', 'status');
+    placeholder.hidden = true;
+    return placeholder;
+  }
+
   if (!v2Stack || !document.body.contains(v2Stack)) {
     v2Stack = document.createElement('div');
     v2Stack.className = 'c-toast-stack';

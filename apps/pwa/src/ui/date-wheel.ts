@@ -2,7 +2,9 @@ import '../styles/10-components/date-wheel.css';
 import { closeHistoryLayer, openHistoryLayer } from '../router';
 import { triggerHaptic } from './haptics';
 import { iconMarkup } from './icons/icons';
+import { loadLiquidGlassBridge } from './liquid-glass-bridge/island';
 import { createButton, createIconButton } from './primitives';
+import { isLiquidGlassStyle } from './style-theme';
 
 export const WHEEL_ITEM_HEIGHT = 40;
 
@@ -454,6 +456,37 @@ export function createDateWheel(options: DateWheelOptions = {}): DateWheelContro
   const initialSeed = normalizeIsoDate(options.value) || todayIso;
   syncFromDateString(initialSeed, false, 'init');
 
+  let lgReelHandle: { update: (next: { ariaLabel: string; value?: string; min?: string; max?: string; mode?: 'date'; showQuickToday?: boolean; onChange?: (iso: string) => void }) => void; destroy: () => void } | null = null;
+  let lgDestroyed = false;
+
+  if (isLiquidGlassStyle()) {
+    const lgHost = document.createElement('div');
+    lgHost.className = 'lg-date-reel-slot';
+    wheelWrap.appendChild(lgHost);
+    const minBound = minIso || `${String(loYear).padStart(4, '0')}-01-01`;
+    const maxBound = maxIso || `${String(hiYear).padStart(4, '0')}-12-31`;
+    void loadLiquidGlassBridge().then((lg) => {
+      if (lgDestroyed) return;
+      Array.from(wheelWrap.children).forEach((child) => {
+        if (child !== lgHost) (child as HTMLElement).hidden = true;
+      });
+      lgReelHandle = lg.mountGlassDateReel(lgHost, {
+        ariaLabel: 'Chọn ngày',
+        value: currentValue,
+        min: minBound,
+        max: maxBound,
+        mode: 'date',
+        showQuickToday: false,
+        onChange: (iso) => {
+          const norm = normalizeIsoDate(iso);
+          if (!norm || norm === currentValue) return;
+          currentValue = norm;
+          options.onChange?.(currentValue, { animate: true, source: 'scroll' });
+        },
+      });
+    });
+  }
+
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       refreshScroll();
@@ -465,9 +498,30 @@ export function createDateWheel(options: DateWheelOptions = {}): DateWheelContro
     getValue: () => currentValue,
     setValue: (isoDate: string, opts?: { animate?: boolean }) => {
       syncFromDateString(isoDate, Boolean(opts?.animate), 'api');
+      if (lgReelHandle) {
+        const minBound = minIso || `${String(loYear).padStart(4, '0')}-01-01`;
+        const maxBound = maxIso || `${String(hiYear).padStart(4, '0')}-12-31`;
+        lgReelHandle.update({
+          ariaLabel: 'Chọn ngày',
+          value: currentValue,
+          min: minBound,
+          max: maxBound,
+          mode: 'date',
+          showQuickToday: false,
+          onChange: (iso) => {
+            const norm = normalizeIsoDate(iso);
+            if (!norm || norm === currentValue) return;
+            currentValue = norm;
+            options.onChange?.(currentValue, { animate: true, source: 'scroll' });
+          },
+        });
+      }
     },
     refreshScroll,
     destroy: () => {
+      lgDestroyed = true;
+      lgReelHandle?.destroy();
+      lgReelHandle = null;
       if (programmaticTimer) clearTimeout(programmaticTimer);
       if (scrollSettleTimer) clearTimeout(scrollSettleTimer);
       cleanupDragFns.forEach((fn) => fn());
