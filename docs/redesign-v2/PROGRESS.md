@@ -493,3 +493,16 @@ Mẫu mỗi mục:
 - Kiểm: `glass.test.ts` (13/13) ✅ · `nav.test.ts` ✅ · `npm run build` (`apps/pwa`) ✅ · full `npm test` ✅.
 - Dở: Chờ user đo FPS Before/After trên thiết bị thật (APK + Chrome) và điền vào `docs/glass-mobile-perf/BASELINE.md`.
 - Bước tiếp: Sau khi user đo và xác nhận đạt tiêu chí D3, có thể cân nhắc P-G (tuỳ chọn thẩm mỹ theo skill `liquid-glass`).
+
+## 2026-12-17 22:40 — Dual Theme Puzzle vs Liquid Glass + 11 Thành phần bilalgursen/liquid-glass (Antigravity / Gemini 4 Neon)
+- Làm:
+  - **G1**: Tạo `ui/style-theme.ts` (`lovecheck_ui_v2_style`, `auto` chọn `liquid-glass` trên máy `full`+WebGL2 và `puzzle` trên máy `mid`/`lite`), `styles/10-components/puzzle-theme.css` (khôi phục thẩm mỹ Giấy & Nét Mực trước `833d46e`), cài React 19 + Tailwind CSS v4 (scoped lazy `styles/liquid-glass-tw.css`, không preflight, đồng bộ `[data-theme="dark"]`).
+  - **G2**: Cài nguyên bản 25 file từ `liquidglass.onemorethink.dev/r/*.json` qua `npx shadcn@4.24.1 add` vào `apps/pwa/src/components/liquid-glass/`.
+  - **G3**: Xây lớp React Islands lazy-load `ui/liquid-glass-bridge/{island.ts,app-icon.tsx,index.tsx,enhance.ts}` dùng icon "Nét Yêu".
+  - **G4**: Tích hợp `GlassTabs`, `Switch`, `GlassToaster`, `GlassDialog`, `GlassDateReel` vào 5 UI factories dùng chung (`forms.ts`, `toast.ts`, `modal.ts`, `overlays.ts`, `date-wheel.ts`).
+  - **G5**: Tích hợp `GlassCard` (≤6 card/màn, `live=false`), `GlassCounter`, `GlassSelect`, `GlassDropdownMenu` (bấm giữ Chat), `GlassPopover`, `GlassSearch` (3 tầng Kỷ niệm), `GlassAccordion` (Hồ sơ), nút chuyển đổi 2 theme trong `profile.ts` và showcase đầy đủ ở `/preview/ui`.
+  - **G6**: Viết `ui/style-theme.test.ts`, chạy toàn bộ `npm test` + `npm run build` xác minh tách chunk lazy-load & CSP hash.
+- Commit: `c738ae5` (G1), `b27f6d8` (G2), `2a062ae` (G3), `a51a513` (G4), G5 + G6.
+- Kiểm: toàn bộ unit tests (63/63 file) ✅ · `tsc && vite build` ✅ · Theme Puzzle tách rời 0 KB React/Tailwind/WebGL2 ✅.
+- Dở: Chờ người dùng kiểm tra trực quan `/preview/ui` & đo FPS trên điện thoại thật để điền bảng `docs/glass-mobile-perf/BASELINE.md`.
+- Bước tiếp: Deploy PWA lên Cloudflare Pages (`couple.io.vn`) khi người dùng muốn phát hành bản mới.
