@@ -175,4 +175,23 @@
   :root[data-glass='lite'] .modal.c-modal-v2 {
     --_shadow: var(--glass-shadow);
   }
+
+  /* Host được nâng cấp sang WebGL2 <GlassCard> trong Theme Liquid Glass */
+  :root[data-ui-style='liquid-glass'] .is-lg-card-host {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  :root[data-ui-style='liquid-glass'] .lg-card-slot {
+    width: 100%;
+  }
+
+  :root[data-ui-style='liquid-glass'] .lg-card-inner {
+    padding: var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
 }

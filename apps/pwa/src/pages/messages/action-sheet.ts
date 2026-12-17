@@ -8,6 +8,9 @@ import { triggerHaptic } from '../../ui/haptics';
 import { iconMarkup, type IconName } from '../../ui/icons/icons';
 import { openDialog, openSheet } from '../../ui/overlays';
 import { createButton } from '../../ui/primitives';
+import { isLiquidGlassStyle } from '../../ui/style-theme';
+import { openGlassLongPressMenu } from '../../ui/liquid-glass-bridge/enhance';
+import type { GlassMenuItemOption } from '../../ui/liquid-glass-bridge/index';
 import { downloadPrivateMedia } from '../../utils/media-download';
 import { messageText } from './format';
 
@@ -171,6 +174,114 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
     prevClose();
   }
   triggerHaptic('select');
+
+  if (isLiquidGlassStyle()) {
+    const copyableText = messageText(item).trim();
+    const canEdit = Boolean(
+      onEdit && item.isOwn && !item.isAi && (item.type === 'text' || item.type === 'checkin_reply'),
+    );
+    const isRegularPhoto = Boolean(item.imageUrl && !isSticker);
+    const canDelete = Boolean(onDelete && (item.isOwn || item.isAi));
+
+    const menuItems: GlassMenuItemOption[] = [
+      {
+        label: 'Thả tim ❤️',
+        icon: 'heart',
+        onSelect: () => onReact('❤️'),
+      },
+      {
+        label: 'Trả lời tin nhắn',
+        icon: 'reply',
+        onSelect: () => onReply(),
+      },
+    ];
+    if (copyableText) {
+      menuItems.push({
+        label: 'Sao chép tin nhắn',
+        icon: 'copy',
+        onSelect: () => {
+          void navigator.clipboard?.writeText(copyableText)
+            .then(() => showToast('Đã sao chép tin nhắn', 'success'))
+            .catch(() => showToast('Không thể sao chép lúc này', 'error'));
+        },
+      });
+    }
+    if (canEdit && onEdit) {
+      menuItems.push({
+        label: 'Chỉnh sửa tin nhắn',
+        icon: 'edit',
+        onSelect: () => {
+          const field = createField({
+            label: 'Nội dung tin nhắn',
+            multiline: true,
+            rows: 3,
+            value: messageText(item),
+          });
+          openDialog({
+            title: 'Chỉnh sửa tin nhắn',
+            description: field.element,
+            confirmLabel: 'Lưu',
+            onConfirm: async () => {
+              const nextText = field.getValue().trim();
+              if (!nextText) return;
+              await onEdit(nextText);
+            },
+          });
+        },
+      });
+    }
+    if (isRegularPhoto && item.imageUrl) {
+      const photoUrl = item.imageUrl;
+      menuItems.push({
+        label: 'Thêm vào Album chung',
+        icon: 'gallery',
+        onSelect: () => void openAddChatPhotoToAlbumSheet(item),
+      });
+      menuItems.push({
+        label: 'Lưu ảnh chất lượng gốc',
+        icon: 'download',
+        onSelect: () => {
+          showToast('Đang tải ảnh chất lượng gốc...', 'info');
+          void downloadPrivateMedia(photoUrl, {
+            fileName: `check-in-love-chat-${item.id.slice(-8)}.jpg`,
+          })
+            .then(() => showToast('Đã lưu ảnh về thiết bị!', 'success'))
+            .catch(() => showToast('Không thể lưu ảnh lúc này, thử lại nhé', 'error'));
+        },
+      });
+    }
+    if (canDelete && onDelete) {
+      menuItems.push({
+        label: 'Thu hồi tin nhắn',
+        icon: 'delete',
+        destructive: true,
+        separatorBefore: true,
+        onSelect: () => {
+          openDialog({
+            title: 'Thu hồi tin nhắn?',
+            description: item.isAi
+              ? 'Tin nhắn trả lời này của Boi sẽ được gỡ khỏi cuộc trò chuyện.'
+              : 'Tin nhắn này sẽ được thu hồi khỏi cuộc trò chuyện của hai đứa.',
+            confirmLabel: 'Thu hồi',
+            danger: true,
+            onConfirm: async () => {
+              await onDelete();
+            },
+          });
+        },
+      });
+    }
+
+    const menuHandle = openGlassLongPressMenu(flyTargetEl ?? null, 'Tùy chọn tin nhắn', menuItems, () => {
+      if (activeActionSheetClose === closeMenu) activeActionSheetClose = null;
+    });
+    const closeMenu = () => {
+      if (activeActionSheetClose === closeMenu) activeActionSheetClose = null;
+      menuHandle.close();
+    };
+    activeActionSheetClose = closeMenu;
+    return { close: closeMenu };
+  }
 
   const content = document.createElement('div');
   content.className = 'c-msg-sheet-wrap';

@@ -22,6 +22,7 @@ import type { RoutePage } from '../../router';
 import { store } from '../../store/index';
 import { createSkeleton } from '../../ui/feedback';
 import { triggerHaptic } from '../../ui/haptics';
+import { enhanceGlassPopover } from '../../ui/liquid-glass-bridge/enhance';
 import { iconMarkup } from '../../ui/icons/icons';
 import { isReducedMotionActive } from '../../ui/theme/index';
 import { createAvatar } from '../../ui/primitives';
@@ -1615,6 +1616,36 @@ export function renderMessagesPage(): RoutePage {
   photoButton.addEventListener('click', () => {
     if (attachMenu.hidden) openAttachMenu();
     else closeAttachMenu();
+  });
+
+  const attachPopoverWrap = document.createElement('span');
+  attachPopoverWrap.style.display = 'inline-flex';
+  photoButton.replaceWith(attachPopoverWrap);
+  attachPopoverWrap.appendChild(photoButton);
+  enhanceGlassPopover(attachPopoverWrap, photoButton, {
+    triggerLabel: '',
+    triggerAriaLabel: 'Mở tùy chọn đính kèm',
+    triggerIcon: 'attach',
+    triggerClassName: 'h-10 w-10 !px-0',
+    title: 'Đính kèm khoảnh khắc',
+    description: 'Chụp nhanh hoặc chọn ảnh sắc nét từ thư viện.',
+    from: 'bottom',
+    actions: [
+      {
+        label: 'Chụp check-in',
+        icon: 'camera',
+        onSelect: () => {
+          attachMenu.querySelector<HTMLButtonElement>('[data-attach="camera"]')?.click();
+        },
+      },
+      {
+        label: 'Chọn ảnh chất lượng 2K',
+        icon: 'gallery',
+        onSelect: () => {
+          attachMenu.querySelector<HTMLButtonElement>('[data-attach="gallery"]')?.click();
+        },
+      },
+    ],
   });
   attachBackdrop.addEventListener('click', closeComposerPopovers);
 

@@ -17,6 +17,7 @@ import {
   formatIsoDateLocal,
 } from '../ui/date-wheel';
 import { triggerHaptic } from '../ui/haptics';
+import { enhanceGlassSelect, upgradeGlassCard } from '../ui/liquid-glass-bridge/enhance';
 import {
   createAlbum,
   listAlbums,
@@ -542,6 +543,9 @@ export function renderLoveJourneyPage(): HTMLElement {
     </div>
   `;
   root.appendChild(hero);
+  hero.querySelectorAll<HTMLElement>('.journey-stat-card').forEach((statCard) => {
+    upgradeGlassCard(statCard);
+  });
 
   hero.querySelector('#journey-back-btn')?.addEventListener('click', () => {
     navigate('/app/home');
@@ -1654,6 +1658,20 @@ export function renderLoveJourneyPage(): HTMLElement {
       });
     };
 
+    if (regionGrid.parentElement) {
+      enhanceGlassSelect(regionGrid.parentElement, regionGrid, {
+        label: 'Khu vực',
+        placeholder: 'Chọn khu vực',
+        value: currentRegion,
+        options: REGION_CHOICES.map((c) => ({ value: c.value, label: c.label })),
+        onChange: (val) => {
+          currentRegion = val as 'north' | 'central' | 'south' | 'islands';
+          triggerHaptic('select');
+          renderRegions();
+        },
+      });
+    }
+
     STATUS_CHOICES.forEach((choice) => {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -1686,6 +1704,20 @@ export function renderLoveJourneyPage(): HTMLElement {
         })}<span>${choice.label}</span>`;
       });
     };
+
+    if (statusGroup.parentElement) {
+      enhanceGlassSelect(statusGroup.parentElement, statusGroup, {
+        label: 'Trạng thái',
+        placeholder: 'Chọn trạng thái',
+        value: currentStatus,
+        options: STATUS_CHOICES.map((c) => ({ value: c.value, label: c.label })),
+        onChange: (val) => {
+          currentStatus = val as 'visited' | 'wishlist';
+          triggerHaptic('select');
+          renderStatuses();
+        },
+      });
+    }
 
     const syncAlbumSelectionState = () => {
       albumInput.value = currentAlbumId;

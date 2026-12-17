@@ -1,6 +1,8 @@
 import '../styles/20-pages/preview-ui.css';
 import { getGlassPreference, setGlassPreference, type GlassPreference } from '../ui/glass';
 import { attachGlassLens } from '../ui/glass-lens';
+import { getUiStylePreference, isLiquidGlassStyle, onUiStyleChange, setUiStylePreference, type UiStylePreference } from '../ui/style-theme';
+import { loadLiquidGlassBridge } from '../ui/liquid-glass-bridge/island';
 import { formatFpsReport, measureFps } from '../utils/fps-probe';
 import { store } from '../store/index';
 import {
@@ -338,10 +340,23 @@ export function renderUiPreviewPage(): HTMLElement {
 
   renderIconGrid();
 
-  // ── Liquid Glass v3 demo ─────────────────────────────────────
+  // ── Dual Theme & 11 Liquid Glass Components Showcase ──────────
   const glassSection = document.createElement('section');
   glassSection.className = 'p-ui-preview__section';
-  glassSection.innerHTML = `<h2 class="t-display" style="margin:0;font-size:var(--text-xl);">Liquid Glass v3</h2>`;
+  glassSection.innerHTML = `<h2 class="t-display" style="margin:0;font-size:var(--text-xl);">Dual Theme: Puzzle vs Liquid Glass (11 thành phần)</h2>`;
+  const styleSeg = createSegmentedControl<UiStylePreference>({
+    ariaLabel: 'Phong cách giao diện',
+    items: [
+      { value: 'auto', label: 'Tự động' },
+      { value: 'liquid-glass', label: 'Liquid Glass' },
+      { value: 'puzzle', label: 'Puzzle' },
+    ],
+    value: getUiStylePreference(),
+    onChange: (val) => {
+      setUiStylePreference(val);
+      renderShowcase();
+    },
+  });
   const glassSeg = createSegmentedControl<GlassPreference>({
     ariaLabel: 'Chế độ kính',
     items: [
@@ -353,6 +368,31 @@ export function renderUiPreviewPage(): HTMLElement {
     value: getGlassPreference(),
     onChange: (val) => setGlassPreference(val),
   });
+  const showcaseHost = document.createElement('div');
+  showcaseHost.className = 'p-ui-preview__glass-stage';
+  let showcaseHandle: { destroy: () => void } | null = null;
+  const renderShowcase = (): void => {
+    showcaseHandle?.destroy();
+    showcaseHandle = null;
+    showcaseHost.replaceChildren();
+    if (isLiquidGlassStyle()) {
+      void loadLiquidGlassBridge().then((lg) => {
+        if (!isLiquidGlassStyle()) return;
+        showcaseHandle = lg.mountLiquidGlassShowcase(showcaseHost);
+      });
+      return;
+    }
+    const hint = document.createElement('p');
+    hint.className = 'u-text-secondary';
+    hint.style.cssText = 'margin:0;font-size:13px;';
+    hint.textContent = 'Đang ở Theme Puzzle (Giấy & Nét Mực, 0 KB React/WebGL2). Chuyển sang Liquid Glass ở trên để xem trực tiếp cả 11 thành phần WebGL2.';
+    showcaseHost.appendChild(hint);
+  };
+  renderShowcase();
+  onUiStyleChange(() => {
+    if (glassSection.isConnected) renderShowcase();
+  });
+
   const glassStage = document.createElement('div');
   glassStage.className = 'p-ui-preview__glass-stage';
   for (const level of ['thin', 'regular', 'thick'] as const) {
@@ -389,7 +429,7 @@ export function renderUiPreviewPage(): HTMLElement {
   });
   glassBtnRow.append(fpsBtn.element);
   glassStage.appendChild(glassBtnRow);
-  glassSection.append(glassSeg.element, glassStage, fpsOut);
+  glassSection.append(styleSeg.element, showcaseHost, glassSeg.element, glassStage, fpsOut);
   root.appendChild(glassSection);
 
   const iconSection = document.createElement('section');
