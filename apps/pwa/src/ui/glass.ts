@@ -185,9 +185,40 @@ function onPointerMove(event: PointerEvent): void {
   if (pressTarget) schedule(event.clientX, event.clientY);
 }
 
-// ── G4: vệt sáng trôi theo nghiêng máy (deviceorientation) ─────────────────
+// ── G4/P-E: vệt sáng trôi theo nghiêng máy (deviceorientation) ─────────────
 const TILT_SELECTOR = '.c-nav__bar, .c-nav__checkin, .glass-tilt';
-const tilt = { lx: 28, ly: -12, targetLx: 28, targetLy: -12, raf: 0, lastWritten: '' };
+const TILT_MIN_INTERVAL_MS = 33; // ~30Hz
+const tilt = {
+  lx: 28,
+  ly: -12,
+  targetLx: 28,
+  targetLy: -12,
+  raf: 0,
+  lastWritten: '',
+  lastFrameTime: 0,
+};
+let cachedTiltElements: HTMLElement[] = [];
+let tiltCacheDirty = true;
+
+export function invalidateTiltCache(): void {
+  tiltCacheDirty = true;
+}
+
+function getTiltElements(): HTMLElement[] {
+  if (tiltCacheDirty || cachedTiltElements.some((el) => !el.isConnected)) {
+    cachedTiltElements = Array.from(document.querySelectorAll<HTMLElement>(TILT_SELECTOR));
+    tiltCacheDirty = false;
+  }
+  return cachedTiltElements;
+}
+
+function isInViewport(el: HTMLElement): boolean {
+  const rect = el.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return false;
+  const vh = window.innerHeight || document.documentElement.clientHeight;
+  const vw = window.innerWidth || document.documentElement.clientWidth;
+  return rect.bottom >= 0 && rect.top <= vh && rect.right >= 0 && rect.left <= vw;
+}
 
 /** gamma (nghiêng trái/phải) & beta (ngả trước/sau, cầm máy ~45°) → toạ độ vệt sáng (%) */
 export function tiltToSpecular(gamma: number, beta: number): { lx: number; ly: number } {
@@ -207,20 +238,31 @@ function isMotionReduced(): boolean {
   }
 }
 
-function tiltFrame(): void {
+function tiltFrame(now: number): void {
   tilt.raf = 0;
-  // Lò xo mềm: tiến 18% mỗi khung → mượt, không rung theo nhiễu cảm biến
-  tilt.lx += (tilt.targetLx - tilt.lx) * 0.18;
-  tilt.ly += (tilt.targetLy - tilt.ly) * 0.18;
+  if (document.hidden || document.documentElement.getAttribute('data-glass') !== 'full' || isMotionReduced()) {
+    return;
+  }
+  if (now - tilt.lastFrameTime < TILT_MIN_INTERVAL_MS) {
+    tilt.raf = requestAnimationFrame(tiltFrame);
+    return;
+  }
+  tilt.lastFrameTime = now;
+
+  // Lò xo mềm: tiến 28% mỗi nhịp 30Hz → mượt, không rung theo nhiễu cảm biến
+  tilt.lx += (tilt.targetLx - tilt.lx) * 0.28;
+  tilt.ly += (tilt.targetLy - tilt.ly) * 0.28;
   const value = `${tilt.lx.toFixed(1)}|${tilt.ly.toFixed(1)}`;
   if (value !== tilt.lastWritten) {
     tilt.lastWritten = value;
-    // Chỉ ghi lên vài bề mặt kính (không ghi lên :root → tránh recalc style toàn cây)
-    document.querySelectorAll<HTMLElement>(TILT_SELECTOR).forEach((el) => {
-      if (el.classList.contains('is-glass-pressed')) return;
-      el.style.setProperty('--glass-lx', `${tilt.lx.toFixed(1)}%`);
-      el.style.setProperty('--glass-ly', `${tilt.ly.toFixed(1)}%`);
-    });
+    const lxStr = `${tilt.lx.toFixed(1)}%`;
+    const lyStr = `${tilt.ly.toFixed(1)}%`;
+    // Dùng danh sách cache + chỉ cập nhật phần tử đang trong khung nhìn
+    for (const el of getTiltElements()) {
+      if (el.classList.contains('is-glass-pressed') || !isInViewport(el)) continue;
+      el.style.setProperty('--glass-lx', lxStr);
+      el.style.setProperty('--glass-ly', lyStr);
+    }
   }
   if (Math.abs(tilt.targetLx - tilt.lx) > 0.2 || Math.abs(tilt.targetLy - tilt.ly) > 0.2) {
     tilt.raf = requestAnimationFrame(tiltFrame);
@@ -229,11 +271,18 @@ function tiltFrame(): void {
 
 function onDeviceOrientation(event: DeviceOrientationEvent): void {
   if (event.gamma === null || event.beta === null) return;
-  if (document.documentElement.getAttribute('data-glass') !== 'full' || isMotionReduced()) return;
+  if (document.hidden || document.documentElement.getAttribute('data-glass') !== 'full' || isMotionReduced()) return;
   const next = tiltToSpecular(event.gamma, event.beta);
   tilt.targetLx = next.lx;
   tilt.targetLy = next.ly;
   if (!tilt.raf) tilt.raf = requestAnimationFrame(tiltFrame);
+}
+
+function onVisibilityChange(): void {
+  if (document.hidden && tilt.raf) {
+    cancelAnimationFrame(tilt.raf);
+    tilt.raf = 0;
+  }
 }
 
 function initGlassTilt(): void {
@@ -245,7 +294,14 @@ function initGlassTilt(): void {
   if (isIOS) return;
   // Chỉ thiết bị cảm ứng (desktop có thể bắn event rỗng)
   if (!window.matchMedia?.('(pointer: coarse)').matches) return;
+
   window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
+  document.addEventListener('visibilitychange', onVisibilityChange, { passive: true });
+  window.addEventListener('popstate', invalidateTiltCache, { passive: true });
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    const mo = new MutationObserver(invalidateTiltCache);
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
 }
 
 function scheduleAutoDowngradeProbe(): void {

@@ -113,6 +113,7 @@
   /* ── Nhấn: vệt sáng chạy theo ngón tay (glass.ts gắn --glass-lx/ly) ── */
   .glass-press.is-glass-pressed {
     --glass-specular-color: color-mix(in srgb, white 70%, transparent);
+    will-change: transform;
   }
 
   :root[data-theme='dark'] .glass-press.is-glass-pressed {
