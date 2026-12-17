@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-18 00:05 bởi Antigravity (Gemini 4 Neon)
+Updated: 2026-12-18 00:25 bởi Antigravity (Gemini 4 Neon)
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -208,6 +208,10 @@ npx wrangler pages deploy apps/pwa/dist --project-name check-in-love --branch ma
     - Cô lập `--glass-tint: initial` cho `[data-glass-host], [data-glass-popup], .lg-island` + thêm fallback `rgba(...)` cho `color-mix()` (`00-tokens.css`, `liquid-glass-tw.css`) giúp toàn bộ 11 thành phần hiển thị kính trắng/tối chuẩn cả trên Chrome hiện đại lẫn Android WebView < 111.
     - Chuyển thẻ nội dung trên trang cuộn sang chế độ `surface` CSS Liquid Glass (`.lg-content-card`), giữ WebGL2 cho các overlay theo thao tác & tách showcase `/preview/ui` thành 3 tab gọn; đồng bộ token kính mềm cho `:root[data-ui-style='liquid-glass']` (`glass.css`) giữ nguyên viền mực cho `Puzzle`; khắc phục `removeChild`, tràn ngang `833px`, Flame C Home, nút đính kèm Chat, placeholder Chat, vị trí banner PWA/Dev Helper, track progress Onboarding và bộ đếm 80 icon.
     - Xác minh thực tế trên **MuMu Android 15 (`400px`)**: toàn bộ Home / Kỷ niệm / Tin nhắn / Hồ sơ (Sáng + Tối + Puzzle) đạt **60.0 FPS · p95 16.7ms · 0% jank · 0 lỗi JS**, `scrollW === vw === 400`, chuyển sang `Puzzle` giải phóng về `0` canvas WebGL2. Chưa deploy đè lên production `couple.io.vn` (đợi user duyệt).
+  - **Môi trường Demo độc lập `https://demo.couple.io.vn` & APK riêng `Check IN Demo` (nhánh `demo/liquid-glass`, 2026-12-18)**:
+    - Tạo project Cloudflare Pages riêng `check-in-love-demo` (Direct Upload, không dính Git auto-deploy của `couple.io.vn`), gắn custom domain `demo.couple.io.vn` + DNS CNAME proxied → HTTP 200 OK.
+    - Cấu hình PWA tự nhận diện `demo.couple.io.vn` (`apps/pwa/src/main.ts`, `dev-helper.ts`): tự nạp dữ liệu mẫu khi mở lần đầu, tự bật Liquid Glass + Dev Helper với nút nhảy 1 chạm `11 Liquid Glass`, `Trang chủ App`, `Đổi Glass / Puzzle`, `Đo FPS 5 giây`, tách biệt hoàn toàn khỏi DB/API production.
+    - Tạo project Android độc lập `apps/android-demo` (`com.example.lovecheck.demo`, tên app **Check IN Demo**, icon riêng tím-hồng kính, **0 dòng sửa trong `apps/android/`**), build ký release **`check-in-love-demo.apk` (`123 KB`)**, xác minh `apksigner` PASS, cài song song thành công với `com.example.lovecheck` trên MuMu Android 15, chạy live `https://demo.couple.io.vn/app/home` (`style=liquid-glass`, `vw=400`, thanh trạng thái tự đồng bộ Sáng/Tối). Thêm script một chạm `deploy_demo_web_va_apk.bat`.
 - **Liquid Glass Mobile Perf (2026-12-17, `docs/glass-mobile-perf/PLAN.md` P-A → P-F)**:
   - **P-A**: Kiểm kê toàn bộ 80 dòng `backdrop-filter` (0 hardcode `blur(px)` ngoài `00-tokens.css`) vào `docs/glass-mobile-perf/INVENTORY.md`, tạo bảng trống `docs/glass-mobile-perf/BASELINE.md` chờ user đo tay trên máy thật.
   - **P-B**: Bỏ `backdrop-filter` trên `.chat-bubble`, `.card`/item danh sách lặp, `.reaction-pill`/`.chip` trong `components.css` và nhãn nhỏ trong `love-journey.css`; giảm bán kính blur trên `@media (pointer: coarse)` trong `00-tokens.css`; thêm test khoá `.chat-bubble` không blur trong `glass.test.ts`.

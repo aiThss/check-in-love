@@ -5,6 +5,7 @@ import { store, type AppState } from '../store';
 import { isAndroidApp, syncAndroidFcmNow, testPushNotification } from '../api/push';
 import { iconMarkup } from '../ui/icons/icons';
 import { createButton } from '../ui/primitives';
+import { getActiveUiStyle, setUiStylePreference } from '../ui/style-theme';
 import {
   clearMockPreviewData,
   clearMockNewUserData,
@@ -58,6 +59,9 @@ export function initDevHelper(): void {
 
       <div class="dev-section-title">${iconMarkup('route', { size: 16 })}<span>Nhảy nhanh các trang</span></div>
       <div class="dev-quick-links">
+        <button class="dev-jump-btn" type="button" data-target="preview-ui">${iconMarkup('sparkle', { size: 16 })}<span>11 Liquid Glass</span></button>
+        <button class="dev-jump-btn" type="button" data-target="app-home">${iconMarkup('home', { size: 16 })}<span>Trang chủ App</span></button>
+        <button class="dev-jump-btn" type="button" data-target="toggle-style">${iconMarkup('sparkle', { size: 16 })}<span>Đổi Glass / Puzzle</span></button>
         <button class="dev-jump-btn" type="button" data-target="step-0"><span>1. Tên bạn</span></button>
         <button class="dev-jump-btn" type="button" data-target="step-1"><span>2. Người ấy</span></button>
         <button class="dev-jump-btn" type="button" data-target="step-2"><span>3. Couple Code</span></button>
@@ -298,7 +302,19 @@ export function initDevHelper(): void {
       const target = btn.getAttribute('data-target');
       if (!target) return;
 
-      if (target.startsWith('step-')) {
+      if (target === 'preview-ui') {
+        navigate('/preview/ui', true);
+      } else if (target === 'toggle-style') {
+        const nextStyle = getActiveUiStyle() === 'liquid-glass' ? 'puzzle' : 'liquid-glass';
+        setUiStylePreference(nextStyle);
+        showToast(nextStyle === 'liquid-glass' ? 'Đã bật Liquid Glass' : 'Đã bật Puzzle nhẹ', 'info');
+      } else if (target === 'app-home') {
+        if (!store.isAuthenticated()) {
+          const preview = seedMockPreviewData();
+          store.set({ token: MOCK_PREVIEW_TOKEN, user: preview.user, couple: preview.couple });
+        }
+        navigate('/app/home', true);
+      } else if (target.startsWith('step-')) {
         const stepNum = parseInt(target.replace('step-', ''), 10);
         sessionStorage.setItem('dev_onboarding_step', String(stepNum));
         if (getCurrentPath() === '/onboarding') {

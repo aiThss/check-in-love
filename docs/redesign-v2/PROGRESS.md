@@ -515,3 +515,10 @@ Mẫu mỗi mục:
   - Đồng bộ token kính mềm trong `:root[data-ui-style='liquid-glass']` (không lẫn viền mực đen của Puzzle); khôi phục Flame C Home (`home.ts`), nút đính kèm Chat gọn (`messages/index.ts`), rút gọn placeholder Chat, sửa tràn ngang `/preview/ui` (`preview-ui.css`), dời `.c-pwa-prompts` lên top (`pwa-prompts.css`), nâng `.dev-helper-root` khỏi Bottom Nav (`dev-helper.css`), sửa progress Onboarding (`auth.css`) & bộ đếm 80 icon (`ui-preview.ts`), sửa `chay_thu_mobile_lan.bat`.
 - Kiểm: MuMu Player Android 15 (`900×1600 @ 360 dpi` → `400px` CSS width) — Home / Kỷ niệm / Tin nhắn / Hồ sơ (Sáng/Tối/Puzzle) đạt **60.0 FPS · p95 16.7ms · 0% jank · 0 lỗi JS**, toàn bộ 11 thành phần mở/đóng chuẩn pixel; `npm test` (63/63 file, 304/304 test) ✅ · `apps/pwa npm run build` ✅.
 - Dở: Chưa deploy lên production `couple.io.vn` (đợi user kiểm tra/duyệt trước khi đẩy hoặc tạo bản preview branch / APK).
+
+## 2026-12-18 00:25 — Trang Demo riêng `https://demo.couple.io.vn` & APK độc lập `Check IN Demo` (Antigravity / Gemini 4 Neon)
+- Làm:
+  - Tạo project Cloudflare Pages độc lập `check-in-love-demo` + custom domain `demo.couple.io.vn` + DNS CNAME proxied (HTTP 200 OK), hoàn toàn tách biệt project production `check-in-love`.
+  - Cập nhật `apps/pwa/src/main.ts` & `dev-helper.ts`: tự động nhận diện host demo (`demo.couple.io.vn`), tự nạp dữ liệu mẫu & bật Liquid Glass mặc định trên host demo, thêm nút nhảy nhanh `11 Liquid Glass`, `Trang chủ App`, `Đổi Glass / Puzzle`.
+  - Tạo project Android độc lập `apps/android-demo` (`com.example.lovecheck.demo`, tên **Check IN Demo**, icon riêng, chỉ mở `https://demo.couple.io.vn`, không đụng 1 dòng nào trong `apps/android/`), build ký release `check-in-love-demo.apk` (`123 KB`), tạo script 1 chạm `deploy_demo_web_va_apk.bat`.
+- Kiểm: `apksigner verify` PASS · `aapt2` xác nhận `com.example.lovecheck.demo` / `Check IN Demo` · cài song song thành công với `com.example.lovecheck` trên MuMu Android 15 (`400px`) và kiểm chứng chạy live `https://demo.couple.io.vn/app/home` · `npm test` (63/63 file) ✅ · đẩy nhánh riêng `demo/liquid-glass` để không kích hoạt auto-deploy lên `couple.io.vn`.

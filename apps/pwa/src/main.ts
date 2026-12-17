@@ -19,6 +19,24 @@ import { icon } from './ui/icons/icons';
 import { initInstallPrompt, showUpdateToast } from './ui/pwa-prompts';
 import { initAppLock } from './ui/app-lock';
 
+const devHost = window.location.hostname;
+const isDemoHost = devHost === 'demo.couple.io.vn'
+  || devHost === 'check-in-love-demo.pages.dev'
+  || devHost.endsWith('.check-in-love-demo.pages.dev');
+
+if (isDemoHost) {
+  try {
+    if (!localStorage.getItem('lovecheck_ui_v2_style')) {
+      localStorage.setItem('lovecheck_ui_v2_style', 'liquid-glass');
+    }
+    if (!localStorage.getItem('lovecheck_ui_v2_glass')) {
+      localStorage.setItem('lovecheck_ui_v2_glass', 'full');
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
 store.initTheme();
 initUiThemeEngine();
 initGlass();
@@ -33,7 +51,6 @@ initProfileCopyright();
 initRealtimeEvents();
 initAppLock();
 
-const devHost = window.location.hostname;
 const isPrivateDevHost = devHost === 'localhost'
   || devHost === '127.0.0.1'
   || devHost.startsWith('192.168.')
@@ -53,7 +70,7 @@ const scheduleNonCriticalInit = (fn: () => void, delayMs = 900): void => {
 scheduleNonCriticalInit(() => {
   void import('./utils/anniversary-cards').then(({ initAnniversaryCards }) => initAnniversaryCards());
   void import('./pages/profile').then(({ restoreReminderOnLoad }) => restoreReminderOnLoad());
-  if (isViteDev || isPrivateDevHost || localStorage.getItem('lovecheck_dev_mode') === '1' || new URLSearchParams(window.location.search).get('dev') === '1') {
+  if (isViteDev || isPrivateDevHost || isDemoHost || localStorage.getItem('lovecheck_dev_mode') === '1' || new URLSearchParams(window.location.search).get('dev') === '1') {
     void import('./components/dev-helper').then(({ initDevHelper }) => initDevHelper());
   }
 }, 650);
@@ -74,7 +91,8 @@ if ('serviceWorker' in navigator && isViteDev) {
     caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))).catch(() => {});
   }
 } else if ('serviceWorker' in navigator) {
-  const isAndroidWrapper = navigator.userAgent.includes('LoveCheckAndroidWrapper');
+  const isAndroidWrapper = navigator.userAgent.includes('LoveCheckAndroidWrapper')
+    || navigator.userAgent.includes('LoveCheckDemoWrapper');
   if (isAndroidWrapper) {
     navigator.serviceWorker.getRegistrations().then((regs) => {
       regs.forEach((reg) => reg.unregister());
@@ -139,13 +157,21 @@ function renderBlockedPage(): HTMLElement {
 initRouter({
   '/': () => {
     if (isCardPreviewHost) return import('./pages/card-preview').then(({ renderCardPreviewPage }) => renderCardPreviewPage());
+    if (isDemoHost && !store.isAuthenticated()) {
+      return import('./dev/mock-data').then(({ seedMockPreviewData, MOCK_PREVIEW_TOKEN }) => {
+        const preview = seedMockPreviewData();
+        store.set({ token: MOCK_PREVIEW_TOKEN, user: preview.user, couple: preview.couple });
+        navigate('/app/home', true);
+        return import('./pages/home').then(({ renderHomePage }) => renderHomePage());
+      });
+    }
     if (store.isAuthenticated()) return import('./pages/home').then(({ renderHomePage }) => renderHomePage());
     if (isIOS && !isStandalone) return import('./pages/install').then(({ renderInstallPage }) => renderInstallPage());
     return import('./pages/onboarding').then(({ renderOnboardingPage }) => renderOnboardingPage());
   },
   '/preview/ui': () => import('./pages/ui-preview').then(({ renderUiPreviewPage }) => renderUiPreviewPage()),
   '/preview/cards': () => {
-    if (isViteDev || isCardPreviewHost || isPrivateDevHost) {
+    if (isViteDev || isCardPreviewHost || isPrivateDevHost || isDemoHost) {
       return import('./pages/card-preview').then(({ renderCardPreviewPage }) => renderCardPreviewPage());
     }
     navigate('/app/cards', true);
