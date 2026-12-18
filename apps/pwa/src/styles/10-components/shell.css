@@ -270,6 +270,8 @@
     border-radius: var(--radius-lg);
     box-shadow: var(--elev-4);
     color: var(--ink-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
   .modal.c-modal-v2 .modal-title {

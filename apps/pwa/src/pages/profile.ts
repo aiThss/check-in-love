@@ -577,11 +577,11 @@ export function renderProfilePage(): HTMLElement {
     });
 
     const recapRow = createListRow({
-      title: 'Nhìn lại tháng & năm yêu',
-      subtitle: 'Tổng kết kỷ niệm, top emoji & xuất poster 9:16',
+      title: 'Album Recap',
+      subtitle: 'Tổng kết kỷ niệm theo tháng, năm & xuất poster 9:16',
       leadingIcon: 'sparkle',
       chevron: true,
-      onClick: () => navigate('/app/recap'),
+      onClick: () => navigate('/app/recap-album?from=profile'),
     });
 
     // Birthday Settings Card (3-column wheel picker)

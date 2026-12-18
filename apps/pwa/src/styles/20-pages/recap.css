@@ -30,13 +30,13 @@
     background: transparent; color: inherit; display: grid; place-items: center; cursor: pointer; flex-shrink: 0;
   }
 
-  /* ── Full /app/recap Page Shell ── */
+  /* ── Full /app/recap Page Shell (No Navbar) ── */
   .p-recap {
     max-width: 500px;
     margin: 0 auto;
     width: 100%;
     min-height: 100dvh;
-    padding: calc(12px + var(--safe-top, 0px)) var(--space-4) calc(108px + var(--safe-bottom, 0px));
+    padding: calc(12px + var(--safe-top, 0px)) var(--space-4) calc(24px + var(--safe-bottom, 0px));
     display: flex;
     flex-direction: column;
     gap: 10px;

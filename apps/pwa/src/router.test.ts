@@ -80,6 +80,8 @@ beforeAll(async () => {
     '/app/memories': () => new Promise<HTMLElement>((resolve) => { resolveMemories = resolve; }),
     '/app/messages': () => page('messages'),
     '/app/profile': () => page('profile'),
+    '/app/recap-album': () => page('recap-album'),
+    '/app/recap': () => page('recap'),
     '/onboarding': () => page('onboarding'),
   });
   await flush();
@@ -163,6 +165,31 @@ describe('persistent router behavior', () => {
     expect(onClose).toHaveBeenCalledWith('back');
     expect(window.location.pathname).toBe('/app/home');
     expectOnlyVisibleRoute('/app/home');
+  });
+
+  it('hides the bottom navbar on /app/recap-album and /app/recap while keeping cached app pages intact', async () => {
+    const navHost = document.querySelector<HTMLElement>('#navigation-root')!;
+    router.navigate('/app/home');
+    await flush();
+    expect(navHost.hidden).toBe(false);
+    expect(document.documentElement.getAttribute('data-fullscreen-route')).toBeNull();
+
+    router.navigate('/app/recap-album');
+    await flush();
+    expect(navHost.hidden).toBe(true);
+    expect(document.documentElement.getAttribute('data-fullscreen-route')).toBe('true');
+    expectOnlyVisibleRoute('/app/recap-album');
+
+    router.navigate('/app/recap?period=2026&from=album');
+    await flush();
+    expect(navHost.hidden).toBe(true);
+    expect(document.documentElement.getAttribute('data-fullscreen-route')).toBe('true');
+
+    router.navigate('/app/home');
+    await flush();
+    expect(navHost.hidden).toBe(false);
+    expect(document.documentElement.getAttribute('data-fullscreen-route')).toBeNull();
+    expect(document.querySelector('#home')).toBe(homeElement);
   });
 
   it('redirects protected routes after authentication is cleared and destroys cached pages', async () => {

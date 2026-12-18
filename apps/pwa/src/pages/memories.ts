@@ -26,7 +26,6 @@ import {
   createMemoriesAlbumsController,
   readAlbumIdFromSearch,
 } from './memories-albums';
-import { renderMemoriesYearlyRecapBanner } from './recap';
 import {
   createMemoryImageObserver,
   prewarmMemoryThumbs,
@@ -388,7 +387,7 @@ export function renderMemoriesPage(): HTMLElement {
       <p id="memories-count" class="p-memories-header__count">Đang đồng bộ khoảnh khắc...</p>
     </div>
     <div class="p-memories-header__actions">
-      <button type="button" id="recap-btn" class="c-icon-btn" aria-label="Nhìn lại tháng & năm yêu" title="Nhìn lại tháng & năm">
+      <button type="button" id="recap-btn" class="c-icon-btn" aria-label="Mở Album Recap" title="Album Recap">
         ${iconMarkup('sparkle', { size: 20 })}
       </button>
       <button type="button" id="search-btn" class="c-icon-btn" aria-label="Tìm kỷ niệm">
@@ -399,7 +398,7 @@ export function renderMemoriesPage(): HTMLElement {
   `;
   header.querySelector<HTMLButtonElement>('#recap-btn')?.addEventListener('click', () => {
     triggerHaptic('tap');
-    navigate('/app/recap');
+    navigate('/app/recap-album');
   });
   root.appendChild(header);
 
@@ -480,9 +479,6 @@ export function renderMemoriesPage(): HTMLElement {
       // Ignore if album was removed or offline
     }
   }
-
-  const yearlyRecapBanner = renderMemoriesYearlyRecapBanner();
-  root.appendChild(yearlyRecapBanner.element);
 
   const albumsCtrl = createMemoriesAlbumsController({
     rootEl: root,
@@ -566,9 +562,8 @@ export function renderMemoriesPage(): HTMLElement {
     if (urlAlbumId !== albumsCtrl.getSelectedAlbumId()) {
       albumsCtrl.selectAlbum(urlAlbumId, { syncUrl: false });
     }
-    yearlyRecapBanner.sync();
     void albumsCtrl.reloadAlbums();
-    void albumsCtrl.reloadSavedRecaps(true);
+    void albumsCtrl.reloadSavedRecaps();
   };
 
   function appendMoreItems(): void {
@@ -611,7 +606,6 @@ export function renderMemoriesPage(): HTMLElement {
     }
     scrollObserver?.disconnect();
     imageObserver.disconnect();
-    yearlyRecapBanner.destroy();
     albumsCtrl.destroy();
   };
 
@@ -1342,7 +1336,7 @@ export function renderMemoriesPage(): HTMLElement {
       void ensureSelectedAlbumHydrated(initialId);
     }
   });
-  void albumsCtrl.reloadSavedRecaps(true);
+  void albumsCtrl.reloadSavedRecaps();
   void fetchMemories(1);
 
   header.querySelector('#refresh-btn')?.addEventListener('click', () => {

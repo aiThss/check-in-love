@@ -1,0 +1,367 @@
+/* ============================================================
+   20-pages/recap-album.css — Dedicated Album Recap Page (No Navbar)
+   ============================================================ */
+
+@layer components {
+  .p-recap-album {
+    max-width: 500px;
+    margin: 0 auto;
+    width: 100%;
+    min-height: 100dvh;
+    padding: calc(14px + var(--safe-top, 0px)) var(--space-4) calc(28px + var(--safe-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .p-recap-album-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .p-recap-album-header__copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .p-recap-album-header__eyebrow {
+    font-size: 10.5px;
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .p-recap-album-header__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(21px, 5.6vw, 25px);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    color: var(--ink-1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .p-recap-album-header__sub {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+
+  .p-recap-album-body {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  /* ── Seasonal Spotlight Banner inside Album Recap ── */
+  .p-recap-album-spotlight {
+    width: 100%;
+    padding: 15px 14px;
+    border-radius: var(--radius-xl);
+    border: 2px solid var(--ink-stroke-color);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-500) 18%, var(--gold-bg)) 0%,
+      var(--gold-bg) 55%,
+      color-mix(in srgb, var(--accent-200) 42%, var(--surface-paper)) 100%
+    );
+    color: var(--gold-ink);
+    box-shadow: var(--sticker-shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--duration-instant) ease;
+  }
+  .p-recap-album-spotlight:active {
+    transform: scale(0.985);
+  }
+
+  .p-recap-album-spotlight__badge {
+    width: 48px;
+    height: 48px;
+    border-radius: 15px;
+    border: 1.5px solid var(--ink-stroke-color);
+    background: var(--surface-paper);
+    display: grid;
+    place-items: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .p-recap-album-spotlight__copy {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .p-recap-album-spotlight__tag {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-600);
+    color: var(--accent-on-solid);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .p-recap-album-spotlight__copy strong {
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink-1);
+  }
+
+  .p-recap-album-spotlight__copy span:last-child {
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  .p-recap-album-spotlight__arrow {
+    flex-shrink: 0;
+    color: var(--ink-1);
+    display: grid;
+    place-items: center;
+  }
+
+  /* ── Section Heading ── */
+  .p-recap-album-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .p-recap-album-section__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+
+  .p-recap-album-section__title {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  .p-recap-album-section__count {
+    font-size: 11px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Yearly Recap Cards ── */
+  .p-recap-album-years {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .p-recap-album-year-card {
+    width: 100%;
+    padding: 13px 14px;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--ink-stroke-color);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--gold-bg) 56%, var(--surface-paper)) 0%,
+      var(--surface-paper) 100%
+    );
+    box-shadow: var(--sticker-shadow-sm);
+    color: var(--ink-1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--duration-instant) ease;
+  }
+  .p-recap-album-year-card:active {
+    transform: scale(0.985);
+  }
+
+  .p-recap-album-year-card__lead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .p-recap-album-year-card__icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    border: 1.5px solid var(--ink-stroke-color);
+    background: var(--gold-bg);
+    display: grid;
+    place-items: center;
+    font-size: 21px;
+    flex-shrink: 0;
+  }
+
+  .p-recap-album-year-card__copy {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .p-recap-album-year-card__copy strong {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ink-1);
+  }
+
+  .p-recap-album-year-card__copy span {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .p-recap-album-year-card__cta {
+    flex-shrink: 0;
+    padding: 5px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-100);
+    color: var(--accent-700);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .p-recap-album-year-card__cta.is-saved {
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    border: 1px solid var(--border-strong);
+  }
+
+  /* ── Monthly Recap Grid ── */
+  .p-recap-album-months {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .p-recap-album-month-card {
+    padding: 13px 13px 12px;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface-paper);
+    box-shadow: var(--elev-1);
+    color: var(--ink-1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 108px;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      transform var(--duration-instant) ease,
+      border-color var(--duration-fast) ease;
+  }
+  .p-recap-album-month-card:active {
+    transform: scale(0.975);
+  }
+  .p-recap-album-month-card.is-latest {
+    border-color: var(--ink-stroke-color);
+    background: linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--accent-100) 48%, var(--surface-paper)) 0%,
+      var(--surface-paper) 100%
+    );
+    box-shadow: var(--sticker-shadow-sm);
+  }
+
+  .p-recap-album-month-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .p-recap-album-month-card__year {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .p-recap-album-month-card__pill {
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-600);
+    color: var(--accent-on-solid);
+    font-size: 9.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .p-recap-album-month-card__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--ink-1);
+  }
+
+  .p-recap-album-month-card__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-700);
+  }
+
+  [data-theme='dark'] .p-recap-album-month-card__foot,
+  [data-theme='dark'] .p-recap-album-year-card__cta:not(.is-saved) {
+    color: var(--accent-300);
+  }
+
+  [data-theme='dark'] .p-recap-album-year-card__cta:not(.is-saved) {
+    background: color-mix(in srgb, var(--accent-500) 22%, transparent);
+  }
+
+  [data-theme='dark'] .p-recap-album-spotlight {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-500) 24%, var(--surface-paper)) 0%,
+      color-mix(in srgb, var(--gold-bg) 72%, var(--surface-paper)) 100%
+    );
+  }
+}

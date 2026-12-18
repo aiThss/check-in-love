@@ -220,6 +220,26 @@ export interface DialogOptions {
   onCancel?: () => void;
 }
 
+function applyAndroidSafeDialogBounds(wrap: HTMLElement, dialog: HTMLElement): void {
+  const viewportHeight = resolveSheetViewportHeight();
+  const maxHeightPx = Math.max(240, viewportHeight - 48);
+  dialog.style.setProperty('display', 'block', 'important');
+  dialog.style.setProperty('height', 'auto', 'important');
+  dialog.style.setProperty('min-height', '0px', 'important');
+  dialog.style.setProperty('max-height', `${maxHeightPx}px`, 'important');
+  dialog.style.setProperty('overflow-y', 'auto', 'important');
+  if (
+    document.documentElement.classList.contains('android-wrapper') ||
+    (typeof navigator !== 'undefined' && /LoveCheckAndroidWrapper/i.test(navigator.userAgent))
+  ) {
+    wrap.style.setProperty('position', 'fixed', 'important');
+    wrap.style.setProperty('top', '0px', 'important');
+    wrap.style.setProperty('right', '0px', 'important');
+    wrap.style.setProperty('bottom', '0px', 'important');
+    wrap.style.setProperty('left', '0px', 'important');
+  }
+}
+
 export function openDialog(options: DialogOptions): { close: () => void } {
   const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
@@ -261,16 +281,20 @@ export function openDialog(options: DialogOptions): { close: () => void } {
     }
   };
 
+  const syncDialogBounds = (): void => applyAndroidSafeDialogBounds(wrap, dialog);
+
   const cleanup = (): void => {
     if (closed) return;
     closed = true;
     document.removeEventListener('keydown', onKeyDown);
+    window.removeEventListener('resize', syncDialogBounds);
+    window.removeEventListener('orientationchange', syncDialogBounds);
     scrim.classList.remove('is-open');
     dialog.classList.remove('is-open');
     window.setTimeout(() => {
       scrim.remove();
       wrap.remove();
-      previouslyFocused?.focus?.();
+      previouslyFocused?.focus?.({ preventScroll: true });
     }, 200);
   };
 
@@ -327,12 +351,17 @@ export function openDialog(options: DialogOptions): { close: () => void } {
     cleanup();
   });
 
+  syncDialogBounds();
   document.addEventListener('keydown', onKeyDown);
   document.body.append(scrim, wrap);
+  window.addEventListener('resize', syncDialogBounds, { passive: true });
+  window.addEventListener('orientationchange', syncDialogBounds, { passive: true });
   requestAnimationFrame(() => {
+    if (closed) return;
+    syncDialogBounds();
     scrim.classList.add('is-open');
     dialog.classList.add('is-open');
-    dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus();
+    dialog.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus({ preventScroll: true });
   });
 
   return { close };

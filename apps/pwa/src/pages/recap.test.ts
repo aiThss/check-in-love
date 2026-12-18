@@ -2,10 +2,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as recapApi from '../api/recap';
 import * as albumsApi from '../api/albums';
+import * as routerModule from '../router';
 import { store } from '../store/index';
 import { loadMemoryImage } from '../utils/memory-image-loader';
 import { getActiveYearlyRecapWindow, getCachedSavedYearlyRecaps } from '../utils/yearly-recap';
 import { createMemoriesAlbumsController } from './memories-albums';
+import { renderRecapAlbumPage } from './recap-album';
 import { renderHomeRecapNudge, renderRecapPage } from './recap';
 
 const flush = async () => {
@@ -230,7 +232,10 @@ describe('Monthly Polaroid Wrapped (/app/recap & Home early-month nudge)', () =>
     expect(getCachedSavedYearlyRecaps().map((i) => i.year)).toEqual(['2026']);
     expect(routePage.element.querySelector('.p-recap-saved-pill')?.textContent).toContain('Recap 2026');
 
-    // Memories album bar now renders #btn-memories-recap right beside #btn-create-album
+    const navSpy = vi.spyOn(routerModule, 'navigate').mockImplementation(() => {});
+
+    // Memories album bar renders #btn-memories-recap right beside #btn-create-album
+    // and navigates to the dedicated Album Recap page without injecting an inline panel
     window.history.replaceState({}, '', '/app/memories');
     const memRoot = document.createElement('div');
     document.body.appendChild(memRoot);
@@ -248,10 +253,49 @@ describe('Monthly Polaroid Wrapped (/app/recap & Home early-month nudge)', () =>
     expect(createBtn?.nextElementSibling).toBe(recapBtn);
 
     recapBtn!.click();
-    const savedRow = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('[data-recap-year="2026"]');
-    expect(savedRow).not.toBeNull();
-    expect(savedRow?.textContent).toContain('Recap 2026');
+    expect(navSpy).toHaveBeenCalledWith('/app/recap-album');
+    expect(albumsCtrl.sectionEl.querySelector('.p-recap-archive-panel')).toBeNull();
     albumsCtrl.destroy();
+  });
+
+  it('renders dedicated Album Recap page listing yearly & monthly recaps with Back navigation', async () => {
+    vi.spyOn(recapApi, 'getRecapPeriods').mockResolvedValue({
+      months: ['2026-12', '2026-11'],
+      years: ['2026'],
+      latestMonth: '2026-12',
+    });
+    vi.spyOn(recapApi, 'getSavedYearlyRecaps').mockResolvedValue([
+      {
+        year: '2026',
+        completedAt: new Date().toISOString(),
+        awardEmoji: '🔥',
+        awardTitle: 'Cặp đôi giữ lửa bền bỉ',
+        totalCheckins: 42,
+      },
+    ]);
+    const navSpy = vi.spyOn(routerModule, 'navigate').mockImplementation(() => {});
+
+    window.history.replaceState({}, '', '/app/recap-album');
+    const albumPage = renderRecapAlbumPage();
+    document.body.appendChild(albumPage.element);
+    await flush();
+
+    expect(albumPage.element.querySelector('.p-recap-album-header__title')?.textContent).toBe('Album Recap');
+    const yearCard = albumPage.element.querySelector<HTMLButtonElement>('[data-recap-year="2026"]');
+    expect(yearCard).not.toBeNull();
+    expect(yearCard?.textContent).toContain('Recap 2026');
+    expect(yearCard?.textContent).toContain('Đã lưu');
+
+    const monthCards = albumPage.element.querySelectorAll<HTMLButtonElement>('.p-recap-album-month-card');
+    expect(monthCards).toHaveLength(2);
+    expect(monthCards[0]?.dataset.recapPeriod).toBe('2026-12');
+
+    monthCards[1]!.click();
+    expect(navSpy).toHaveBeenCalledWith('/app/recap?period=2026-11&from=album');
+
+    albumPage.element.querySelector<HTMLButtonElement>('#recap-album-back-btn')!.click();
+    expect(navSpy).toHaveBeenCalledWith('/app/memories');
+    albumPage.destroy?.();
   });
 
   it('loads detached memory <img> elements inside DocumentFragments without bailing out', () => {

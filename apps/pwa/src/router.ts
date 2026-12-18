@@ -32,11 +32,16 @@ const AUTO_REVALIDATE_ROUTES = new Set(['/app/home', '/app/memories']);
 const AUTO_REVALIDATE_AFTER_MS = 15_000;
 const APP_HISTORY_STATE_KEY = '__checkInLoveAppHistory';
 const STANDALONE_FLOW_ROUTES = new Set(['/app/onboarding', '/app/google-onboarding']);
+const HIDE_NAV_ROUTES = new Set(['/app/recap', '/app/recap-album']);
 const CHUNK_RECOVERY_PARAM = '__chunk_recovery';
 const CHUNK_RECOVERY_SESSION_KEY = 'lovecheck:chunk-recovery:v1';
 
 function isAppShellRoute(path: string): boolean {
   return path.startsWith('/app/') && !STANDALONE_FLOW_ROUTES.has(path);
+}
+
+function shouldShowNavForRoute(path: string): boolean {
+  return isAppShellRoute(path) && !HIDE_NAV_ROUTES.has(path);
 }
 
 function isDynamicImportFailure(error: unknown): boolean {
@@ -529,12 +534,18 @@ async function renderRoute(path: string, locationPath = getCurrentPath()): Promi
       }
       if (currentPage && currentPage !== nextPage) currentPage.deactivate?.();
 
-      activeShell.navHost.hidden = !isAppRoute;
+      const showNav = shouldShowNavForRoute(resolvedPath);
+      activeShell.navHost.hidden = !showNav;
+      if (showNav) {
+        document.documentElement.removeAttribute('data-fullscreen-route');
+      } else {
+        document.documentElement.setAttribute('data-fullscreen-route', 'true');
+      }
       const devHelper = document.getElementById('dev-helper-root');
       // Dev Helper is a global development overlay. It must remain available
       // on standalone auth/setup pages as well as regular app routes.
       if (devHelper) devHelper.style.display = '';
-      if (isAppRoute) setActiveNav(resolvedPath);
+      if (showNav) setActiveNav(resolvedPath);
       if (!nextContainer.isConnected) activeShell.pageHost.appendChild(nextContainer);
       setOnlyActivePage(activeShell.pageHost, nextContainer);
 

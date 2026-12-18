@@ -436,7 +436,7 @@ class StickerWebView(context: Context) : WebView(context) {
                   '}' +
                   '.journey-modal-card,.c-dialog,.modal{' +
                     'height:auto!important;min-height:0!important;' +
-                    'max-height:calc(100vh - 48px)!important;overflow-y:auto!important;' +
+                    'overflow-y:auto!important;' +
                   '}' +
                   '.c-sheet{' +
                     'display:block!important;height:auto!important;min-height:0!important;' +

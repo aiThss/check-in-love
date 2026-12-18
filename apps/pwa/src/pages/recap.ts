@@ -23,7 +23,6 @@ import {
   getActiveYearlyRecapWindow,
   hasSavedYearlyRecap,
   markYearlyRecapCompleted,
-  YEARLY_RECAP_SAVED_EVENT,
 } from '../utils/yearly-recap';
 
 const SLIDE_COUNT = 6;
@@ -123,7 +122,7 @@ function mountYearlyRecapNudge(
             <strong>Nhìn lại 1 năm yêu thương qua</strong>
             <span>${
               alreadySaved
-                ? `${recap.checkins.total} khoảnh khắc · Đã lưu trong Kỷ niệm → Recap ${escapeHtml(year)}`
+                ? `${recap.checkins.total} khoảnh khắc · Đã lưu trong Album Recap · Recap ${escapeHtml(year)}`
                 : `${recap.checkins.total} khoảnh khắc · ${recap.messages.total} tin nhắn · Xem hết để lưu`
             }</span>
           </span>
@@ -137,7 +136,7 @@ function mountYearlyRecapNudge(
 
       card.querySelector('.p-home-recap-nudge__body')?.addEventListener('click', () => {
         triggerHaptic('tap');
-        navigate(`/app/recap?period=${encodeURIComponent(year)}`);
+        navigate(`/app/recap?period=${encodeURIComponent(year)}&from=home`);
       });
       card.querySelector('.p-home-recap-nudge__close')?.addEventListener('click', () => {
         try {
@@ -210,7 +209,7 @@ export function renderHomeRecapNudge(now: Date = new Date()): HTMLElement {
 
       card.querySelector('.p-home-recap-nudge__body')?.addEventListener('click', () => {
         triggerHaptic('tap');
-        navigate(`/app/recap?period=${encodeURIComponent(prevMonth)}`);
+        navigate(`/app/recap?period=${encodeURIComponent(prevMonth)}&from=home`);
       });
       card.querySelector('.p-home-recap-nudge__close')?.addEventListener('click', () => {
         try {
@@ -230,51 +229,28 @@ export function renderHomeRecapNudge(now: Date = new Date()): HTMLElement {
   return slot;
 }
 
-/**
- * Seasonal banner inside Memories during the Yearly Recap window (19–31/12/2026;
- * 15–31/12 from 2027 onward) shown until the user finishes watching the recap,
- * after which it moves into the permanent "Recap - Recap 20xx" archive beside "+ Tạo album".
- */
-export function renderMemoriesYearlyRecapBanner(now: Date = new Date()): {
-  element: HTMLElement;
-  sync: () => void;
-  destroy: () => void;
-} {
-  const slot = document.createElement('div');
-  slot.className = 'p-memories-yearly-slot';
-
-  const sync = () => {
-    const win = getActiveYearlyRecapWindow(now);
-    if (!win || !store.isAuthenticated() || hasSavedYearlyRecap(win.year)) {
-      slot.replaceChildren();
-      return;
-    }
-    if (slot.querySelector(`[data-yearly-recap="${win.year}"]`)) return;
-    mountYearlyRecapNudge(slot, win.year, { dismissible: false });
-  };
-
-  const onSaved = () => sync();
-  if (typeof window !== 'undefined') {
-    window.addEventListener(YEARLY_RECAP_SAVED_EVENT, onSaved);
-  }
-  sync();
-
-  return {
-    element: slot,
-    sync,
-    destroy: () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener(YEARLY_RECAP_SAVED_EVENT, onSaved);
-      }
-    },
-  };
-}
-
 function readPeriodFromUrl(): string | null {
   try {
     return new URLSearchParams(window.location.search).get('period');
   } catch {
     return null;
+  }
+}
+
+function readRecapReturnTarget(): { path: string; label: string } {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const from = params.get('from');
+    const origin = params.get('origin');
+    if (from === 'home') {
+      return { path: '/app/home', label: 'Quay lại Trang chủ' };
+    }
+    if (origin === 'profile' || from === 'profile') {
+      return { path: '/app/recap-album?from=profile', label: 'Quay lại Album Recap' };
+    }
+    return { path: '/app/recap-album', label: 'Quay lại Album Recap' };
+  } catch {
+    return { path: '/app/recap-album', label: 'Quay lại Album Recap' };
   }
 }
 
@@ -307,13 +283,17 @@ export function renderRecapPage(): RoutePage {
 
   const backBtn = document.createElement('button');
   backBtn.type = 'button';
+  backBtn.id = 'recap-back-btn';
   backBtn.className = 'c-icon-btn';
-  backBtn.setAttribute('aria-label', 'Quay lại Kỷ niệm');
   backBtn.innerHTML =
     '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const syncBackLabel = (): void => {
+    backBtn.setAttribute('aria-label', readRecapReturnTarget().label);
+  };
+  syncBackLabel();
   backBtn.addEventListener('click', () => {
     triggerHaptic('tap');
-    navigate('/app/memories');
+    navigate(readRecapReturnTarget().path);
   });
 
   const titleCopy = document.createElement('div');
@@ -930,11 +910,11 @@ export function renderRecapPage(): RoutePage {
       const savedPill = document.createElement('button');
       savedPill.type = 'button';
       savedPill.className = 'p-recap-saved-pill';
-      savedPill.innerHTML = `${iconMarkup('sparkle', { size: 16 })}<span>Đã lưu vào Kỷ niệm · Recap ${escapeHtml(data.period)} →</span>`;
+      savedPill.innerHTML = `${iconMarkup('sparkle', { size: 16 })}<span>Đã lưu vào Album Recap · Recap ${escapeHtml(data.period)} →</span>`;
       savedPill.addEventListener('click', (e) => {
         e.stopPropagation();
         triggerHaptic('tap');
-        navigate('/app/memories?recap=open');
+        navigate('/app/recap-album');
       });
       body.appendChild(savedPill);
     }
@@ -970,7 +950,7 @@ export function renderRecapPage(): RoutePage {
       if (isNew && !toastedSavedYears.has(data.period)) {
         toastedSavedYears.add(data.period);
         triggerHaptic('confirm');
-        showToast(`Đã lưu Recap ${data.period} vào mục Recap trong Kỷ niệm!`, 'success');
+        showToast(`Đã lưu Recap ${data.period} vào Album Recap!`, 'success');
       }
     }
 
@@ -1149,6 +1129,7 @@ export function renderRecapPage(): RoutePage {
   return {
     element: page,
     activate: () => {
+      syncBackLabel();
       const urlPeriod = readPeriodFromUrl();
       if (urlPeriod && urlPeriod !== selectedPeriod) {
         selectedPeriod = urlPeriod;

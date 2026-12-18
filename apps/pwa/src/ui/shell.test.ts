@@ -123,4 +123,39 @@ describe('App Shell v2 (P2 — Haptics, View Transitions, SWR Bar, Modal Focus T
     expect(document.activeElement).toBe(buttons[0]);
     closeModal();
   });
+
+  it('applies Android-safe explicit pixel max-height bounds to showModal to prevent WebView vh collapse', () => {
+    document.documentElement.classList.add('android-wrapper');
+    try {
+      showModal({
+        title: 'Chỉnh sửa thông tin',
+        content: 'Nội dung biểu mẫu chỉnh sửa',
+        confirmText: 'Lưu thay đổi',
+        cancelText: 'Huỷ',
+        center: true,
+      });
+
+      const modal = document.querySelector<HTMLElement>('.modal.c-modal-v2')!;
+      expect(modal).not.toBeNull();
+      expect(modal.style.getPropertyPriority('max-height')).toBe('important');
+      expect(modal.style.getPropertyValue('max-height')).toMatch(/^\d+px$/);
+      expect(modal.style.getPropertyValue('height')).toBe('auto');
+      expect(modal.style.getPropertyValue('animation')).toBe('none');
+      expect(modal.style.getPropertyValue('backdrop-filter')).toBe('none');
+      closeModal();
+
+      // Detail modal preserves overlay scrolling (max-height: none)
+      showModal({
+        title: '',
+        content: 'Chi tiết khoảnh khắc',
+        overlayClass: 'modal-checkin-detail-overlay',
+        modalClass: 'modal-checkin-detail',
+      });
+      const detailModal = document.querySelector<HTMLElement>('.modal.modal-checkin-detail')!;
+      expect(detailModal.style.getPropertyValue('max-height')).toBe('none');
+      closeModal();
+    } finally {
+      document.documentElement.classList.remove('android-wrapper');
+    }
+  });
 });
