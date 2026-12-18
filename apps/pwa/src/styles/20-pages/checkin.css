@@ -136,6 +136,8 @@
     top: 12px;
     left: 12px;
     right: 12px;
+    width: auto;
+    transform: none;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -149,16 +151,21 @@
     bottom: 12px;
     left: 12px;
     right: 12px;
+    width: auto;
+    transform: none;
     display: flex;
     align-items: center;
+    justify-content: flex-start;
     gap: 8px;
     z-index: 3;
+    box-sizing: border-box;
   }
   .p-checkin-polaroid__dock--empty { justify-content: center; }
 
   .p-checkin-locket-pill {
-    flex: 1;
+    flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
     display: flex;
     align-items: center;
     height: 40px;

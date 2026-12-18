@@ -1,5 +1,6 @@
 import '../styles/20-pages/recap.css';
 import '../styles/20-pages/recap-slides.css';
+import '../styles/20-pages/recap-archive.css';
 import { getRecap, getRecapPeriods, type RecapDto } from '../api/recap';
 import { openPolaroidCoverModal } from '../components/polaroid-cover';
 import { showToast } from '../components/toast';
@@ -18,6 +19,12 @@ import {
   triggerBlobDownload,
   type RecapPosterTheme,
 } from '../utils/recap-poster';
+import {
+  getActiveYearlyRecapWindow,
+  hasSavedYearlyRecap,
+  markYearlyRecapCompleted,
+  YEARLY_RECAP_SAVED_EVENT,
+} from '../utils/yearly-recap';
 
 const SLIDE_COUNT = 6;
 const STORY_AUTO_MS = 6500;
@@ -89,15 +96,92 @@ function dismissKeyForMonth(monthKey: string): string {
   return `lovecheck_ui_v2_recap_dismissed_${monthKey}`;
 }
 
+function dismissKeyForYear(year: string): string {
+  return `lovecheck_ui_v2_yearly_recap_dismissed_${year}`;
+}
+
+function mountYearlyRecapNudge(
+  slot: HTMLElement,
+  year: string,
+  options: { dismissible: boolean },
+): void {
+  void getRecap(year)
+    .then((recap) => {
+      if (!slot.isConnected) return;
+      if (recap.checkins.total === 0 && recap.messages.total === 0 && recap.couple.daysTogether <= 0) {
+        return;
+      }
+      const alreadySaved = hasSavedYearlyRecap(year);
+      const card = document.createElement('div');
+      card.className = 'p-home-recap-nudge is-yearly';
+      card.dataset.yearlyRecap = year;
+      card.innerHTML = `
+        <button type="button" class="p-home-recap-nudge__body" aria-label="Mở Check-in-Love Recap ${escapeHtml(year)}">
+          <span class="p-home-recap-nudge__emoji" aria-hidden="true">${escapeHtml(recap.award.emoji || '✨')}</span>
+          <span class="p-home-recap-nudge__copy">
+            <span class="p-home-recap-nudge__tag">Check-in-Love Recap ${escapeHtml(year)}</span>
+            <strong>Nhìn lại 1 năm yêu thương qua</strong>
+            <span>${
+              alreadySaved
+                ? `${recap.checkins.total} khoảnh khắc · Đã lưu trong Kỷ niệm → Recap ${escapeHtml(year)}`
+                : `${recap.checkins.total} khoảnh khắc · ${recap.messages.total} tin nhắn · Xem hết để lưu`
+            }</span>
+          </span>
+        </button>
+        ${
+          options.dismissible
+            ? `<button type="button" class="p-home-recap-nudge__close" aria-label="Đóng thông báo Recap ${escapeHtml(year)}">${iconMarkup('close', { size: 16 })}</button>`
+            : ''
+        }
+      `;
+
+      card.querySelector('.p-home-recap-nudge__body')?.addEventListener('click', () => {
+        triggerHaptic('tap');
+        navigate(`/app/recap?period=${encodeURIComponent(year)}`);
+      });
+      card.querySelector('.p-home-recap-nudge__close')?.addEventListener('click', () => {
+        try {
+          localStorage.setItem(dismissKeyForYear(year), '1');
+        } catch {
+          // ignore
+        }
+        slot.replaceChildren();
+      });
+
+      slot.replaceChildren(card);
+    })
+    .catch(() => {
+      // Non-critical seasonal banner
+    });
+}
+
 /**
- * Compact dismissible banner shown on Home during the first 5 days of a new month
- * when the previous month had >= 3 check-ins and hasn't been dismissed yet.
+ * Compact dismissible banner shown on Home:
+ * 1. During Yearly Check-in-Love Recap window (19–31/12/2026; 15–31/12 from 2027 onward, VN time),
+ *    shows the festive "Check-in-Love Recap 20xx — Nhìn lại 1 năm qua" banner.
+ * 2. Otherwise during the first 5 days of a new month, shows the previous month's Recap nudge.
  */
 export function renderHomeRecapNudge(now: Date = new Date()): HTMLElement {
   const slot = document.createElement('div');
   slot.className = 'p-home-recap-slot';
 
-  if (now.getDate() > 5 || !store.isAuthenticated()) return slot;
+  if (!store.isAuthenticated()) return slot;
+
+  const yearlyWindow = getActiveYearlyRecapWindow(now);
+  if (yearlyWindow) {
+    let dismissed = false;
+    try {
+      dismissed = localStorage.getItem(dismissKeyForYear(yearlyWindow.year)) === '1';
+    } catch {
+      dismissed = false;
+    }
+    if (!dismissed) {
+      mountYearlyRecapNudge(slot, yearlyWindow.year, { dismissible: true });
+      return slot;
+    }
+  }
+
+  if (now.getDate() > 5) return slot;
 
   const prevMonth = getPreviousMonthKey(now);
   try {
@@ -146,6 +230,46 @@ export function renderHomeRecapNudge(now: Date = new Date()): HTMLElement {
   return slot;
 }
 
+/**
+ * Seasonal banner inside Memories during the Yearly Recap window (19–31/12/2026;
+ * 15–31/12 from 2027 onward) shown until the user finishes watching the recap,
+ * after which it moves into the permanent "Recap - Recap 20xx" archive beside "+ Tạo album".
+ */
+export function renderMemoriesYearlyRecapBanner(now: Date = new Date()): {
+  element: HTMLElement;
+  sync: () => void;
+  destroy: () => void;
+} {
+  const slot = document.createElement('div');
+  slot.className = 'p-memories-yearly-slot';
+
+  const sync = () => {
+    const win = getActiveYearlyRecapWindow(now);
+    if (!win || !store.isAuthenticated() || hasSavedYearlyRecap(win.year)) {
+      slot.replaceChildren();
+      return;
+    }
+    if (slot.querySelector(`[data-yearly-recap="${win.year}"]`)) return;
+    mountYearlyRecapNudge(slot, win.year, { dismissible: false });
+  };
+
+  const onSaved = () => sync();
+  if (typeof window !== 'undefined') {
+    window.addEventListener(YEARLY_RECAP_SAVED_EVENT, onSaved);
+  }
+  sync();
+
+  return {
+    element: slot,
+    sync,
+    destroy: () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener(YEARLY_RECAP_SAVED_EVENT, onSaved);
+      }
+    },
+  };
+}
+
 function readPeriodFromUrl(): string | null {
   try {
     return new URLSearchParams(window.location.search).get('period');
@@ -175,6 +299,7 @@ export function renderRecapPage(): RoutePage {
   let autoTimer: number | null = null;
   let autoRemainingMs = STORY_AUTO_MS;
   let autoStartedAt = 0;
+  const toastedSavedYears = new Set<string>();
 
   // Header
   const header = document.createElement('header');
@@ -193,10 +318,13 @@ export function renderRecapPage(): RoutePage {
 
   const titleCopy = document.createElement('div');
   titleCopy.className = 'p-recap-header__copy';
-  titleCopy.innerHTML = `
-    <span class="p-recap-header__eyebrow">Love Monograph</span>
-    <h1 class="p-recap-header__title">Nhìn lại yêu thương</h1>
-  `;
+  const headerEyebrow = document.createElement('span');
+  headerEyebrow.className = 'p-recap-header__eyebrow';
+  headerEyebrow.textContent = mode === 'year' ? `Check-in-Love Recap ${selectedPeriod || ''}`.trim() : 'Love Monograph';
+  const headerTitle = document.createElement('h1');
+  headerTitle.className = 'p-recap-header__title';
+  headerTitle.textContent = mode === 'year' ? 'Recap 1 năm qua' : 'Nhìn lại yêu thương';
+  titleCopy.append(headerEyebrow, headerTitle);
 
   const playBtn = document.createElement('button');
   playBtn.type = 'button';
@@ -399,9 +527,14 @@ export function renderRecapPage(): RoutePage {
       avatars.appendChild(heartPin);
 
       const copy = document.createElement('div');
+      const coverTitle = data.kind === 'year' ? `Recap ${data.period}` : data.label;
+      const coverSub =
+        data.kind === 'year'
+          ? `1 năm yêu thương của ${data.couple.myName} & ${data.couple.partnerName}`
+          : `${data.couple.myName} & ${data.couple.partnerName}`;
       copy.innerHTML = `
-        <h2 class="p-recap-big-title">${escapeHtml(data.label)}</h2>
-        <p class="p-recap-sub" style="margin-top:6px;">${escapeHtml(data.couple.myName)} &amp; ${escapeHtml(data.couple.partnerName)}</p>
+        <h2 class="p-recap-big-title">${escapeHtml(coverTitle)}</h2>
+        <p class="p-recap-sub" style="margin-top:6px;">${escapeHtml(coverSub)}</p>
       `;
 
       const pills = document.createElement('div');
@@ -439,6 +572,28 @@ export function renderRecapPage(): RoutePage {
         ? `${timeSlot.emoji} ${timeSlot.label}`
         : `${data.checkins.activeDays ?? 0} ngày`;
 
+      const yearBarsHtml = (() => {
+        if (data.kind !== 'year' || !data.monthlyBreakdown || data.monthlyBreakdown.length !== 12) return '';
+        const maxVal = Math.max(1, ...data.monthlyBreakdown.map((m) => m.count));
+        const peakM = data.peakMonth?.month ?? -1;
+        return `
+          <div class="p-recap-year-bars" aria-label="Nhịp check-in 12 tháng trong năm">
+            <div class="p-recap-year-bars__head">
+              <span>Nhịp 12 tháng · ${escapeHtml(data.period)}</span>
+              <span>${data.peakMonth ? `Đỉnh cao: Tháng ${data.peakMonth.month} (${data.peakMonth.count})` : 'Khởi đầu mới'}</span>
+            </div>
+            <div class="p-recap-year-bars__grid">
+              ${data.monthlyBreakdown
+                .map((m) => {
+                  const pct = m.count > 0 ? Math.max(16, Math.round((m.count / maxVal) * 100)) : 8;
+                  return `<div class="p-recap-year-bar${m.month === peakM ? ' is-peak' : ''}"><span class="p-recap-year-bar__fill" style="height:${pct}%"></span><span class="p-recap-year-bar__lbl">T${m.month}</span></div>`;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+      })();
+
       body.innerHTML = `
         <div class="p-recap-stat-hero" data-count-target="${total}">${total}</div>
         <p class="p-recap-sub">khoảnh khắc đã lưu · ${data.checkins.photos} ảnh Polaroid &amp; ${data.checkins.texts} ghi chú</p>
@@ -452,6 +607,7 @@ export function renderRecapPage(): RoutePage {
             <span class="p-recap-split__partner" style="width:${partnerPct}%"></span>
           </div>
         </div>
+        ${yearBarsHtml}
         <div class="p-recap-archival-grid">
           <div class="p-recap-archival-cell">
             <small>Giữ lửa</small>
@@ -770,6 +926,18 @@ export function renderRecapPage(): RoutePage {
     }
 
     body.append(miniPoster, themePicker, exportRow);
+    if (data.kind === 'year') {
+      const savedPill = document.createElement('button');
+      savedPill.type = 'button';
+      savedPill.className = 'p-recap-saved-pill';
+      savedPill.innerHTML = `${iconMarkup('sparkle', { size: 16 })}<span>Đã lưu vào Kỷ niệm · Recap ${escapeHtml(data.period)} →</span>`;
+      savedPill.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerHaptic('tap');
+        navigate('/app/memories?recap=open');
+      });
+      body.appendChild(savedPill);
+    }
     card.appendChild(body);
     return card;
   }
@@ -790,8 +958,21 @@ export function renderRecapPage(): RoutePage {
     }
 
     const data = recapData;
-    periodLabel.textContent = data.label;
+    headerEyebrow.textContent =
+      data.kind === 'year' ? `Check-in-Love Recap ${data.period}` : 'Love Monograph';
+    headerTitle.textContent = data.kind === 'year' ? 'Recap 1 năm qua' : 'Nhìn lại yêu thương';
+    periodLabel.textContent = data.kind === 'year' ? `Recap ${data.period}` : data.label;
     syncPeriodNavButtons();
+
+    // Watching all slides to the end saves this Yearly Recap permanently into Memories -> Recap (Recap 20xx)
+    if (data.kind === 'year' && activeSlide === SLIDE_COUNT - 1) {
+      const { isNew } = markYearlyRecapCompleted(data);
+      if (isNew && !toastedSavedYears.has(data.period)) {
+        toastedSavedYears.add(data.period);
+        triggerHaptic('confirm');
+        showToast(`Đã lưu Recap ${data.period} vào mục Recap trong Kỷ niệm!`, 'success');
+      }
+    }
 
     // 6-segment animated story progress bar
     const progress = document.createElement('div');

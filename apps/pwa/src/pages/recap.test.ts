@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import * as recapApi from '../api/recap';
+import * as albumsApi from '../api/albums';
 import { store } from '../store/index';
+import { loadMemoryImage } from '../utils/memory-image-loader';
+import { getActiveYearlyRecapWindow, getCachedSavedYearlyRecaps } from '../utils/yearly-recap';
+import { createMemoriesAlbumsController } from './memories-albums';
 import { renderHomeRecapNudge, renderRecapPage } from './recap';
 
 const flush = async () => {
@@ -124,5 +128,144 @@ describe('Monthly Polaroid Wrapped (/app/recap & Home early-month nudge)', () =>
     earlySlot.querySelector<HTMLButtonElement>('.p-home-recap-nudge__close')!.click();
     expect(earlySlot.querySelector('.p-home-recap-nudge')).toBeNull();
     expect(localStorage.getItem('lovecheck_ui_v2_recap_dismissed_2026-11')).toBe('1');
+  });
+
+  it('activates Check-in-Love Yearly Recap window starting 19/12/2026 and 15-31/12 from 2027+', async () => {
+    // 2026-12-18 (VN time) -> NOT active yet
+    expect(getActiveYearlyRecapWindow(new Date('2026-12-18T16:59:59.000Z'))).toBeNull();
+    // 2026-12-19 00:00 VN (2026-12-18T17:00:00Z) -> ACTIVE for 2026!
+    expect(getActiveYearlyRecapWindow(new Date('2026-12-18T17:00:00.000Z'))).toEqual({
+      year: '2026',
+      startDay: 19,
+      endDay: 31,
+    });
+    expect(getActiveYearlyRecapWindow(new Date('2026-12-31T16:59:00.000Z'))).toEqual({
+      year: '2026',
+      startDay: 19,
+      endDay: 31,
+    });
+    // 2027-01-01 00:00 VN -> OFF
+    expect(getActiveYearlyRecapWindow(new Date('2026-12-31T17:00:00.000Z'))).toBeNull();
+    // 2027-12-14 VN -> OFF; 2027-12-15 -> 2027-12-31 VN -> ON
+    expect(getActiveYearlyRecapWindow(new Date('2027-12-14T16:59:00.000Z'))).toBeNull();
+    expect(getActiveYearlyRecapWindow(new Date('2027-12-14T17:00:00.000Z'))).toEqual({
+      year: '2027',
+      startDay: 15,
+      endDay: 31,
+    });
+    expect(getActiveYearlyRecapWindow(new Date('2027-12-31T15:00:00.000Z'))).toEqual({
+      year: '2027',
+      startDay: 15,
+      endDay: 31,
+    });
+
+    const yearlyDto: recapApi.RecapDto = {
+      ...structuredClone(sampleRecap),
+      period: '2026',
+      kind: 'year',
+      label: 'Năm 2026',
+      monthlyBreakdown: Array.from({ length: 12 }, (_, idx) => ({ month: idx + 1, count: idx === 11 ? 18 : 2 })),
+      peakMonth: { month: 12, count: 18 },
+    };
+    vi.spyOn(recapApi, 'getRecap').mockResolvedValue(yearlyDto);
+
+    // Today 18/12/2026 -> hidden
+    const todaySlot = renderHomeRecapNudge(new Date('2026-12-18T10:00:00.000Z'));
+    document.body.appendChild(todaySlot);
+    await flush();
+    expect(todaySlot.querySelector('.p-home-recap-nudge.is-yearly')).toBeNull();
+
+    // Tomorrow 19/12/2026 -> visible!
+    const tomorrowSlot = renderHomeRecapNudge(new Date('2026-12-19T02:00:00.000Z'));
+    document.body.appendChild(tomorrowSlot);
+    await flush();
+    const yearlyCard = tomorrowSlot.querySelector('.p-home-recap-nudge.is-yearly');
+    expect(yearlyCard).not.toBeNull();
+    expect(yearlyCard?.textContent).toContain('Check-in-Love Recap 2026');
+  });
+
+  it('saves Yearly Recap upon finishing all 6 slides and shows Recap -> Recap 2026 beside + Tạo album in Memories', async () => {
+    const yearlyDto: recapApi.RecapDto = {
+      ...structuredClone(sampleRecap),
+      period: '2026',
+      kind: 'year',
+      label: 'Năm 2026',
+      monthlyBreakdown: Array.from({ length: 12 }, (_, idx) => ({ month: idx + 1, count: idx + 1 })),
+      peakMonth: { month: 12, count: 12 },
+    };
+    vi.spyOn(recapApi, 'getRecapPeriods').mockResolvedValue({
+      months: ['2026-12'],
+      years: ['2026'],
+      latestMonth: '2026-12',
+    });
+    vi.spyOn(recapApi, 'getRecap').mockResolvedValue(yearlyDto);
+    const saveSpy = vi.spyOn(recapApi, 'saveYearlyRecap').mockResolvedValue({
+      isNew: true,
+      saved: [{ year: '2026', completedAt: new Date().toISOString(), awardEmoji: '🔥', totalCheckins: 18 }],
+    });
+    vi.spyOn(recapApi, 'getSavedYearlyRecaps').mockResolvedValue([
+      { year: '2026', completedAt: new Date().toISOString(), awardEmoji: '🔥', totalCheckins: 18 },
+    ]);
+    vi.spyOn(albumsApi, 'listAlbums').mockResolvedValue([]);
+
+    window.history.replaceState({}, '', '/app/recap?period=2026');
+    const routePage = renderRecapPage();
+    document.body.appendChild(routePage.element);
+    await flush();
+
+    // Not saved before finishing slide 6
+    expect(getCachedSavedYearlyRecaps()).toHaveLength(0);
+
+    const clickNext = () => {
+      routePage.element.querySelector<HTMLButtonElement>('.p-recap-slide-btn.is-primary')!.click();
+    };
+    clickNext(); // Slide 2 (shows 12-month bars)
+    expect(routePage.element.querySelector('.p-recap-year-bars')).not.toBeNull();
+    clickNext(); // Slide 3
+    clickNext(); // Slide 4
+    clickNext(); // Slide 5
+    clickNext(); // Slide 6 (completion!)
+
+    expect(saveSpy).toHaveBeenCalledWith(expect.objectContaining({ year: '2026' }));
+    expect(getCachedSavedYearlyRecaps().map((i) => i.year)).toEqual(['2026']);
+    expect(routePage.element.querySelector('.p-recap-saved-pill')?.textContent).toContain('Recap 2026');
+
+    // Memories album bar now renders #btn-memories-recap right beside #btn-create-album
+    window.history.replaceState({}, '', '/app/memories');
+    const memRoot = document.createElement('div');
+    document.body.appendChild(memRoot);
+    const albumsCtrl = createMemoriesAlbumsController({
+      rootEl: memRoot,
+      onAlbumFilterChange: vi.fn(),
+      onMultiSelectChange: vi.fn(),
+    });
+    memRoot.appendChild(albumsCtrl.sectionEl);
+
+    const createBtn = albumsCtrl.sectionEl.querySelector('#btn-create-album');
+    const recapBtn = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('#btn-memories-recap');
+    expect(createBtn).not.toBeNull();
+    expect(recapBtn).not.toBeNull();
+    expect(createBtn?.nextElementSibling).toBe(recapBtn);
+
+    recapBtn!.click();
+    const savedRow = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('[data-recap-year="2026"]');
+    expect(savedRow).not.toBeNull();
+    expect(savedRow?.textContent).toContain('Recap 2026');
+    albumsCtrl.destroy();
+  });
+
+  it('loads detached memory <img> elements inside DocumentFragments without bailing out', () => {
+    const card = document.createElement('div');
+    card.className = 'p-memory-item';
+    const img = document.createElement('img');
+    img.className = 'p-memory-img';
+    card.appendChild(img);
+    expect(img.isConnected).toBe(false);
+
+    loadMemoryImage(img, 'https://api.couple.io.vn/api/media/s/1/sig/checkins/demo.jpg', { highPriority: true });
+    expect(img.getAttribute('src')).toBe('https://api.couple.io.vn/api/media/s/1/sig/checkins/demo.jpg');
+    img.dispatchEvent(new Event('load'));
+    expect(img.classList.contains('is-loaded')).toBe(true);
+    expect(card.classList.contains('has-loaded')).toBe(true);
   });
 });

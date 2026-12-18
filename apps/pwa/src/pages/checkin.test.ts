@@ -88,6 +88,7 @@ describe('Check-in v2 composer & close navigation', () => {
     expect(page.querySelector('.p-checkin-polaroid #caption-input')).not.toBeNull();
     expect(page.querySelector('.p-checkin-audio-box')).toBeNull();
     expect(page.querySelector('.p-checkin-audio-trigger')).toBeNull();
+    expect(page.querySelector('.p-checkin-polaroid__dock')?.classList.contains('photo-composer-actions')).toBe(false);
 
     scratchToggle?.click();
     const toggled = page.querySelector<HTMLButtonElement>('.checkin-scratch-toggle');

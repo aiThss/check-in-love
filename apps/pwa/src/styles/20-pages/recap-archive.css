@@ -1,0 +1,239 @@
+/* ============================================================
+   20-pages/recap-archive.css — Yearly Check-in-Love Recap Banner,
+   12-Month Rhythm Chart & Memories "Recap - Recap 20xx" Shelf
+   ============================================================ */
+
+@layer components {
+  /* ── Festive Yearly Recap Nudge (Home & Memories) ── */
+  .p-home-recap-nudge.is-yearly {
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-500) 16%, var(--gold-bg)) 0%,
+      var(--gold-bg) 55%,
+      color-mix(in srgb, var(--accent-200) 42%, var(--surface-paper)) 100%
+    );
+    border-width: 2px;
+    box-shadow: var(--sticker-shadow);
+    padding: 11px 11px 11px 13px;
+  }
+
+  .p-home-recap-nudge__tag {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 2px 7px;
+    margin-bottom: 2px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-600);
+    color: var(--accent-on-solid);
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .p-memories-yearly-slot:empty { display: none; }
+  .p-memories-yearly-slot .p-home-recap-nudge { margin-bottom: 0; }
+
+  /* ── Memories Chip Bar: "Recap" pill beside "+ Tạo album" ── */
+  .p-album-chip--recap {
+    border: 1.5px solid var(--ink-stroke-color);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--accent-500) 16%, var(--gold-bg)) 0%,
+      var(--gold-bg) 100%
+    );
+    color: var(--gold-ink);
+    font-weight: 700;
+  }
+  .p-album-chip--recap.is-active {
+    background: var(--accent-500);
+    color: var(--text-on-accent);
+    border-color: var(--ink-stroke-color);
+    box-shadow: 2px 2px 0 var(--ink-stroke-color);
+  }
+
+  /* ── Memories Expanded "Mục Recap" Shelf (Recap 2026, Recap 2027...) ── */
+  .p-recap-archive-panel {
+    padding: 10px 12px;
+    border-radius: var(--radius-lg);
+    background: var(--surface-paper);
+    border: 1.5px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .p-recap-archive-panel__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .p-recap-archive-panel__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .p-recap-archive-panel__sub {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .p-recap-archive-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .p-recap-archive-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--border-subtle);
+    background: linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--gold-bg) 52%, var(--bg-canvas)) 0%,
+      var(--bg-canvas) 100%
+    );
+    color: var(--text-primary);
+    text-align: left;
+    cursor: pointer;
+    transition: transform var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
+  }
+  .p-recap-archive-item:active { transform: scale(0.985); }
+
+  .p-recap-archive-item__lead {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .p-recap-archive-item__icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--gold-bg);
+    border: 1.5px solid var(--ink-stroke-color);
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .p-recap-archive-item__copy {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+  }
+  .p-recap-archive-item__copy strong {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+  .p-recap-archive-item__copy span {
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .p-recap-archive-item__cta {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-100);
+    color: var(--accent-700);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* ── 12-Month Rhythm Bars inside Yearly Recap Slide 2 ── */
+  .p-recap-year-bars {
+    width: 100%;
+    padding: 9px 10px 7px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--surface-elevated) 78%, transparent);
+    border: 1px solid var(--recap-hairline, var(--border-subtle));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .p-recap-year-bars__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+
+  .p-recap-year-bars__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: end;
+    gap: 4px;
+    height: 44px;
+  }
+
+  .p-recap-year-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    height: 100%;
+  }
+
+  .p-recap-year-bar__fill {
+    width: 100%;
+    min-height: 4px;
+    border-radius: 4px 4px 2px 2px;
+    background: color-mix(in srgb, var(--recap-accent, var(--accent-500)) 46%, transparent);
+  }
+  .p-recap-year-bar.is-peak .p-recap-year-bar__fill {
+    background: var(--recap-accent, var(--accent-500));
+  }
+
+  .p-recap-year-bar__lbl {
+    font-size: 8.5px;
+    font-weight: 700;
+    color: var(--ink-3);
+    line-height: 1;
+  }
+  .p-recap-year-bar.is-peak .p-recap-year-bar__lbl {
+    color: var(--recap-accent, var(--accent-700));
+  }
+
+  /* ── Completion Confirmation Pill on Yearly Recap Slide 6 ── */
+  .p-recap-saved-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink-stroke-color);
+    background: var(--gold-bg);
+    color: var(--gold-ink);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: var(--sticker-shadow-sm);
+  }
+  .p-recap-saved-pill:active { transform: scale(0.97); }
+}

@@ -219,7 +219,13 @@ export async function renderRecapPosterBlob(
 
   ctx.fillStyle = p.accent;
   ctx.font = '700 22px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText('SỐ ĐẶC BIỆT  ·  NHÌN LẠI YÊU THƯƠNG', margin, 134);
+  ctx.fillText(
+    data.kind === 'year'
+      ? `CHECK-IN-LOVE RECAP ${data.period}  ·  1 NĂM YÊU THƯƠNG`
+      : 'SỐ ĐẶC BIỆT  ·  NHÌN LẠI YÊU THƯƠNG',
+    margin,
+    134,
+  );
 
   ctx.fillStyle = p.inkSub;
   ctx.font = '600 22px "Be Vietnam Pro", system-ui, sans-serif';
@@ -235,7 +241,7 @@ export async function renderRecapPosterBlob(
   // Editorial Display Title
   ctx.fillStyle = p.ink;
   ctx.font = 'italic 700 84px "Fraunces Variable", Georgia, serif';
-  ctx.fillText(truncateText(ctx, data.label, contentW), margin, 250);
+  ctx.fillText(truncateText(ctx, data.kind === 'year' ? `Recap ${data.period}` : data.label, contentW), margin, 250);
 
   ctx.fillStyle = p.inkSub;
   ctx.font = '600 30px "Be Vietnam Pro", system-ui, sans-serif';

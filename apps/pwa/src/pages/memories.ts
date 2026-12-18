@@ -26,6 +26,7 @@ import {
   createMemoriesAlbumsController,
   readAlbumIdFromSearch,
 } from './memories-albums';
+import { renderMemoriesYearlyRecapBanner } from './recap';
 import {
   createMemoryImageObserver,
   prewarmMemoryThumbs,
@@ -480,6 +481,9 @@ export function renderMemoriesPage(): HTMLElement {
     }
   }
 
+  const yearlyRecapBanner = renderMemoriesYearlyRecapBanner();
+  root.appendChild(yearlyRecapBanner.element);
+
   const albumsCtrl = createMemoriesAlbumsController({
     rootEl: root,
     initialAlbumId: readAlbumIdFromSearch(),
@@ -562,7 +566,9 @@ export function renderMemoriesPage(): HTMLElement {
     if (urlAlbumId !== albumsCtrl.getSelectedAlbumId()) {
       albumsCtrl.selectAlbum(urlAlbumId, { syncUrl: false });
     }
+    yearlyRecapBanner.sync();
     void albumsCtrl.reloadAlbums();
+    void albumsCtrl.reloadSavedRecaps(true);
   };
 
   function appendMoreItems(): void {
@@ -605,6 +611,7 @@ export function renderMemoriesPage(): HTMLElement {
     }
     scrollObserver?.disconnect();
     imageObserver.disconnect();
+    yearlyRecapBanner.destroy();
     albumsCtrl.destroy();
   };
 
@@ -919,13 +926,23 @@ export function renderMemoriesPage(): HTMLElement {
     }
   }
 
-  function getOrCreateTile(item: CheckIn): CachedMemoryTile {
+  function getOrCreateTile(item: CheckIn, eagerHint = false): CachedMemoryTile {
     const existing = tileCache.get(item.id);
     if (existing) {
       existing.item.reactions = item.reactions;
       existing.item.replies = item.replies;
       existing.item.venue = item.venue;
       existing.sync();
+      const existingPhoto = getCheckinPhotoUrl(existing.item);
+      const existingImg = existing.tile.querySelector<HTMLImageElement>('img.p-memory-img');
+      if (existingImg && existingPhoto && !existingImg.classList.contains('is-loaded') && !shouldSkipMemoriesPolaroidDelay()) {
+        if (existingImg.complete && existingImg.naturalWidth > 0) {
+          existingImg.classList.add('is-loaded');
+          existingImg.closest('.p-memory-item')?.classList.add('has-loaded');
+        } else if (!existingImg.getAttribute('src')) {
+          imageObserver.observe(existingImg, existingPhoto, eagerHint);
+        }
+      }
       return existing;
     }
 
@@ -940,7 +957,7 @@ export function renderMemoriesPage(): HTMLElement {
     const stampText = formatMemoryCardStamp(item.createdAt);
 
     if (item.type === 'photo' || photoUrl) {
-      const eagerTile = tileCache.size < 6;
+      const eagerTile = eagerHint || tileCache.size < 6;
       card.innerHTML = `
         <img
           class="p-memory-img"
@@ -1200,9 +1217,9 @@ export function renderMemoriesPage(): HTMLElement {
 
     grid.style.display = 'grid';
     const frag = document.createDocumentFragment();
-    for (const item of items) {
-      frag.appendChild(getOrCreateTile(item).tile);
-    }
+    items.forEach((item, index) => {
+      frag.appendChild(getOrCreateTile(item, index < 6).tile);
+    });
     grid.replaceChildren(frag);
   }
 
@@ -1325,6 +1342,7 @@ export function renderMemoriesPage(): HTMLElement {
       void ensureSelectedAlbumHydrated(initialId);
     }
   });
+  void albumsCtrl.reloadSavedRecaps(true);
   void fetchMemories(1);
 
   header.querySelector('#refresh-btn')?.addEventListener('click', () => {

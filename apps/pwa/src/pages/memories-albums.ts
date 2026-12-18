@@ -1,4 +1,5 @@
 import '../styles/20-pages/memories-albums.css';
+import '../styles/20-pages/recap-archive.css';
 import {
   addAlbumItems,
   createAlbum,
@@ -8,12 +9,19 @@ import {
   updateAlbum,
   type AlbumDto,
 } from '../api/albums';
+import type { SavedYearlyRecapItem } from '../api/recap';
 import { showToast } from '../components/toast';
 import { suggestLineIconForName } from '../data/vn-assets';
+import { navigate } from '../router';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
 import { createVnLineIcon } from '../ui/vn-icon';
 import { createVnLinePicker } from '../ui/vn-line-picker';
+import {
+  getCachedSavedYearlyRecaps,
+  syncSavedYearlyRecaps,
+  YEARLY_RECAP_SAVED_EVENT,
+} from '../utils/yearly-recap';
 
 function escapeHtml(value: string | undefined | null): string {
   return (value ?? '')
@@ -542,6 +550,7 @@ export interface MemoriesAlbumsController {
   getAlbums: () => AlbumDto[];
   setAlbums: (albums: AlbumDto[]) => void;
   reloadAlbums: () => Promise<AlbumDto[]>;
+  reloadSavedRecaps: (openIfRequested?: boolean) => Promise<SavedYearlyRecapItem[]>;
   getSelectedAlbumId: () => string;
   getSelectedAlbum: () => AlbumDto | undefined;
   selectAlbum: (albumId: string, options?: { syncUrl?: boolean; silent?: boolean }) => void;
@@ -554,10 +563,20 @@ export interface MemoriesAlbumsController {
   destroy: () => void;
 }
 
+function shouldOpenRecapFromSearch(search: string = window.location.search): boolean {
+  try {
+    return new URLSearchParams(search).get('recap') === 'open';
+  } catch {
+    return false;
+  }
+}
+
 export function createMemoriesAlbumsController(
   options: MemoriesAlbumsControllerOptions,
 ): MemoriesAlbumsController {
   let albums: AlbumDto[] = [];
+  let savedRecaps: SavedYearlyRecapItem[] = getCachedSavedYearlyRecaps();
+  let recapShelfOpen = shouldOpenRecapFromSearch() && savedRecaps.length > 0;
   let selectedAlbumId = (options.initialAlbumId ?? '').trim();
   let multiSelectActive = false;
   const selectedCheckinIds = new Set<string>();
@@ -680,7 +699,75 @@ export function createMemoriesAlbumsController(
     });
     chipBar.appendChild(createBtn);
 
+    // Saved Yearly Recaps ("Recap" -> "Recap 20xx") right beside "+ Tạo album"
+    if (savedRecaps.length > 0) {
+      const recapChip = document.createElement('button');
+      recapChip.type = 'button';
+      recapChip.id = 'btn-memories-recap';
+      recapChip.className = `p-album-chip p-album-chip--recap${recapShelfOpen ? ' is-active' : ''}`;
+      recapChip.setAttribute('aria-pressed', recapShelfOpen ? 'true' : 'false');
+      recapChip.setAttribute('aria-expanded', recapShelfOpen ? 'true' : 'false');
+      const badgeText = savedRecaps.length === 1 ? savedRecaps[0]!.year : String(savedRecaps.length);
+      recapChip.innerHTML = `
+        ${iconMarkup('sparkle', { size: 16 })}
+        <span class="p-album-chip__name">Recap</span>
+        <span class="p-album-chip__count">${escapeHtml(badgeText)}</span>
+      `;
+      recapChip.addEventListener('click', () => {
+        triggerHaptic('select');
+        recapShelfOpen = !recapShelfOpen;
+        renderChipsAndActiveBar();
+      });
+      chipBar.appendChild(recapChip);
+    }
+
     activeBarHolder.replaceChildren();
+    if (recapShelfOpen && savedRecaps.length > 0) {
+      const panel = document.createElement('div');
+      panel.className = 'p-recap-archive-panel';
+      panel.setAttribute('role', 'region');
+      panel.setAttribute('aria-label', 'Mục Recap đã lưu');
+      panel.innerHTML = `
+        <div class="p-recap-archive-panel__head">
+          <span class="p-recap-archive-panel__title">
+            ${iconMarkup('sparkle', { size: 16 })}
+            <span>Recap</span>
+          </span>
+          <span class="p-recap-archive-panel__sub">${savedRecaps.length} ấn phẩm năm đã lưu</span>
+        </div>
+        <div class="p-recap-archive-list"></div>
+      `;
+      const listEl = panel.querySelector<HTMLElement>('.p-recap-archive-list')!;
+      for (const item of savedRecaps) {
+        const rowBtn = document.createElement('button');
+        rowBtn.type = 'button';
+        rowBtn.className = 'p-recap-archive-item';
+        rowBtn.dataset.recapYear = item.year;
+        const summaryParts: string[] = [];
+        if (item.awardTitle) summaryParts.push(item.awardTitle);
+        else summaryParts.push('Check-in-Love Recap 1 năm qua');
+        if (typeof item.totalCheckins === 'number' && item.totalCheckins > 0) {
+          summaryParts.push(`${item.totalCheckins} khoảnh khắc`);
+        }
+        rowBtn.innerHTML = `
+          <span class="p-recap-archive-item__lead">
+            <span class="p-recap-archive-item__icon" aria-hidden="true">${escapeHtml(item.awardEmoji || '✨')}</span>
+            <span class="p-recap-archive-item__copy">
+              <strong>Recap ${escapeHtml(item.year)}</strong>
+              <span>${escapeHtml(summaryParts.join(' · '))}</span>
+            </span>
+          </span>
+          <span class="p-recap-archive-item__cta">Xem lại →</span>
+        `;
+        rowBtn.addEventListener('click', () => {
+          triggerHaptic('tap');
+          navigate(`/app/recap?period=${encodeURIComponent(item.year)}`);
+        });
+        listEl.appendChild(rowBtn);
+      }
+      activeBarHolder.appendChild(panel);
+    }
+
     const activeAlbum = getSelectedAlbum();
     if (activeAlbum) {
       const bar = document.createElement('div');
@@ -848,13 +935,41 @@ export function createMemoriesAlbumsController(
     });
   });
 
+  async function reloadSavedRecaps(openIfRequested = false): Promise<SavedYearlyRecapItem[]> {
+    const cached = getCachedSavedYearlyRecaps();
+    savedRecaps = cached;
+    if (openIfRequested && shouldOpenRecapFromSearch() && savedRecaps.length > 0) {
+      recapShelfOpen = true;
+    }
+    if (savedRecaps.length === 0) recapShelfOpen = false;
+    renderChipsAndActiveBar();
+
+    try {
+      const synced = await syncSavedYearlyRecaps();
+      savedRecaps = synced;
+      if (openIfRequested && shouldOpenRecapFromSearch() && savedRecaps.length > 0) {
+        recapShelfOpen = true;
+      }
+      if (savedRecaps.length === 0) recapShelfOpen = false;
+      renderChipsAndActiveBar();
+      return savedRecaps;
+    } catch {
+      return savedRecaps;
+    }
+  }
+
   const onRealtime = (event: Event) => {
     const detail = (event as CustomEvent).detail;
     if (detail?.type === 'albums.updated') {
       void reloadAlbums();
     }
   };
+  const onYearlyRecapSaved = () => {
+    savedRecaps = getCachedSavedYearlyRecaps();
+    renderChipsAndActiveBar();
+  };
   window.addEventListener('lovecheck:realtime-event', onRealtime);
+  window.addEventListener(YEARLY_RECAP_SAVED_EVENT, onYearlyRecapSaved);
 
   renderChipsAndActiveBar();
   renderStickyBar();
@@ -865,6 +980,7 @@ export function createMemoriesAlbumsController(
     getAlbums: () => [...albums],
     setAlbums,
     reloadAlbums,
+    reloadSavedRecaps,
     getSelectedAlbumId: () => selectedAlbumId,
     getSelectedAlbum,
     selectAlbum,
@@ -876,6 +992,7 @@ export function createMemoriesAlbumsController(
     openPhotoAlbumSheet,
     destroy: () => {
       window.removeEventListener('lovecheck:realtime-event', onRealtime);
+      window.removeEventListener(YEARLY_RECAP_SAVED_EVENT, onYearlyRecapSaved);
       stickyBarEl.remove();
     },
   };

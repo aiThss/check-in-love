@@ -18,6 +18,20 @@ export interface RecapTimeSlot {
   count: number;
 }
 
+export interface RecapMonthStat {
+  month: number;
+  count: number;
+}
+
+export interface SavedYearlyRecapItem {
+  year: string;
+  completedAt: string;
+  awardEmoji?: string;
+  awardTitle?: string;
+  totalCheckins?: number;
+  totalMessages?: number;
+}
+
 export interface RecapDto {
   period: string;
   kind: 'month' | 'year';
@@ -48,6 +62,8 @@ export interface RecapDto {
     voiceTotalSeconds: number;
   };
   totalReactions?: number;
+  monthlyBreakdown?: RecapMonthStat[];
+  peakMonth?: RecapMonthStat | null;
   topEmojis: Array<{ emoji: string; count: number }>;
   topVenues: Array<{ venueId: string; venueName: string; count: number }>;
   journey: {
@@ -93,12 +109,31 @@ function buildMockRecap(period: string): RecapDto {
       busiestDay: { date: `${period.slice(0, 7)}-14`, count: 5 },
     },
     messages: {
-      total: 418,
-      myCount: 210,
-      partnerCount: 208,
-      voiceCount: 9,
-      voiceTotalSeconds: 185,
+      total: isYear ? 3420 : 418,
+      myCount: isYear ? 1710 : 210,
+      partnerCount: isYear ? 1710 : 208,
+      voiceCount: isYear ? 64 : 9,
+      voiceTotalSeconds: isYear ? 1820 : 185,
     },
+    ...(isYear
+      ? {
+          monthlyBreakdown: [
+            { month: 1, count: 14 },
+            { month: 2, count: 22 },
+            { month: 3, count: 18 },
+            { month: 4, count: 25 },
+            { month: 5, count: 21 },
+            { month: 6, count: 29 },
+            { month: 7, count: 24 },
+            { month: 8, count: 27 },
+            { month: 9, count: 19 },
+            { month: 10, count: 31 },
+            { month: 11, count: 28 },
+            { month: 12, count: 36 },
+          ],
+          peakMonth: { month: 12, count: 36 },
+        }
+      : {}),
     topEmojis: [
       { emoji: '❤️', count: 42 },
       { emoji: '🥹', count: 19 },
@@ -147,4 +182,31 @@ export async function getRecap(period?: string): Promise<RecapDto> {
   const qs = period ? `?period=${encodeURIComponent(period)}` : '';
   const res = await apiFetch<{ recap: RecapDto }>(`/recap${qs}`);
   return res.recap;
+}
+
+export async function getSavedYearlyRecaps(): Promise<SavedYearlyRecapItem[]> {
+  if (isMockPreviewMode()) {
+    return [];
+  }
+  const res = await apiFetch<{ saved: SavedYearlyRecapItem[] }>('/recap/saved');
+  return Array.isArray(res.saved) ? res.saved : [];
+}
+
+export async function saveYearlyRecap(payload: {
+  year: string;
+  awardEmoji?: string;
+  awardTitle?: string;
+  totalCheckins?: number;
+  totalMessages?: number;
+}): Promise<{ saved: SavedYearlyRecapItem[]; isNew: boolean }> {
+  if (isMockPreviewMode()) {
+    return {
+      saved: [{ ...payload, completedAt: new Date().toISOString() }],
+      isNew: true,
+    };
+  }
+  return apiFetch<{ saved: SavedYearlyRecapItem[]; isNew: boolean }>('/recap/saved', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

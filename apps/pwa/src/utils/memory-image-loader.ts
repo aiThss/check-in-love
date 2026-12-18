@@ -228,11 +228,13 @@ interface LoadJob {
   photoUrl: string;
   stableKey: string;
   highPriority: boolean;
+  enqueuedAt: number;
   onSettled?: () => void;
 }
 
 const pendingQueue: LoadJob[] = [];
 let activeLoads = 0;
+let loadTokenSeq = 0;
 
 function isNearViewport(el: HTMLElement): boolean {
   if (!el.isConnected) return false;
@@ -243,9 +245,11 @@ function isNearViewport(el: HTMLElement): boolean {
 }
 
 function dequeueNextJob(): LoadJob | undefined {
-  // Drop detached jobs first
+  const now = Date.now();
+  // Only drop jobs whose <img> stayed detached past initial DocumentFragment mount grace window
   for (let i = pendingQueue.length - 1; i >= 0; i -= 1) {
-    if (!pendingQueue[i]!.img.isConnected) {
+    const job = pendingQueue[i]!;
+    if (!job.img.isConnected && now - job.enqueuedAt > 2500) {
       pendingQueue.splice(i, 1);
     }
   }
@@ -289,30 +293,60 @@ function fetchAndCacheThumb(photoUrl: string, stableKey: string): Promise<string
   return task;
 }
 
-function applySrcAndDecode(img: HTMLImageElement, src: string, onSettled?: () => void): void {
-  if (!img.isConnected) return;
+function applySrcAndDecode(
+  img: HTMLImageElement,
+  src: string,
+  onSettled?: () => void,
+  fallbackUrl?: string,
+): void {
+  const token = String(++loadTokenSeq);
+  img.dataset.lcLoadToken = token;
+
+  let settled = false;
   const finish = () => {
+    if (settled || img.dataset.lcLoadToken !== token) return;
+    settled = true;
     img.classList.add('is-loaded');
     img.closest('.p-memory-item')?.classList.add('has-loaded');
     onSettled?.();
   };
+
   if (img.getAttribute('src') === src && img.complete && img.naturalWidth > 0) {
     finish();
     return;
   }
-  img.addEventListener(
-    'load',
-    () => {
-      if (typeof img.decode === 'function') {
-        void img.decode().then(finish, finish);
-      } else {
-        finish();
-      }
-    },
-    { once: true },
-  );
-  img.addEventListener('error', finish, { once: true });
+
+  let triedFallback = false;
+  const handleLoad = () => {
+    if (img.dataset.lcLoadToken !== token) return;
+    if (typeof img.decode === 'function') {
+      void img.decode().then(finish, finish);
+    } else {
+      finish();
+    }
+  };
+  const handleError = () => {
+    if (img.dataset.lcLoadToken !== token) return;
+    // If a blob: URL was evicted or ?w=480 failed, fall back cleanly before marking settled
+    if (!triedFallback && fallbackUrl && fallbackUrl !== src) {
+      triedFallback = true;
+      img.addEventListener('load', handleLoad, { once: true });
+      img.addEventListener('error', finish, { once: true });
+      img.src = fallbackUrl;
+      if (img.complete && img.naturalWidth > 0) finish();
+      return;
+    }
+    finish();
+  };
+
+  img.addEventListener('load', handleLoad, { once: true });
+  img.addEventListener('error', handleError, { once: true });
   img.src = src;
+
+  // Handle synchronous cache/blob completion where load may have already resolved
+  if (img.complete && img.naturalWidth > 0) {
+    finish();
+  }
 }
 
 function pumpQueue(): void {
@@ -322,14 +356,14 @@ function pumpQueue(): void {
     activeLoads += 1;
     void (async () => {
       try {
+        const thumbFallback = buildThumbnailRequestUrl(job.photoUrl);
         const memHit = memoryObjectUrls.get(job.stableKey);
         if (memHit) {
-          applySrcAndDecode(job.img, memHit, job.onSettled);
+          applySrcAndDecode(job.img, memHit, job.onSettled, thumbFallback);
           return;
         }
         const fetchedUrl = await fetchAndCacheThumb(job.photoUrl, job.stableKey);
-        if (!job.img.isConnected) return;
-        applySrcAndDecode(job.img, fetchedUrl || buildThumbnailRequestUrl(job.photoUrl), job.onSettled);
+        applySrcAndDecode(job.img, fetchedUrl || thumbFallback, job.onSettled, job.photoUrl);
       } finally {
         activeLoads -= 1;
         pumpQueue();
@@ -355,19 +389,23 @@ export function loadMemoryImage(
     return;
   }
 
-  // 1. Instant 0ms memory hit
+  const thumbFallback = buildThumbnailRequestUrl(photoUrl);
+
+  // 1. Instant 0ms memory hit (works cleanly even before DocumentFragment attaches to DOM)
   const memHit = memoryObjectUrls.get(stableKey);
   if (memHit) {
-    applySrcAndDecode(img, memHit, options.onSettled);
+    applySrcAndDecode(img, memHit, options.onSettled, thumbFallback);
     return;
   }
 
   // 2. Fast ~10ms local Cache API hit before hitting the network queue
+  const startToken = String(++loadTokenSeq);
+  img.dataset.lcLoadToken = startToken;
   void readThumbFromCache(stableKey).then((cachedBlob) => {
-    if (!img.isConnected) return;
+    if (img.dataset.lcLoadToken !== startToken) return;
     if (cachedBlob) {
       const url = rememberObjectUrl(stableKey, cachedBlob);
-      applySrcAndDecode(img, url, options.onSettled);
+      applySrcAndDecode(img, url, options.onSettled, thumbFallback);
       return;
     }
     // Avoid duplicating an already-queued job for the same <img>
@@ -381,6 +419,7 @@ export function loadMemoryImage(
       photoUrl,
       stableKey,
       highPriority: Boolean(options.highPriority),
+      enqueuedAt: Date.now(),
       onSettled: options.onSettled,
     });
     pumpQueue();
@@ -475,7 +514,7 @@ export function createMemoryImageObserver(): MemoryImageObserver {
       const memHit = getCachedThumbObjectUrl(photoUrl);
       if (memHit) {
         startedSet.add(img);
-        applySrcAndDecode(img, memHit);
+        applySrcAndDecode(img, memHit, undefined, buildThumbnailRequestUrl(photoUrl));
         return;
       }
       io.observe(img);

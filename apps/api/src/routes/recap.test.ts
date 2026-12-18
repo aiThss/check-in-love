@@ -167,4 +167,53 @@ describe('Monthly & Yearly Polaroid Wrapped API (/api/recap)', () => {
     expect(recapB.checkins.total).toBe(0);
     expect(recapB.messages.total).toBe(0);
   });
+
+  it('returns 12-month breakdown for yearly recap and persists saved yearly recaps per user', async () => {
+    const yearRes = await get(tokenA1, '/api/recap?period=2026');
+    expect(yearRes.status).toBe(200);
+    const { recap } = (await yearRes.json()) as { recap: RecapDto };
+    expect(recap.kind).toBe('year');
+    expect(recap.monthlyBreakdown).toHaveLength(12);
+    expect(recap.peakMonth).toEqual({ month: 11, count: 2 });
+
+    // Initially empty
+    const emptySaved = await get(tokenA1, '/api/recap/saved');
+    expect(emptySaved.status).toBe(200);
+    expect(((await emptySaved.json()) as { saved: unknown[] }).saved).toEqual([]);
+
+    // Save 2026 & 2027
+    const postSaved = (token: string, body: Record<string, unknown>) =>
+      createApp().fetch(
+        new Request('https://api.couple.io.vn/api/recap/saved', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        }),
+        env,
+      );
+
+    const save2026 = await postSaved(tokenA1, {
+      year: '2026',
+      awardEmoji: '🔥',
+      awardTitle: 'Cặp đôi giữ lửa bền bỉ',
+      totalCheckins: 2,
+      totalMessages: 1,
+    });
+    expect(save2026.status).toBe(200);
+    const save2026Json = (await save2026.json()) as { isNew: boolean; saved: Array<{ year: string }> };
+    expect(save2026Json.isNew).toBe(true);
+    expect(save2026Json.saved.map((i) => i.year)).toEqual(['2026']);
+
+    const save2026Again = await postSaved(tokenA1, { year: '2026' });
+    expect(((await save2026Again.json()) as { isNew: boolean }).isNew).toBe(false);
+
+    await postSaved(tokenA1, { year: '2027' });
+    const listA1 = await get(tokenA1, '/api/recap/saved');
+    const savedA1 = ((await listA1.json()) as { saved: Array<{ year: string }> }).saved;
+    expect(savedA1.map((i) => i.year)).toEqual(['2027', '2026']);
+
+    // Isolated from Couple B
+    const listB1 = await get(tokenB1, '/api/recap/saved');
+    expect(((await listB1.json()) as { saved: unknown[] }).saved).toEqual([]);
+  });
 });

@@ -530,3 +530,11 @@ Mẫu mỗi mục:
 - Kiểm: `npm run lint` ✅ (0 lỗi) · `npm run build --workspace=apps/api` ✅ · `npm run build --workspace=apps/pwa` ✅ · `TZ=Asia/Ho_Chi_Minh npm test` 60/61 file (286/287 test pass; chỉ `security.test.ts` fail do CRLF checkout có sẵn) · 8/8 suite liên quan (`messages`, `memories`, `checkin`, `recap`, `p9-acceptance`, `api/media`, `api/recap`, `api/checkins`) pass **60/60 test** ✅.
 - Dở: không có.
 - Bước tiếp: Deploy API Worker (`apps/api`) & Cloudflare Pages (`apps/pwa`) sau khi push `main` và hậu kiểm trên thiết bị thật.
+
+## 2026-12-18 — Vá bug Check-in caption dock, 6 ảnh đầu Kỷ niệm & Thêm Check-in-Love Recap 1 năm qua (Antigravity)
+- Làm:
+  - **Bug Check-in caption pill lệch trái (`checkin.ts`, `checkin.css`)**: gỡ class legacy `.photo-composer-actions` (`transform: translateX(-50%)`) khỏi `.p-checkin-polaroid__dock`, đặt rõ `transform: none; width: auto; justify-content: flex-start;` trên dock & `overflow: hidden` trên `.p-checkin-locket-pill`.
+  - **Bug 6 ảnh mini đầu tiên Kỷ niệm trắng (`memory-image-loader.ts`, `memories.ts`)**: bỏ `if (!img.isConnected) return;` khiến ảnh prewarm bị skip khi khởi tạo trong `DocumentFragment`, thêm `loadToken`, kiểm tra `img.complete` đồng bộ, tự fallback từ `blob:` lỗi sang URL ảnh và xác định eager theo `index < 6`.
+  - **Check-in-Love Recap 1 năm qua (`routes/recap.ts`, `api/recap.ts`, `utils/yearly-recap.ts`, `pages/recap.ts`, `utils/recap-poster.ts`, `pages/memories-albums.ts`, `pages/memories.ts`, `styles/20-pages/recap-archive.css`, `session.ts`)**: thêm lịch VN tự bật từ `19/12/2026 – 31/12/2026` và `15/12 – 31/12` từ 2027+, biểu đồ nhịp 12 tháng, lưu tự động qua `POST/GET /api/recap/saved` (`system_kv`) + `localStorage` ngay khi xem hết thẻ 6, và hiển thị mục **`Recap`** (`Recap 20xx`) ngay bên cạnh nút **`+ Tạo album`** trong Kỷ niệm.
+- Kiểm: 7/7 suite liên quan (**26/26 test**, gồm `p9-acceptance.test.ts` & test lịch 19/12/2026 + 15–31/12/2027+) pass ✅ · `npm run lint` (0 lỗi) ✅ · `build` API & PWA ✅.
+- Dở: không có.

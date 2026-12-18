@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { findCoupleById, queryAll, queryOne } from '../db/d1';
+import { execute, findCoupleById, queryAll, queryOne } from '../db/d1';
 import {
   parseJsonSafe,
   type ChatReactionGroup,
@@ -34,6 +34,20 @@ export interface RecapTimeSlot {
   count: number;
 }
 
+export interface RecapMonthStat {
+  month: number;
+  count: number;
+}
+
+export interface SavedYearlyRecapItem {
+  year: string;
+  completedAt: string;
+  awardEmoji?: string;
+  awardTitle?: string;
+  totalCheckins?: number;
+  totalMessages?: number;
+}
+
 export interface RecapDto {
   period: string;
   kind: 'month' | 'year';
@@ -64,6 +78,8 @@ export interface RecapDto {
     voiceTotalSeconds: number;
   };
   totalReactions?: number;
+  monthlyBreakdown?: RecapMonthStat[];
+  peakMonth?: RecapMonthStat | null;
   topEmojis: Array<{ emoji: string; count: number }>;
   topVenues: Array<{ venueId: string; venueName: string; count: number }>;
   journey: {
@@ -232,6 +248,107 @@ function pickCoupleAward(stats: {
   };
 }
 
+function savedRecapsKvKey(coupleId: string, userId: string): string {
+  return `recap:saved:${coupleId}:${userId}`;
+}
+
+function normalizeSavedRecaps(raw: unknown): SavedYearlyRecapItem[] {
+  if (!Array.isArray(raw)) return [];
+  const byYear = new Map<string, SavedYearlyRecapItem>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Partial<SavedYearlyRecapItem>;
+    const year = typeof obj.year === 'string' ? obj.year.trim() : '';
+    if (!/^\d{4}$/.test(year)) continue;
+    byYear.set(year, {
+      year,
+      completedAt: typeof obj.completedAt === 'string' && obj.completedAt ? obj.completedAt : new Date().toISOString(),
+      ...(typeof obj.awardEmoji === 'string' && obj.awardEmoji ? { awardEmoji: obj.awardEmoji.slice(0, 12) } : {}),
+      ...(typeof obj.awardTitle === 'string' && obj.awardTitle ? { awardTitle: obj.awardTitle.slice(0, 80) } : {}),
+      ...(typeof obj.totalCheckins === 'number' && Number.isFinite(obj.totalCheckins)
+        ? { totalCheckins: Math.max(0, Math.round(obj.totalCheckins)) }
+        : {}),
+      ...(typeof obj.totalMessages === 'number' && Number.isFinite(obj.totalMessages)
+        ? { totalMessages: Math.max(0, Math.round(obj.totalMessages)) }
+        : {}),
+    });
+  }
+  return Array.from(byYear.values()).sort((a, b) => b.year.localeCompare(a.year));
+}
+
+recapRoutes.get('/recap/saved', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+
+  try {
+    const row = await queryOne<{ value: string }>(
+      c.env.DB,
+      'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
+      [savedRecapsKvKey(auth.coupleId, auth.id)],
+    );
+    const saved = normalizeSavedRecaps(parseJsonSafe<unknown>(row?.value, []));
+    return c.json({ saved });
+  } catch {
+    return c.json({ saved: [] });
+  }
+});
+
+recapRoutes.post('/recap/saved', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+
+  const body = (await c.req.json().catch(() => null)) as Partial<SavedYearlyRecapItem> | null;
+  const year = typeof body?.year === 'string' ? body.year.trim() : '';
+  if (!/^\d{4}$/.test(year)) {
+    throw new AppError('Năm Recap không hợp lệ (dùng YYYY)', 400, 'INVALID_YEAR');
+  }
+
+  const kvKey = savedRecapsKvKey(auth.coupleId, auth.id);
+  const existingRow = await queryOne<{ value: string }>(
+    c.env.DB,
+    'SELECT value FROM system_kv WHERE key = ? LIMIT 1',
+    [kvKey],
+  ).catch(() => null);
+
+  const current = normalizeSavedRecaps(parseJsonSafe<unknown>(existingRow?.value, []));
+  const prev = current.find((item) => item.year === year);
+  const isNew = !prev;
+  const nextEntry: SavedYearlyRecapItem = {
+    year,
+    completedAt: prev?.completedAt || new Date().toISOString(),
+    ...(typeof body?.awardEmoji === 'string' && body.awardEmoji
+      ? { awardEmoji: body.awardEmoji.slice(0, 12) }
+      : prev?.awardEmoji
+        ? { awardEmoji: prev.awardEmoji }
+        : {}),
+    ...(typeof body?.awardTitle === 'string' && body.awardTitle
+      ? { awardTitle: body.awardTitle.slice(0, 80) }
+      : prev?.awardTitle
+        ? { awardTitle: prev.awardTitle }
+        : {}),
+    ...(typeof body?.totalCheckins === 'number' && Number.isFinite(body.totalCheckins)
+      ? { totalCheckins: Math.max(0, Math.round(body.totalCheckins)) }
+      : prev?.totalCheckins !== undefined
+        ? { totalCheckins: prev.totalCheckins }
+        : {}),
+    ...(typeof body?.totalMessages === 'number' && Number.isFinite(body.totalMessages)
+      ? { totalMessages: Math.max(0, Math.round(body.totalMessages)) }
+      : prev?.totalMessages !== undefined
+        ? { totalMessages: prev.totalMessages }
+        : {}),
+  };
+
+  const merged = normalizeSavedRecaps([...current.filter((item) => item.year !== year), nextEntry]);
+  await execute(
+    c.env.DB,
+    `INSERT INTO system_kv (key, value, updated_at) VALUES (?, ?, ?)
+     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+    [kvKey, JSON.stringify(merged), new Date().toISOString()],
+  );
+
+  return c.json({ saved: merged, isNew });
+});
+
 recapRoutes.get('/recap/periods', authenticate, async (c) => {
   const auth = c.get('user')!;
   if (!auth.coupleId) throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
@@ -339,6 +456,7 @@ recapRoutes.get('/recap', authenticate, async (c) => {
   let partnerCheckins = 0;
   let totalReactions = 0;
   const dayCounts = new Map<string, number>();
+  const monthCounts = new Array<number>(12).fill(0);
   const activeDaySet = new Set<string>();
   const slotCounts = new Map<RecapTimeSlot['key'], number>();
   const emojiCounts = new Map<string, number>();
@@ -354,6 +472,10 @@ recapRoutes.get('/recap', authenticate, async (c) => {
     const vnDay = isoToVnDateKey(row.created_at);
     dayCounts.set(vnDay, (dayCounts.get(vnDay) ?? 0) + 1);
     activeDaySet.add(vnDay);
+    if (range.kind === 'year') {
+      const mIdx = Number.parseInt(vnDay.slice(5, 7), 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) monthCounts[mIdx] = (monthCounts[mIdx] ?? 0) + 1;
+    }
 
     const vnHour = isoToVnHour(row.created_at);
     if (vnHour !== null) {
@@ -501,6 +623,20 @@ recapRoutes.get('/recap', authenticate, async (c) => {
     streak: currentStreak,
   });
 
+  const monthlyBreakdown: RecapMonthStat[] | undefined =
+    range.kind === 'year'
+      ? monthCounts.map((count, idx) => ({ month: idx + 1, count }))
+      : undefined;
+  let peakMonth: RecapMonthStat | null | undefined;
+  if (monthlyBreakdown) {
+    peakMonth = null;
+    for (const stat of monthlyBreakdown) {
+      if (stat.count > 0 && (!peakMonth || stat.count >= peakMonth.count)) {
+        peakMonth = stat;
+      }
+    }
+  }
+
   const payload: RecapDto = {
     period: range.period,
     kind: range.kind,
@@ -531,6 +667,7 @@ recapRoutes.get('/recap', authenticate, async (c) => {
       voiceTotalSeconds: Math.round(voiceTotalMs / 1000),
     },
     totalReactions,
+    ...(monthlyBreakdown ? { monthlyBreakdown, peakMonth } : {}),
     topEmojis,
     topVenues,
     journey: {

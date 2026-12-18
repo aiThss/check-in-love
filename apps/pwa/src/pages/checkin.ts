@@ -535,7 +535,7 @@ export function renderCheckinPage(): HTMLElement {
           </button>
           <button type="button" id="remove-photo" class="photo-icon-button" aria-label="Bỏ chọn ảnh">&times;</button>
         </div>
-        <div class="photo-composer-actions p-checkin-polaroid__dock">
+        <div class="p-checkin-polaroid__dock">
           <div class="p-checkin-locket-pill"></div>
           <button id="retake-photo" class="photo-action-button p-checkin-retake-btn" type="button" aria-label="Chụp lại ảnh mới">
             ${iconMarkup('camera', { size: 16 })}<span>Chụp lại</span>
