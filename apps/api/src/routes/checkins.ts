@@ -29,7 +29,7 @@ import {
 } from '../services/checkin-venues';
 import { sendPushToUser } from '../services/push';
 import { emitRealtimeEvent } from '../services/realtime';
-import { isUploadedFile, saveUploadedAudio, saveUploadedImage } from '../services/storage';
+import { isUploadedFile, saveUploadedAudio, saveUploadedImage, saveUploadedThumbnail } from '../services/storage';
 import { recalculateCoupleStreak } from '../services/streak';
 import type { HonoAppEnv } from '../types/hono';
 import { runInBackground } from '../utils/background';
@@ -247,6 +247,7 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
   let venueId: string | undefined;
   let venueName: string | undefined;
   let photoFile: File | null = null;
+  let thumbFile: File | null = null;
   let audioFile: File | null = null;
   let audioDurationMs: number | null = null;
   let audioWaveformJson: string | null = null;
@@ -279,6 +280,11 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     const fileEntry = formData.get('photo') ?? formData.get('image') ?? formData.get('file');
     if (isUploadedFile(fileEntry) && fileEntry.size > 0) {
       photoFile = fileEntry;
+    }
+
+    const thumbEntry = formData.get('thumb');
+    if (isUploadedFile(thumbEntry) && thumbEntry.size > 0) {
+      thumbFile = thumbEntry;
     }
 
     const audioEntry = formData.get('audio');
@@ -439,6 +445,9 @@ checkinRoutes.post('/checkins', authenticate, async (c) => {
     const saved = await saveUploadedImage(c.env.STORAGE, config, photoFile, 'checkins');
     imageUrl = saved.url;
     storagePath = saved.storagePath;
+    if (thumbFile && storagePath) {
+      await runInBackground(c, saveUploadedThumbnail(c.env.STORAGE, storagePath, thumbFile));
+    }
   }
 
   let audioUrl: string | null = null;

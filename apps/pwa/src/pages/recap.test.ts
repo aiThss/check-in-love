@@ -99,6 +99,11 @@ describe('Monthly Polaroid Wrapped (/app/recap & Home early-month nudge)', () =>
     expect(routePage.element.textContent).toContain('Chiều sương Đà Lạt');
     clickNext(); // Slide 6
     expect(routePage.element.querySelector('.p-recap-download-btn')).not.toBeNull();
+    expect(routePage.element.querySelector('.p-recap-poster-preview')).not.toBeNull();
+
+    // Switch poster theme chip -> updates live miniature preview
+    routePage.element.querySelector<HTMLButtonElement>('[data-poster-theme="sunset"]')?.click();
+    expect(routePage.element.querySelector('.p-recap-poster-preview--sunset')).not.toBeNull();
   });
 
   it('shows dismissible Home nudge only during days 1-5 of a new month and persists dismissal', async () => {

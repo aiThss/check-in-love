@@ -20,9 +20,8 @@ import {
   type VnVenueCategoryKey,
 } from '../data/vn-assets';
 import { createVnVenueChip } from '../ui/vn-icon';
-import { createVoiceRecorderBar, type RecordedVoiceClip, type VoiceRecorderController } from '../ui/voice-recorder';
-import { createVoicePlayer } from '../ui/voice-player';
 import {
+  createThumbnailFile,
   openCamera,
   openGallery,
   processImage,
@@ -98,6 +97,7 @@ export function renderCheckinPage(): HTMLElement {
 
   // Form State
   let selectedFile: File | null = null;
+  let selectedThumbFile: File | null = null;
   let selectedSourceFile: File | null = null;
   let selectedPreviewUrl: string | null = null;
   let isProcessingPhoto = false;
@@ -112,12 +112,11 @@ export function renderCheckinPage(): HTMLElement {
   let venuePickerExpanded = false;
   const dismissedVenueIds = new Set<string>();
   let syncVenueSuggestion: (() => void) | null = null;
-  let selectedAudioClip: RecordedVoiceClip | null = null;
-  let activeAudioRecorder: VoiceRecorderController | null = null;
 
   function clearSelectedPhoto(): void {
     selectedSourceFile = null;
     selectedFile = null;
+    selectedThumbFile = null;
     revokePreviewUrl(selectedPreviewUrl);
     selectedPreviewUrl = null;
   }
@@ -162,14 +161,24 @@ export function renderCheckinPage(): HTMLElement {
     renderContentForm();
 
     try {
-      const result = await processImage(sourceFile, {
-        aspectRatio: PHOTO_ASPECT_RATIO,
-        maxSize: 2048,
-        quality: 0.9,
-      });
+      const [result, thumb] = await Promise.all([
+        processImage(sourceFile, {
+          aspectRatio: PHOTO_ASPECT_RATIO,
+          maxSize: 1600,
+          quality: 0.86,
+        }),
+        typeof createThumbnailFile === 'function'
+          ? createThumbnailFile(sourceFile, {
+              aspectRatio: PHOTO_ASPECT_RATIO,
+              maxSize: 480,
+              quality: 0.78,
+            })
+          : Promise.resolve(null),
+      ]);
 
       revokePreviewUrl(selectedPreviewUrl);
       selectedFile = result.file;
+      selectedThumbFile = thumb;
       selectedPreviewUrl = result.preview;
     } catch {
       showToast('Không thể xử lý ảnh này, thử ảnh JPG/PNG khác nhé.', 'error');
@@ -194,6 +203,9 @@ export function renderCheckinPage(): HTMLElement {
     fd.append('clientMutationId', clientMutationId);
     fd.append('includeScratch', includeScratch ? 'true' : 'false');
     fd.append('file', file, file.name || 'checkin-photo.jpg');
+    if (selectedThumbFile) {
+      fd.append('thumb', selectedThumbFile, selectedThumbFile.name || 'thumb.webp');
+    }
     if (caption) {
       fd.append('caption', caption);
     }
@@ -204,72 +216,7 @@ export function renderCheckinPage(): HTMLElement {
       fd.append('venueId', selectedVenue.id);
       fd.append('venueName', selectedVenue.name);
     }
-    if (selectedAudioClip) {
-      fd.append('audio', selectedAudioClip.file, selectedAudioClip.file.name || 'polaroid-audio.webm');
-      fd.append('audioDurationMs', String(Math.round(selectedAudioClip.durationMs)));
-      fd.append('audioWaveform', JSON.stringify(selectedAudioClip.waveform));
-    }
     return fd;
-  }
-
-  function buildAudioSection(): HTMLElement {
-    const box = document.createElement('section');
-    box.className = 'p-checkin-audio-box';
-    box.setAttribute('aria-label', 'Âm thanh kỷ niệm Polaroid');
-
-    const renderBox = (): void => {
-      activeAudioRecorder?.destroy();
-      activeAudioRecorder = null;
-      box.replaceChildren();
-
-      if (selectedAudioClip) {
-        const ready = document.createElement('div');
-        ready.className = 'p-checkin-audio-ready';
-        ready.appendChild(
-          createVoicePlayer({
-            audioUrl: selectedAudioClip.blobUrl,
-            durationMs: selectedAudioClip.durationMs,
-            waveform: selectedAudioClip.waveform,
-            compact: true,
-            variant: 'polaroid',
-          }),
-        );
-        const removeBtn = document.createElement('button');
-        removeBtn.type = 'button';
-        removeBtn.className = 'p-checkin-audio-remove';
-        removeBtn.textContent = 'Xoá âm thanh';
-        removeBtn.addEventListener('click', () => {
-          if (selectedAudioClip?.blobUrl) URL.revokeObjectURL(selectedAudioClip.blobUrl);
-          selectedAudioClip = null;
-          renderBox();
-        });
-        ready.appendChild(removeBtn);
-        box.appendChild(ready);
-        return;
-      }
-
-      const triggerBtn = document.createElement('button');
-      triggerBtn.type = 'button';
-      triggerBtn.className = 'p-checkin-audio-trigger';
-      triggerBtn.innerHTML = '<span>🎤 Thêm âm thanh hiện trường (tối đa 15s)</span>';
-      triggerBtn.addEventListener('click', () => {
-        box.replaceChildren();
-        activeAudioRecorder = createVoiceRecorderBar({
-          maxDurationSec: 15,
-          confirmLabel: 'Đính kèm',
-          onCancel: () => renderBox(),
-          onConfirm: (clip) => {
-            selectedAudioClip = clip;
-            renderBox();
-          },
-        });
-        box.appendChild(activeAudioRecorder.element);
-      });
-      box.appendChild(triggerBtn);
-    };
-
-    renderBox();
-    return box;
   }
 
   function getFilteredVenues(): VnVenue[] {
@@ -544,24 +491,62 @@ export function renderCheckinPage(): HTMLElement {
     }
   }
 
+  function buildInPhotoCaptionInput(): HTMLInputElement {
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = 'caption-input';
+    input.className = 'p-checkin-locket-input';
+    input.setAttribute('aria-label', 'Mô tả khoảnh khắc');
+    input.placeholder = 'Thêm một tin nhắn...';
+    input.maxLength = 280;
+    input.autocomplete = 'off';
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('autocapitalize', 'sentences');
+    input.spellcheck = false;
+    input.dataset.lpignore = 'true';
+    input.dataset.formType = 'other';
+    input.dataset['1pIgnore'] = 'true';
+    input.value = photoCaption;
+    input.addEventListener('click', (e) => e.stopPropagation());
+    input.addEventListener('pointerdown', (e) => e.stopPropagation());
+    input.addEventListener('input', () => {
+      photoCaption = input.value;
+      if (selectedQuickMsg && selectedQuickMsg !== photoCaption) {
+        selectedQuickMsg = null;
+      }
+      syncVenueSuggestion?.();
+    });
+    return input;
+  }
+
   function renderPhotoForm(): void {
     const picker = document.createElement('div');
     picker.className = `photo-composer p-checkin-polaroid${selectedPreviewUrl ? ' has-photo' : ''}`;
+
+    let captionInput: HTMLInputElement | null = null;
 
     if (selectedPreviewUrl) {
       picker.innerHTML = `
         <img class="photo-composer-image p-checkin-polaroid__img" alt="Ảnh check-in đã chọn" />
         <div class="photo-composer-vignette" aria-hidden="true"></div>
         <div class="photo-composer-topbar p-checkin-polaroid__topbar">
+          <button id="change-photo" class="photo-action-button p-checkin-top-pill" type="button" aria-label="Đổi ảnh từ thư viện">
+            ${iconMarkup('gallery', { size: 16 })}<span>Đổi ảnh</span>
+          </button>
           <button type="button" id="remove-photo" class="photo-icon-button" aria-label="Bỏ chọn ảnh">&times;</button>
         </div>
-        <div class="photo-composer-actions p-checkin-polaroid__actions">
-          <button id="retake-photo" class="photo-action-button" type="button">Chụp lại</button>
-          <button id="change-photo" class="photo-action-button" type="button">Đổi ảnh</button>
+        <div class="photo-composer-actions p-checkin-polaroid__dock">
+          <div class="p-checkin-locket-pill"></div>
+          <button id="retake-photo" class="photo-action-button p-checkin-retake-btn" type="button" aria-label="Chụp lại ảnh mới">
+            ${iconMarkup('camera', { size: 16 })}<span>Chụp lại</span>
+          </button>
         </div>
       `;
       const imgEl = picker.querySelector<HTMLImageElement>('.photo-composer-image');
       if (imgEl) imgEl.src = selectedPreviewUrl;
+
+      captionInput = buildInPhotoCaptionInput();
+      picker.querySelector<HTMLElement>('.p-checkin-locket-pill')?.appendChild(captionInput);
 
       picker.querySelector('#remove-photo')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -570,10 +555,12 @@ export function renderCheckinPage(): HTMLElement {
       });
       picker.querySelector('#retake-photo')?.addEventListener('click', (e) => {
         e.stopPropagation();
+        triggerHaptic('tap');
         openCamera((res) => selectPhoto(res));
       });
       picker.querySelector('#change-photo')?.addEventListener('click', (e) => {
         e.stopPropagation();
+        triggerHaptic('tap');
         openGallery((res) => selectPhoto(res));
       });
     } else if (isProcessingPhoto) {
@@ -601,7 +588,7 @@ export function renderCheckinPage(): HTMLElement {
       picker.innerHTML = `
         <div class="photo-composer-empty">
           <div class="photo-composer-library-art" aria-hidden="true">
-            <svg viewBox="0 0 96 96" width="92" height="92">
+            <svg viewBox="0 0 96 96" width="84" height="84">
               <defs>
                 <linearGradient id="libSky" x1="0%" y1="0%" x2="100%" y2="100%">
                   <stop offset="0%" stop-color="#ff8ab5"/>
@@ -630,7 +617,13 @@ export function renderCheckinPage(): HTMLElement {
             <button id="gallery-photo" class="photo-action-button" type="button">Album</button>
           </div>
         </div>
+        <div class="p-checkin-polaroid__dock p-checkin-polaroid__dock--empty">
+          <div class="p-checkin-locket-pill"></div>
+        </div>
       `;
+
+      captionInput = buildInPhotoCaptionInput();
+      picker.querySelector<HTMLElement>('.p-checkin-locket-pill')?.appendChild(captionInput);
 
       picker.querySelector('#camera-photo')?.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -645,37 +638,7 @@ export function renderCheckinPage(): HTMLElement {
     }
 
     contentArea.appendChild(picker);
-
-    const capGroup = document.createElement('div');
-    capGroup.className = 'c-field';
-    capGroup.innerHTML = `
-      <input
-        type="text"
-        id="caption-input"
-        class="c-input"
-        aria-label="Mô tả khoảnh khắc"
-        placeholder="Viết vài dòng ngọt ngào..."
-        maxlength="280"
-        autocomplete="off"
-        autocorrect="off"
-        autocapitalize="sentences"
-        spellcheck="false"
-        data-lpignore="true"
-        data-form-type="other"
-        data-1p-ignore="true"
-      />
-    `;
-    const captionInput = capGroup.querySelector<HTMLInputElement>('#caption-input');
-    if (captionInput) {
-      captionInput.value = photoCaption;
-      captionInput.addEventListener('input', () => {
-        photoCaption = captionInput.value;
-        syncVenueSuggestion?.();
-      });
-    }
-    contentArea.appendChild(capGroup);
     contentArea.appendChild(buildVenueSection(() => photoCaption));
-    contentArea.appendChild(buildAudioSection());
 
     // Love Foil Scratch Toggle
     const scratchToggle = document.createElement('button');
@@ -731,6 +694,7 @@ export function renderCheckinPage(): HTMLElement {
 
     const chipsWrapper = document.createElement('div');
     chipsWrapper.className = 'p-checkin-chips';
+    const chipButtons: Array<{ msg: string; el: HTMLElement }> = [];
     QUICK_MESSAGES.forEach((msg) => {
       const chip = createChip({
         label: msg,
@@ -739,13 +703,23 @@ export function renderCheckinPage(): HTMLElement {
         onClick: () => {
           if (selectedQuickMsg === msg) {
             selectedQuickMsg = null;
+            photoCaption = '';
           } else {
             selectedQuickMsg = msg;
             photoCaption = msg;
           }
-          renderContentForm();
+          if (captionInput) {
+            captionInput.value = photoCaption;
+          }
+          chipButtons.forEach(({ msg: candidate, el }) => {
+            const isSel = selectedQuickMsg === candidate;
+            el.classList.toggle('is-selected', isSel);
+            el.setAttribute('aria-pressed', String(isSel));
+          });
+          syncVenueSuggestion?.();
         },
       });
+      chipButtons.push({ msg, el: chip });
       chipsWrapper.appendChild(chip);
     });
     contentArea.appendChild(chipsWrapper);

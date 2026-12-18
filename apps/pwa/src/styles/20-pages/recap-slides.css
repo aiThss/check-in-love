@@ -1,0 +1,294 @@
+/* ============================================================
+   20-pages/recap-slides.css — 6 Editorial Chapter Themes & Poster Studio
+   ============================================================ */
+
+@layer components {
+  /* ── 6 Distinct Editorial Chapter Atmospheres ── */
+  .p-recap-card--s1 {
+    --recap-accent: var(--accent-700);
+    --recap-hairline: rgba(120, 45, 72, 0.16);
+    background:
+      radial-gradient(circle at 86% 12%, color-mix(in srgb, var(--accent-300) 42%, transparent), transparent 52%),
+      radial-gradient(circle at 14% 88%, rgba(255, 224, 174, 0.44), transparent 54%),
+      linear-gradient(165deg, #fffdf9 0%, #f9ece8 100%);
+  }
+  [data-theme='dark'] .p-recap-card--s1 {
+    --recap-accent: var(--accent-400);
+    --recap-hairline: rgba(255, 255, 255, 0.12);
+    background:
+      radial-gradient(circle at 86% 12%, color-mix(in srgb, var(--accent-500) 24%, transparent), transparent 54%),
+      radial-gradient(circle at 14% 88%, rgba(242, 204, 96, 0.12), transparent 52%),
+      linear-gradient(165deg, #212028 0%, #16151c 100%);
+  }
+
+  .p-recap-card--s2 {
+    --recap-accent: #c44e28;
+    --recap-hairline: rgba(164, 72, 40, 0.16);
+    background: radial-gradient(circle at 16% 14%, rgba(255, 208, 168, 0.46), transparent 50%), linear-gradient(170deg, #fffaf4 0%, #fcece2 100%);
+  }
+  [data-theme='dark'] .p-recap-card--s2 {
+    --recap-accent: #ff9c75;
+    --recap-hairline: rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle at 16% 14%, rgba(255, 140, 95, 0.18), transparent 50%), linear-gradient(170deg, #221e22 0%, #161419 100%);
+  }
+
+  .p-recap-card--s3 {
+    --recap-accent: #2f6b4f;
+    --recap-hairline: rgba(47, 107, 79, 0.18);
+    background: radial-gradient(circle at 84% 16%, rgba(182, 224, 198, 0.36), transparent 52%), linear-gradient(170deg, #fbfaf5 0%, #eef3ea 100%);
+  }
+  [data-theme='dark'] .p-recap-card--s3 {
+    --recap-accent: #7ce0b2;
+    --recap-hairline: rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle at 84% 16%, rgba(82, 196, 146, 0.16), transparent 52%), linear-gradient(170deg, #1b2220 0%, #14181a 100%);
+  }
+
+  .p-recap-card--s4 {
+    --recap-accent: #ff9ec2;
+    --recap-muted: rgba(247, 240, 245, 0.72);
+    --recap-hairline: rgba(255, 255, 255, 0.16);
+    background:
+      radial-gradient(circle at 82% 18%, rgba(255, 78, 146, 0.32), transparent 50%),
+      radial-gradient(circle at 18% 84%, rgba(139, 92, 246, 0.28), transparent 52%),
+      linear-gradient(160deg, #241628 0%, #15101d 100%);
+    color: #fbf7fa;
+  }
+  .p-recap-card--s4 .p-recap-sub,
+  .p-recap-card--s4 .p-recap-foot-hint { color: rgba(247, 240, 245, 0.8); }
+  .p-recap-card--s4 .p-recap-stat-hero { color: #ffe694; }
+
+  .p-recap-card--s5 {
+    --recap-accent: var(--accent-700);
+    --recap-hairline: rgba(120, 45, 72, 0.16);
+    background: radial-gradient(circle at 50% 44%, rgba(255, 232, 198, 0.44), transparent 64%), linear-gradient(165deg, #f8efe6 0%, #efe1d5 100%);
+  }
+  [data-theme='dark'] .p-recap-card--s5 {
+    --recap-accent: var(--accent-400);
+    --recap-hairline: rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle at 50% 44%, rgba(255, 160, 190, 0.14), transparent 62%), linear-gradient(165deg, #211d22 0%, #161418 100%);
+  }
+
+  .p-recap-card--s6 {
+    --recap-accent: var(--accent-700);
+    --recap-hairline: rgba(120, 45, 72, 0.15);
+    background: radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--accent-200) 40%, transparent), transparent 52%), var(--surface-paper);
+  }
+  [data-theme='dark'] .p-recap-card--s6 {
+    --recap-accent: var(--accent-400);
+    --recap-hairline: rgba(255, 255, 255, 0.12);
+    background: radial-gradient(circle at 90% 8%, color-mix(in srgb, var(--accent-500) 20%, transparent), transparent 52%), var(--surface-paper);
+  }
+
+  /* ── Shared Typography Inside Cards ── */
+  .p-recap-big-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: clamp(32px, 8.6vw, 40px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    color: var(--ink-1);
+  }
+  .p-recap-slide-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 5.5vw, 24px);
+    font-weight: 600;
+    line-height: 1.22;
+    color: var(--ink-1);
+  }
+  .p-recap-stat-hero {
+    font-family: var(--font-display);
+    font-size: clamp(58px, 16vw, 74px);
+    font-weight: 700;
+    line-height: 0.96;
+    letter-spacing: -0.03em;
+    color: var(--recap-accent, var(--accent-600));
+    font-variant-numeric: tabular-nums;
+  }
+  .p-recap-sub { margin: 0; font-size: var(--text-sm); color: var(--ink-2); line-height: 1.46; max-width: 340px; }
+  .p-recap-foot-hint { margin: 0; font-size: var(--text-xs); color: var(--ink-3); line-height: 1.4; max-width: 320px; }
+
+  /* ── Cover Couple Avatar Medallion + Award Ribbon ── */
+  .p-recap-couple-ring { position: relative; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 2px; }
+  .p-recap-couple-avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 2.5px solid var(--ink-stroke-color); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-family: var(--font-display); font-size: 22px; font-weight: 700;
+    display: grid; place-items: center; overflow: hidden; box-shadow: var(--elev-2);
+  }
+  .p-recap-couple-avatar + .p-recap-couple-avatar { margin-left: -14px; }
+  .p-recap-couple-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .p-recap-couple-heart {
+    position: absolute; bottom: -4px; width: 24px; height: 24px; border-radius: 50%;
+    background-color: var(--accent-600); color: #ffffff; border: 2px solid var(--surface-paper);
+    display: grid; place-items: center; font-size: 11px;
+  }
+
+  .p-recap-award-seal {
+    width: 100%; padding: 12px 14px; border-radius: 18px;
+    background-color: var(--gold-bg); color: var(--gold-ink);
+    border: 1.5px solid var(--ink-stroke-color); box-shadow: var(--sticker-shadow-sm);
+    display: flex; align-items: center; gap: 10px; text-align: left;
+  }
+  .p-recap-award-seal__emoji { font-size: 28px; line-height: 1; flex-shrink: 0; }
+  .p-recap-award-seal__copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .p-recap-award-seal__copy strong { font-size: var(--text-sm); line-height: 1.25; }
+  .p-recap-award-seal__copy span { font-size: 11.5px; opacity: 0.88; line-height: 1.3; }
+
+  .p-recap-pill-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .p-recap-gold-pill {
+    padding: 5px 12px; border-radius: var(--radius-pill); background-color: var(--gold-bg);
+    color: var(--gold-ink); border: 1.5px solid var(--ink-stroke-color); font-size: var(--text-xs); font-weight: 700;
+  }
+  .p-recap-soft-pill {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: var(--radius-pill);
+    background-color: var(--surface-elevated); color: var(--ink-1); border: 1px solid var(--border-strong);
+    font-size: var(--text-xs); font-weight: var(--font-weight-semibold);
+  }
+
+  /* ── Chapter 2: Dual Balance & Archival 3-Metric Strip ── */
+  .p-recap-split { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .p-recap-split__labels { display: flex; justify-content: space-between; font-size: var(--text-xs); color: var(--ink-2); }
+  .p-recap-split__bar {
+    height: 12px; border-radius: var(--radius-pill); overflow: hidden; display: flex;
+    background-color: var(--surface-sunken); border: 1px solid var(--border-subtle);
+  }
+  .p-recap-split__mine { background: linear-gradient(90deg, var(--accent-600), var(--accent-400)); transition: width 600ms var(--ease-emphasized); }
+  .p-recap-split__partner { background: linear-gradient(90deg, #f6c453, var(--gold-bg)); transition: width 600ms var(--ease-emphasized); }
+
+  .p-recap-archival-grid {
+    width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-radius: 18px; border: 1.5px solid var(--recap-hairline, var(--border-strong));
+    background-color: color-mix(in srgb, var(--surface-elevated) 78%, transparent); overflow: hidden;
+  }
+  .p-recap-archival-cell { padding: 11px 8px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .p-recap-archival-cell + .p-recap-archival-cell { border-left: 1px solid var(--recap-hairline, var(--border-subtle)); }
+  .p-recap-archival-cell small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
+  .p-recap-archival-cell strong { font-size: 12.5px; color: var(--ink-1); line-height: 1.25; }
+
+  /* ── Chapter 3: Venues Podium & Journey Passport ── */
+  .p-recap-venues { width: 100%; display: flex; flex-direction: column; gap: 7px; }
+  .p-recap-venue-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 11px; border-radius: 15px; background-color: var(--surface-elevated); border: 1px solid var(--border-subtle);
+  }
+  .p-recap-venue-row.is-top {
+    border: 1.5px solid var(--ink-stroke-color);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--gold-bg) 52%, var(--surface-elevated)) 0%, var(--surface-elevated) 100%);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+  .p-recap-venue-lead { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .p-recap-venue-rank { font-family: var(--font-display); font-style: italic; font-size: 13px; font-weight: 700; color: var(--recap-accent, var(--accent-700)); min-width: 20px; }
+  .p-recap-venue-count { font-size: var(--text-xs); font-weight: 700; color: var(--recap-accent, var(--accent-700)); white-space: nowrap; }
+
+  .p-recap-journey-box {
+    width: 100%; padding: 11px 12px; border-radius: 16px;
+    border: 1.5px dashed var(--recap-hairline, var(--border-strong));
+    background-color: color-mix(in srgb, var(--surface-elevated) 62%, transparent);
+    display: flex; flex-direction: column; gap: 8px; font-size: var(--text-xs); color: var(--ink-2);
+  }
+  .p-recap-journey-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+
+  /* ── Chapter 4: Velvet Emoji Spotlight ── */
+  .p-recap-voice-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: var(--radius-pill);
+    background-color: rgba(255, 230, 148, 0.16); border: 1px solid rgba(255, 230, 148, 0.42);
+    color: #ffe694; font-size: 12px; font-weight: 600;
+  }
+  .p-recap-emoji-spotlight { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; margin-top: 4px; }
+  .p-recap-emoji-crown {
+    display: inline-flex; align-items: center; gap: 12px; padding: 10px 18px; border-radius: var(--radius-pill);
+    background: linear-gradient(135deg, rgba(255, 230, 148, 0.24), rgba(255, 110, 161, 0.24));
+    border: 1.5px solid rgba(255, 230, 148, 0.56); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  }
+  .p-recap-emoji-crown__glyph { font-size: 36px; line-height: 1; }
+  .p-recap-emoji-crown__copy { text-align: left; display: flex; flex-direction: column; gap: 1px; }
+  .p-recap-emoji-crown__copy small { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #ffe694; }
+  .p-recap-emoji-crown__copy strong { font-size: var(--text-sm); color: #ffffff; }
+  .p-recap-emoji-ranks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .p-recap-emoji-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.2); background-color: rgba(255, 255, 255, 0.09);
+    color: #ffffff; font-size: var(--text-xs); font-weight: 700;
+  }
+  .p-recap-emoji-glyph { font-size: 19px; line-height: 1; }
+
+  /* ── Chapter 5: Interactive Scrapbook Polaroid Deck ── */
+  .p-recap-deck { position: relative; width: 100%; max-width: 268px; margin: 8px auto 0; }
+  .p-recap-deck-ghost {
+    position: absolute; inset: 4px 0 -4px; border-radius: 18px; background-color: #f6f0e8;
+    border: 1.5px solid rgba(31, 15, 21, 0.22); transform: rotate(4.2deg) translate(8px, 4px);
+    box-shadow: 0 10px 24px rgba(31, 15, 21, 0.14); pointer-events: none;
+  }
+  .p-recap-polaroid {
+    position: relative; width: 100%; padding: 11px 11px 14px; border-radius: 18px;
+    border: 2px solid var(--ink-stroke-color); background-color: #fdfbf7; color: #1f0f15;
+    box-shadow: 0 16px 34px rgba(31, 15, 21, 0.18); transform: rotate(-1.5deg);
+    transition: transform 240ms var(--ease-spring);
+  }
+  .p-recap-polaroid__tape {
+    position: absolute; top: -10px; left: 50%; width: 78px; height: 20px;
+    transform: translateX(-50%) rotate(2.5deg); border-radius: 4px;
+    background: rgba(255, 224, 154, 0.72); border: 1px solid rgba(160, 120, 40, 0.22); pointer-events: none;
+  }
+  .p-recap-polaroid__img-btn { display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 10px; overflow: hidden; }
+  .p-recap-polaroid__img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+  .p-recap-polaroid__cap { margin: 10px 0 3px; font-family: var(--font-display); font-style: italic; font-size: 14.5px; color: #1f0f15; line-height: 1.3; }
+  .p-recap-polaroid__meta { font-size: 11px; color: #694b55; display: block; }
+  .p-recap-deck-cycle {
+    margin-top: 10px; padding: 6px 13px; border-radius: var(--radius-pill);
+    border: 1.5px solid var(--ink-stroke-color); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+
+  /* ── Chapter 6: Live Miniature 9:16 Poster Preview & Theme Picker ── */
+  .p-recap-poster-preview {
+    width: min(100%, 224px); padding: 12px 12px 10px; border-radius: 18px;
+    border: 2px solid var(--ink-stroke-color); box-shadow: 0 14px 30px rgba(31, 15, 21, 0.18);
+    display: flex; flex-direction: column; gap: 8px; text-align: left; transition: background 220ms ease, color 220ms ease;
+  }
+  .p-recap-poster-preview--cream { background: linear-gradient(180deg, #faf4ec, #f2e6dc); color: #1f0f15; }
+  .p-recap-poster-preview--obsidian { background: linear-gradient(180deg, #16161e, #0c0c11); color: #f7f5f0; }
+  .p-recap-poster-preview--sunset { background: linear-gradient(180deg, #ffd9e6, #ffe9cf); color: #251019; }
+  .p-recap-poster-preview__top {
+    display: flex; justify-content: space-between; font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em;
+    opacity: 0.75; border-bottom: 1px solid currentColor; padding-bottom: 4px;
+  }
+  .p-recap-poster-preview__title { margin: 0; font-family: var(--font-display); font-style: italic; font-size: 18px; line-height: 1.1; }
+  .p-recap-poster-preview__frame {
+    background-color: #ffffff; color: #1f0f15; padding: 5px 5px 7px; border-radius: 10px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.14); transform: rotate(-1.2deg);
+  }
+  .p-recap-poster-preview__img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 6px; display: block; }
+  .p-recap-poster-preview__fallback {
+    width: 100%; aspect-ratio: 4 / 3; border-radius: 6px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #ffd8e6, #ffeaa7); font-size: 32px;
+  }
+  .p-recap-poster-preview__stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; text-align: center; font-size: 10px; }
+  .p-recap-poster-preview__stats strong { display: block; font-size: 12px; }
+
+  .p-recap-theme-picker { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+  .p-recap-theme-chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .p-recap-theme-chip.is-active {
+    border-color: var(--ink-stroke-color); background-color: var(--accent-100); color: var(--accent-700);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+  .p-recap-theme-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.25); }
+  .p-recap-theme-dot--cream { background: #f6eadf; }
+  .p-recap-theme-dot--obsidian { background: #14141b; }
+  .p-recap-theme-dot--sunset { background: linear-gradient(135deg, #ff9cbd, #ffcf96); }
+
+  .p-recap-export-row { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .p-recap-share-btn {
+    min-height: 44px; padding: 0 14px; border-radius: var(--radius-pill);
+    border: 1.5px solid var(--border-strong); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-size: var(--text-xs); font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+}

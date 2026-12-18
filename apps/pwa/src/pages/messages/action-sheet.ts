@@ -1,9 +1,11 @@
+import '../../styles/20-pages/chat-action-sheet.css';
 import { addAlbumItems, createAlbum, listAlbums, type AlbumDto } from '../../api/albums';
 import { ensureMessageCheckin } from '../../api/messages';
 import type { ChatMessage } from '../../api/types';
 import { showToast } from '../../components/toast';
 import { createField } from '../../ui/forms';
 import { createEmojiPicker, flyEmojiToTarget, type EmojiPickerController } from '../../ui/emoji-picker';
+import { enhanceWithGlassCard, type GlassCardEnhanceHandle } from '../../ui/glass-tabs-enhance';
 import { triggerHaptic } from '../../ui/haptics';
 import { iconMarkup, type IconName } from '../../ui/icons/icons';
 import { openDialog, openSheet } from '../../ui/overlays';
@@ -175,11 +177,15 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
   const content = document.createElement('div');
   content.className = 'c-msg-sheet-wrap';
 
-  // 1. Floating 6-emoji sticker reaction bar (matching Image 1)
+  // 1. Floating 6-emoji Liquid Glass reaction bar
   const reactionBar = document.createElement('div');
   reactionBar.className = 'c-msg-sheet-reacts';
   reactionBar.setAttribute('role', 'group');
   reactionBar.setAttribute('aria-label', 'Thả cảm xúc nhanh');
+
+  const reactionInner = document.createElement('div');
+  reactionInner.className = 'c-msg-sheet-reacts__inner';
+  reactionInner.setAttribute('data-glass-skip', '');
 
   const myReacted = new Set(
     (item.reactions ?? []).filter((r) => r.reactedByMe).map((r) => r.type),
@@ -187,6 +193,8 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
 
   let closeSheet = () => {};
   let expandedPicker: EmojiPickerController | null = null;
+  let reactsGlassHandle: GlassCardEnhanceHandle | null = null;
+  let boardGlassHandle: GlassCardEnhanceHandle | null = null;
 
   for (const reaction of SHEET_REACTION_ITEMS) {
     const btn = document.createElement('button');
@@ -203,7 +211,7 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
       flyEmojiToTarget(reaction.key, fromRect, flyTargetEl ?? null);
       onReact(reaction.key);
     });
-    reactionBar.appendChild(btn);
+    reactionInner.appendChild(btn);
   }
 
   const moreBtn = document.createElement('button');
@@ -214,13 +222,22 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
   moreBtn.setAttribute('aria-expanded', 'false');
   moreBtn.innerHTML =
     '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-  reactionBar.appendChild(moreBtn);
+  reactionInner.appendChild(moreBtn);
+  reactionBar.appendChild(reactionInner);
   content.appendChild(reactionBar);
+
+  // 2. Floating Liquid Glass contextual action board (actions + expandable emoji slot)
+  const boardCard = document.createElement('div');
+  boardCard.className = 'c-msg-sheet-board';
+
+  const boardInner = document.createElement('div');
+  boardInner.className = 'c-msg-sheet-board__inner';
+  boardInner.setAttribute('data-glass-skip', '');
 
   const emojiSlot = document.createElement('div');
   emojiSlot.className = 'c-msg-sheet-emoji-slot';
   emojiSlot.hidden = true;
-  content.appendChild(emojiSlot);
+  boardInner.appendChild(emojiSlot);
 
   moreBtn.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -243,9 +260,11 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
       });
       emojiSlot.appendChild(expandedPicker.element);
     }
+    boardGlassHandle?.remeasure();
+    reactsGlassHandle?.remeasure();
   });
 
-  // 2. Smart contextual action list
+  // Smart contextual action list
   const actionList = document.createElement('div');
   actionList.className = 'c-msg-sheet-list';
   actionList.setAttribute('role', 'menu');
@@ -366,11 +385,17 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
     );
   }
 
-  content.appendChild(actionList);
+  boardInner.appendChild(actionList);
+  boardCard.appendChild(boardInner);
+  content.appendChild(boardCard);
 
   const sheet = openSheet({
     content,
     onClose: () => {
+      reactsGlassHandle?.destroy();
+      reactsGlassHandle = null;
+      boardGlassHandle?.destroy();
+      boardGlassHandle = null;
       expandedPicker?.destroy();
       expandedPicker = null;
       if (activeActionSheetClose === closeSheet) {
@@ -379,6 +404,13 @@ export function openMessageActionSheet(options: MessageActionSheetOptions): { cl
     },
   });
   sheet.element.classList.add('c-msg-action-sheet');
+  sheet.element.querySelector('.c-sheet__handle-zone')?.setAttribute('data-glass-skip', '');
+
+  // Mount real WebGL2 GlassCard refraction right after the 240ms slide-up settles
+  // so dom-snapshot captures the exact resting chat bubbles & wallpaper behind the glass.
+  reactsGlassHandle = enhanceWithGlassCard(reactionBar, { rounded: 'pill', blur: 4, delayMs: 260 });
+  boardGlassHandle = enhanceWithGlassCard(boardCard, { rounded: 'card', blur: 5, delayMs: 260 });
+
   closeSheet = () => {
     if (activeActionSheetClose === closeSheet) {
       activeActionSheetClose = null;

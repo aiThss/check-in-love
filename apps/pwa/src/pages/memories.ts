@@ -26,6 +26,10 @@ import {
   createMemoriesAlbumsController,
   readAlbumIdFromSearch,
 } from './memories-albums';
+import {
+  createMemoryImageObserver,
+  prewarmMemoryThumbs,
+} from '../utils/memory-image-loader';
 import type { CheckIn, CheckInReply, ReactionType } from '../api/types';
 
 let cachedMemories: CheckIn[] = [];
@@ -317,27 +321,10 @@ function shouldSkipMemoriesPolaroidDelay(): boolean {
 }
 
 function preloadBatchUrls(urls: string[], timeoutMs = 1000): Promise<void> {
-  if (urls.length === 0 || shouldSkipMemoriesPolaroidDelay() || typeof Image === 'undefined') {
+  if (urls.length === 0 || shouldSkipMemoriesPolaroidDelay()) {
     return Promise.resolve();
   }
-  const tasks = urls.slice(0, 4).map(
-    (url) =>
-      new Promise<void>((resolve) => {
-        const im = new Image();
-        const timer = window.setTimeout(resolve, timeoutMs);
-        const done = () => {
-          window.clearTimeout(timer);
-          resolve();
-        };
-        im.onload = () => {
-          if (typeof im.decode === 'function') void im.decode().then(done, done);
-          else done();
-        };
-        im.onerror = done;
-        im.src = url;
-      }),
-  );
-  return Promise.all(tasks).then(() => {});
+  return prewarmMemoryThumbs(urls, 6, timeoutMs);
 }
 
 export function renderMemoriesPolaroidSkeleton(): HTMLElement {
@@ -449,6 +436,8 @@ export function renderMemoriesPage(): HTMLElement {
   let currentFiltered: CheckIn[] = [];
   const tileCache = new Map<string, CachedMemoryTile>();
   const hydratedAlbumIds = new Set<string>();
+  const imageObserver = createMemoryImageObserver();
+  let backgroundSyncTimer: number | null = null;
 
   async function ensureSelectedAlbumHydrated(albumId: string): Promise<void> {
     const cleanId = albumId.trim();
@@ -603,14 +592,19 @@ export function renderMemoriesPage(): HTMLElement {
           appendMoreItems();
         }
       },
-      { rootMargin: '420px 0px' },
+      { rootMargin: '1200px 0px' },
     );
     scrollObserver.observe(sentinel);
   }
 
   root.destroy = () => {
     backgroundSyncEpoch++;
+    if (backgroundSyncTimer !== null) {
+      window.clearTimeout(backgroundSyncTimer);
+      backgroundSyncTimer = null;
+    }
     scrollObserver?.disconnect();
+    imageObserver.disconnect();
     albumsCtrl.destroy();
   };
 
@@ -779,10 +773,10 @@ export function renderMemoriesPage(): HTMLElement {
     }
   });
 
-  async function loadAllMemories(syncEpoch: number): Promise<void> {
+  async function loadAllMemories(syncEpoch: number, startPage = 2): Promise<void> {
     try {
-      let page = 1;
-      let hasMore = true;
+      let page = startPage;
+      let hasMore = cachedTotal > allItems.length;
       const seenIds = new Set(allItems.map((item) => item.id));
       const tempAll: CheckIn[] = [...allItems];
 
@@ -846,17 +840,20 @@ export function renderMemoriesPage(): HTMLElement {
     }
 
     try {
-      const [res] = await Promise.all([
-        getCheckins(page, PAGE_BATCH, undefined, 'photo'),
-        minWaitPromise,
-      ]);
+      const fetchPromise = getCheckins(page, PAGE_BATCH, undefined, 'photo');
+      // Start prewarming the top 6 thumbnails immediately as soon as page 1 JSON arrives
+      // (in parallel with the Polaroid develop animation, avoiding any extra sequential delay!)
+      const prewarmPromise = showPolaroidDevelop
+        ? fetchPromise.then((res) => {
+            const previewUrls = (res.data || [])
+              .map((it) => getCheckinPhotoUrl(it))
+              .filter((u): u is string => Boolean(u));
+            return preloadBatchUrls(previewUrls, 1400);
+          })
+        : Promise.resolve();
+
+      const [res] = await Promise.all([fetchPromise, minWaitPromise, prewarmPromise]);
       const items = res.data || [];
-      if (showPolaroidDevelop && items.length > 0) {
-        const previewUrls = items
-          .map((it) => getCheckinPhotoUrl(it))
-          .filter((u): u is string => Boolean(u));
-        await preloadBatchUrls(previewUrls, 1000);
-      }
       hasPlayedMemoriesPolaroidIntro = true;
       isLoading = false;
       skelHolder.replaceChildren();
@@ -876,7 +873,19 @@ export function renderMemoriesPage(): HTMLElement {
         void grid.offsetWidth;
         grid.classList.add('p-polaroid-fade-in');
         const epoch = ++backgroundSyncEpoch;
-        void loadAllMemories(epoch);
+        if (backgroundSyncTimer !== null) window.clearTimeout(backgroundSyncTimer);
+        if (res.total > items.length) {
+          // Defer background JSON pagination slightly so visible thumbnails own 100% of network bandwidth first
+          const nextPage = items.length >= 50 ? 2 : 1;
+          if (shouldSkipMemoriesPolaroidDelay()) {
+            void loadAllMemories(epoch, nextPage);
+          } else {
+            backgroundSyncTimer = window.setTimeout(() => {
+              backgroundSyncTimer = null;
+              void loadAllMemories(epoch, nextPage);
+            }, 850);
+          }
+        }
       } else {
         const seen = new Set(allItems.map((i) => i.id));
         for (const it of items) {
@@ -931,15 +940,15 @@ export function renderMemoriesPage(): HTMLElement {
     const stampText = formatMemoryCardStamp(item.createdAt);
 
     if (item.type === 'photo' || photoUrl) {
+      const eagerTile = tileCache.size < 6;
       card.innerHTML = `
         <img
           class="p-memory-img"
-          src="${escapeHtml(photoUrl)}"
           alt="Ảnh kỷ niệm của ${escapeHtml(item.ownerName)}"
+          data-full-src="${escapeHtml(photoUrl)}"
           data-surprise-text="${escapeHtml(item.surpriseText || '')}"
           data-scratch-enabled="${item.includeScratch !== false ? 'true' : 'false'}"
           ${item.venue?.id ? `data-venue-id="${escapeHtml(item.venue.id)}" data-venue-name="${escapeHtml(item.venue.name)}"` : ''}
-          loading="lazy"
           decoding="async"
         />
         <div class="memory-item-info p-memory-item__scrim">
@@ -949,13 +958,13 @@ export function renderMemoriesPage(): HTMLElement {
         </div>
       `;
       const img = card.querySelector<HTMLImageElement>('img:not(.c-vn-venue-chip__logo)');
-      if (img) {
-        const markLoaded = () => img.classList.add('is-loaded');
-        if (img.complete || shouldSkipMemoriesPolaroidDelay()) {
-          markLoaded();
+      if (img && photoUrl) {
+        if (shouldSkipMemoriesPolaroidDelay()) {
+          img.src = photoUrl;
+          img.classList.add('is-loaded');
+          card.classList.add('has-loaded');
         } else {
-          img.addEventListener('load', markLoaded, { once: true });
-          img.addEventListener('error', markLoaded, { once: true });
+          imageObserver.observe(img, photoUrl, eagerTile);
         }
         installAndroidLongPressDownload(img, item);
       }

@@ -32,6 +32,7 @@ import { createVoicePlayer } from '../ui/voice-player';
 import { renderHomeCountdownStrip } from './countdowns';
 import { renderHomeRecapNudge } from './recap';
 import { getResolvedTheme, setUiTheme, type UiThemePreference } from '../ui/theme/index';
+import { loadMemoryImage } from '../utils/memory-image-loader';
 import type { CheckIn, CheckInReply, Reaction, ReactionType } from '../api/types';
 import type { PushSetupResult } from '../api/push';
 
@@ -601,14 +602,16 @@ function buildRecentMemoriesSection(): HTMLElement {
           photoWrap.style.cursor = 'pointer';
           photoWrap.innerHTML = `
             <img
-              src="${escapeHtml(photoUrl)}"
               alt="Ảnh kỷ niệm của ${escapeHtml(item.ownerName)}"
               ${item.venue?.id ? `data-venue-id="${escapeHtml(item.venue.id)}" data-venue-name="${escapeHtml(item.venue.name)}"` : ''}
-              loading="lazy"
               decoding="async"
             />
             <div class="rm-photo-overlay"></div>
           `;
+          const recentImg = photoWrap.querySelector<HTMLImageElement>('img');
+          if (recentImg) {
+            loadMemoryImage(recentImg, photoUrl, { highPriority: idx < 3 });
+          }
           photoWrap.addEventListener('click', (event) => {
             event.stopPropagation();
             const trimmedCaption = (item.caption ?? '').trim();

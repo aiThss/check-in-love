@@ -155,6 +155,53 @@ export async function processImage(
   });
 }
 
+export async function createThumbnailFile(
+  file: File,
+  options: { aspectRatio?: number; maxSize?: number; quality?: number } = {},
+): Promise<File | null> {
+  const { aspectRatio, maxSize = 480, quality = 0.78 } = options;
+  try {
+    const img = new Image();
+    const sourceUrl = URL.createObjectURL(file);
+    return await new Promise<File | null>((resolve) => {
+      img.onload = () => {
+        URL.revokeObjectURL(sourceUrl);
+        const { width, height } = targetSize(img.naturalWidth, img.naturalHeight, aspectRatio, maxSize);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d', { alpha: false });
+        if (!ctx) {
+          resolve(null);
+          return;
+        }
+        drawCover(ctx, img, width, height);
+        const preferWebp = canvas.toDataURL('image/webp').startsWith('data:image/webp');
+        const mime = preferWebp ? 'image/webp' : 'image/jpeg';
+        const ext = preferWebp ? 'webp' : 'jpg';
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size <= 0) {
+              resolve(null);
+              return;
+            }
+            resolve(new File([blob], `thumb.${ext}`, { type: mime, lastModified: Date.now() }));
+          },
+          mime,
+          quality,
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(sourceUrl);
+        resolve(null);
+      };
+      img.src = sourceUrl;
+    });
+  } catch {
+    return null;
+  }
+}
+
 export function revokePreviewUrl(preview?: string | null): void {
   if (preview?.startsWith('blob:')) {
     URL.revokeObjectURL(preview);

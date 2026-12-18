@@ -16,8 +16,8 @@ const ALLOWED_MEDIA_FOLDERS = [
 
 const LEGACY_YEAR_MONTH_PREFIX = /^\d{4}\/\d{2}\//;
 
-const MEDIA_TTL_SECONDS = 2 * 60 * 60; // 2 hours
-const EXPIRY_BUCKET_SECONDS = 30 * 60; // 30-minute aligned expiry for browser cache hits
+const MEDIA_TTL_SECONDS = 24 * 60 * 60; // 24 hours
+const EXPIRY_BUCKET_SECONDS = 6 * 60 * 60; // 6-hour aligned expiry for high browser cache hit rate
 
 const encoder = new TextEncoder();
 

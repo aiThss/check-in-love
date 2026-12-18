@@ -91,12 +91,25 @@
   }
 
   .p-memory-item {
+    background: linear-gradient(
+      110deg,
+      var(--surface-subtle) 8%,
+      color-mix(in srgb, var(--accent-100) 40%, var(--surface-elevated)) 24%,
+      var(--surface-subtle) 42%
+    );
+    background-size: 220% 100%;
+    animation: p-polaroid-shimmer 1.35s ease-in-out infinite;
+  }
+
+  .p-memory-item.has-loaded,
+  .p-memory-item.p-memory-note-card {
     background: var(--surface-subtle);
+    animation: none;
   }
 
   .p-memory-img {
     opacity: 0;
-    transition: opacity 240ms var(--ease-standard);
+    transition: opacity 160ms var(--ease-standard);
   }
 
   .p-memory-img.is-loaded {

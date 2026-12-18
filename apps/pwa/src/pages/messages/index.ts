@@ -443,6 +443,9 @@ export function renderMessagesPage(): RoutePage {
   let bottomPinFrame2: number | null = null;
   let bottomPinTimer: number | null = null;
   let bottomPinActive = false;
+  let userScrollIntent = false;
+  let lastKnownScrollTop = 0;
+  let lastKnownScrollHeight = 0;
   let observer: IntersectionObserver | null = null;
   let typingTimer: number | null = null;
   let typingStopTimer: number | null = null;
@@ -660,34 +663,44 @@ export function renderMessagesPage(): RoutePage {
     updateIndicator();
   }
 
+  function snapScrollToBottomNow(): void {
+    const targetTop = thread.scrollHeight;
+    thread.scrollTop = targetTop;
+    lastKnownScrollHeight = targetTop;
+    lastKnownScrollTop = thread.scrollTop;
+  }
+
   function scrollToBottom(mode: 'initial' | 'follow' | 'send' | 'jump' = 'follow'): void {
-    const top = thread.scrollHeight;
+    userScrollIntent = false;
     setNearBottom(true);
     indicator.hidden = true;
-    if (mode === 'initial' || mode === 'follow' || isReducedMotion() || typeof thread.scrollTo !== 'function') {
-      thread.scrollTop = top;
+    if (mode === 'jump' || mode === 'send') {
+      pinThreadToBottom();
       return;
     }
-    thread.scrollTo({ top, behavior: 'smooth' });
+    snapScrollToBottomNow();
   }
 
   function pinThreadToBottom(): void {
     cancelBottomPin();
+    userScrollIntent = false;
     bottomPinActive = true;
-    scrollToBottom('initial');
+    setNearBottom(true);
+    indicator.hidden = true;
+    snapScrollToBottomNow();
     let frame1Done = false;
     bottomPinFrame = window.requestAnimationFrame(() => {
       frame1Done = true;
       bottomPinFrame = null;
       if (!active || !bottomPinActive) return;
-      thread.scrollTop = thread.scrollHeight;
+      snapScrollToBottomNow();
       setNearBottom(true);
       let frame2Done = false;
       bottomPinFrame2 = window.requestAnimationFrame(() => {
         frame2Done = true;
         bottomPinFrame2 = null;
         if (!active || !bottomPinActive) return;
-        thread.scrollTop = thread.scrollHeight;
+        snapScrollToBottomNow();
         setNearBottom(true);
       });
       if (frame2Done) bottomPinFrame2 = null;
@@ -696,7 +709,7 @@ export function renderMessagesPage(): RoutePage {
     bottomPinTimer = window.setTimeout(() => {
       bottomPinTimer = null;
       bottomPinActive = false;
-    }, 1200);
+    }, 3500);
   }
 
   function beginReply(item: ChatMessage): void {
@@ -813,6 +826,17 @@ export function renderMessagesPage(): RoutePage {
 
     if (structureChanged) {
       decorateThreadGrouping(thread);
+      // Prioritize eager loading for recent chat images near the bottom so thread height settles immediately
+      const msgNodes = thread.querySelectorAll<HTMLElement>(':scope > [data-message-id]');
+      const startIdx = Math.max(0, msgNodes.length - 8);
+      for (let i = startIdx; i < msgNodes.length; i += 1) {
+        msgNodes[i]?.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+          img.loading = 'eager';
+          if ('fetchPriority' in img) {
+            (img as HTMLImageElement & { fetchPriority?: string }).fetchPriority = 'high';
+          }
+        });
+      }
     }
     refreshReadStatuses();
 
@@ -820,11 +844,14 @@ export function renderMessagesPage(): RoutePage {
       pinThreadToBottom();
     } else if (source === 'refresh' && newIncoming > 0) {
       typingIndicator.setPartnerTyping(false);
-      if (wasNearBottom) scrollToBottom('follow');
+      if (wasNearBottom || bottomPinActive) pinThreadToBottom();
       else {
         scrollState.pendingIncomingCount += newIncoming;
         updateIndicator();
       }
+    } else if (source === 'refresh' && structureChanged && (wasNearBottom || bottomPinActive)) {
+      snapScrollToBottomNow();
+      setNearBottom(true);
     }
 
     if (source !== 'older' && scrollState.isNearBottom) {
@@ -964,23 +991,44 @@ export function renderMessagesPage(): RoutePage {
     scrollFrame = window.requestAnimationFrame(() => {
       scrollFrame = null;
       if (!active) return;
+      const curTop = thread.scrollTop;
+      const curHeight = thread.scrollHeight;
       const nearBottom = distanceFromBottom() <= NEAR_BOTTOM_DISTANCE;
-      if (!nearBottom && bottomPinFrame === null && bottomPinFrame2 === null) {
+      const scrolledUp = curTop < lastKnownScrollTop - 4;
+      const heightGrew = curHeight > lastKnownScrollHeight + 2;
+
+      if (bottomPinActive && !userScrollIntent) {
+        if (bottomPinFrame !== null || bottomPinFrame2 !== null) {
+          snapScrollToBottomNow();
+          setNearBottom(true);
+          return;
+        }
+        if (lastKnownScrollHeight > 0 && heightGrew && !scrolledUp) {
+          snapScrollToBottomNow();
+          setNearBottom(true);
+          return;
+        }
+      }
+
+      lastKnownScrollTop = curTop;
+      lastKnownScrollHeight = curHeight;
+      if (!nearBottom) {
         cancelBottomPin();
       }
       setNearBottom(nearBottom);
-      if (thread.scrollTop <= 32) void loadOlderMessages();
+      if (curTop <= 32) void loadOlderMessages();
     });
   }
 
   function handleUserScrollIntent(): void {
+    userScrollIntent = true;
     if (bottomPinActive) cancelBottomPin();
   }
 
   function handleThreadMediaLoad(): void {
     if (!active || scrollState.isLoadingOlder) return;
     if (scrollState.isNearBottom || bottomPinActive) {
-      thread.scrollTop = thread.scrollHeight;
+      snapScrollToBottomNow();
       setNearBottom(true);
     }
   }
@@ -1404,6 +1452,7 @@ export function renderMessagesPage(): RoutePage {
   };
 
   let composerResizeObserver: ResizeObserver | null = null;
+  let threadResizeObserver: ResizeObserver | null = null;
   if (typeof ResizeObserver !== 'undefined') {
     composerResizeObserver = new ResizeObserver(([entry]) => {
       const borderBoxHeight = entry?.borderBoxSize?.[0]?.blockSize;
@@ -1413,12 +1462,26 @@ export function renderMessagesPage(): RoutePage {
       if (height > 0) {
         page.style.setProperty('--messages-composer-height', `${height}px`);
         if (active && !scrollState.isLoadingOlder && (scrollState.isNearBottom || bottomPinActive)) {
-          thread.scrollTop = thread.scrollHeight;
+          snapScrollToBottomNow();
         }
       }
     });
     composerResizeObserver.observe(form);
+
+    threadResizeObserver = new ResizeObserver(() => {
+      if (active && !scrollState.isLoadingOlder && (scrollState.isNearBottom || bottomPinActive)) {
+        snapScrollToBottomNow();
+      }
+    });
+    threadResizeObserver.observe(thread);
   }
+
+  const handleViewportResize = () => {
+    if (active && !scrollState.isLoadingOlder && (scrollState.isNearBottom || bottomPinActive)) {
+      snapScrollToBottomNow();
+    }
+  };
+  window.visualViewport?.addEventListener('resize', handleViewportResize);
 
   const isTouchDevice = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
   messageInput.addEventListener('keydown', (e: KeyboardEvent) => {
@@ -1666,13 +1729,16 @@ export function renderMessagesPage(): RoutePage {
   if ('IntersectionObserver' in window) {
     observer = new IntersectionObserver(([entry]) => {
       if (!active) return;
-      if (!entry.isIntersecting && bottomPinActive && (bottomPinFrame !== null || bottomPinFrame2 !== null)) {
+      if (!entry.isIntersecting && bottomPinActive) {
+        if (!userScrollIntent) {
+          snapScrollToBottomNow();
+        }
         return;
       }
       setNearBottom(entry.isIntersecting);
     }, {
       root: thread,
-      threshold: 0.9,
+      threshold: 0,
     });
     observer.observe(bottomSentinel);
   }
@@ -1698,8 +1764,8 @@ export function renderMessagesPage(): RoutePage {
         }
         startPolling();
         void refreshLatestMessages().then(() => {
-          if (active && bottomPinActive && !hasReplyTarget) {
-            thread.scrollTop = thread.scrollHeight;
+          if (active && (bottomPinActive || scrollState.isNearBottom) && !hasReplyTarget) {
+            snapScrollToBottomNow();
             setNearBottom(true);
           }
         });
@@ -1754,6 +1820,8 @@ export function renderMessagesPage(): RoutePage {
       if (scrollFrame !== null) window.cancelAnimationFrame(scrollFrame);
       if (inputResizeFrame !== null) window.cancelAnimationFrame(inputResizeFrame);
       composerResizeObserver?.disconnect();
+      threadResizeObserver?.disconnect();
+      window.visualViewport?.removeEventListener('resize', handleViewportResize);
       observer?.disconnect();
       thread.removeEventListener('scroll', handleScroll);
       thread.removeEventListener('wheel', handleUserScrollIntent);

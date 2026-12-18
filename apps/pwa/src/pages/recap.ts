@@ -1,5 +1,7 @@
 import '../styles/20-pages/recap.css';
+import '../styles/20-pages/recap-slides.css';
 import { getRecap, getRecapPeriods, type RecapDto } from '../api/recap';
+import { openPolaroidCoverModal } from '../components/polaroid-cover';
 import { showToast } from '../components/toast';
 import { navigate, type RoutePage } from '../router';
 import { store } from '../store/index';
@@ -9,11 +11,74 @@ import { createSkeleton } from '../ui/feedback';
 import { createSegmentedControl } from '../ui/forms';
 import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
-import { getResolvedTheme } from '../ui/theme/index';
+import { getResolvedTheme, isReducedMotionActive } from '../ui/theme/index';
 import { createVnLineIcon, createVnVenueChip } from '../ui/vn-icon';
-import { renderRecapPosterBlob, triggerBlobDownload } from '../utils/recap-poster';
+import {
+  renderRecapPosterBlob,
+  triggerBlobDownload,
+  type RecapPosterTheme,
+} from '../utils/recap-poster';
 
 const SLIDE_COUNT = 6;
+const STORY_AUTO_MS = 6500;
+
+const CHAPTER_LABELS = [
+  '01 · Ấn phẩm kỷ niệm',
+  '02 · Nhịp khoảnh khắc',
+  '03 · Hương vị & Hành trình',
+  '04 · Ngôn ngữ cảm xúc',
+  '05 · Khoảnh khắc vàng',
+  '06 · Lưu giữ kỷ niệm',
+] as const;
+
+const POSTER_THEMES: ReadonlyArray<{ id: RecapPosterTheme; label: string }> = [
+  { id: 'cream', label: 'Giấy Kem' },
+  { id: 'obsidian', label: 'Đêm Than Chì' },
+  { id: 'sunset', label: 'Hoàng Hôn' },
+];
+
+function isTestOrReducedMotion(): boolean {
+  const env = (import.meta as unknown as { env?: { VITEST?: boolean; MODE?: string } }).env;
+  if (env?.VITEST || env?.MODE === 'test') return true;
+  if (isReducedMotionActive()) return true;
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true;
+  }
+  return false;
+}
+
+function escapeHtml(value: string | undefined): string {
+  return (value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function nameInitial(name: string): string {
+  const clean = name.trim();
+  return clean ? clean.charAt(0).toUpperCase() : '♥';
+}
+
+function animateCountUp(el: HTMLElement | null, target: number): void {
+  if (!el || target <= 0 || isTestOrReducedMotion()) {
+    if (el) el.textContent = String(target);
+    return;
+  }
+  const duration = 620;
+  const start = performance.now();
+  el.textContent = '0';
+  const step = (now: number) => {
+    if (!el.isConnected) return;
+    const t = Math.min(1, (now - start) / duration);
+    const eased = 1 - (1 - t) ** 3;
+    el.textContent = String(Math.round(target * eased));
+    if (t < 1) requestAnimationFrame(step);
+    else el.textContent = String(target);
+  };
+  requestAnimationFrame(step);
+}
 
 function getPreviousMonthKey(now: Date = new Date()): string {
   const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -47,11 +112,11 @@ export function renderHomeRecapNudge(now: Date = new Date()): HTMLElement {
       const card = document.createElement('div');
       card.className = 'p-home-recap-nudge';
       card.innerHTML = `
-        <button type="button" class="p-home-recap-nudge__body" aria-label="Mở nhìn lại ${recap.label}">
-          <span class="p-home-recap-nudge__emoji" aria-hidden="true">${recap.award.emoji}</span>
+        <button type="button" class="p-home-recap-nudge__body" aria-label="Mở nhìn lại ${escapeHtml(recap.label)}">
+          <span class="p-home-recap-nudge__emoji" aria-hidden="true">${escapeHtml(recap.award.emoji)}</span>
           <span class="p-home-recap-nudge__copy">
-            <strong>Nhìn lại ${recap.label} đã sẵn sàng!</strong>
-            <span>${recap.checkins.total} khoảnh khắc · Tải poster kỷ niệm 9:16</span>
+            <strong>Ấn phẩm ${escapeHtml(recap.label)} đã sẵn sàng!</strong>
+            <span>${recap.checkins.total} khoảnh khắc · Lướt Story & tải Poster 9:16</span>
           </span>
         </button>
         <button type="button" class="p-home-recap-nudge__close" aria-label="Đóng thông báo nhìn lại">
@@ -101,7 +166,15 @@ export function renderRecapPage(): RoutePage {
 
   let recapData: RecapDto | null = null;
   let activeSlide = 0;
+  let slideDir: 'next' | 'prev' = 'next';
+  let deckPhotoIdx = 0;
+  let posterTheme: RecapPosterTheme = getResolvedTheme(store.get().theme) === 'dark' ? 'obsidian' : 'cream';
   let loading = true;
+  let autoPlay = !isTestOrReducedMotion();
+  let isHeld = false;
+  let autoTimer: number | null = null;
+  let autoRemainingMs = STORY_AUTO_MS;
+  let autoStartedAt = 0;
 
   // Header
   const header = document.createElement('header');
@@ -118,11 +191,35 @@ export function renderRecapPage(): RoutePage {
     navigate('/app/memories');
   });
 
-  const titleEl = document.createElement('h1');
-  titleEl.className = 'p-recap-header__title';
-  titleEl.textContent = 'Nhìn lại yêu thương';
+  const titleCopy = document.createElement('div');
+  titleCopy.className = 'p-recap-header__copy';
+  titleCopy.innerHTML = `
+    <span class="p-recap-header__eyebrow">Love Monograph</span>
+    <h1 class="p-recap-header__title">Nhìn lại yêu thương</h1>
+  `;
 
-  header.append(backBtn, titleEl);
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'p-recap-play-btn';
+
+  function syncPlayButton(): void {
+    playBtn.classList.toggle('is-playing', autoPlay);
+    playBtn.setAttribute('aria-pressed', String(autoPlay));
+    playBtn.setAttribute('aria-label', autoPlay ? 'Tạm dừng tự động chuyển thẻ' : 'Phát tự động chuyển thẻ');
+    playBtn.innerHTML = autoPlay
+      ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>';
+  }
+  syncPlayButton();
+
+  playBtn.addEventListener('click', () => {
+    autoPlay = !autoPlay;
+    triggerHaptic('select');
+    syncPlayButton();
+    renderStage();
+  });
+
+  header.append(backBtn, titleCopy, playBtn);
 
   // Period selector bar
   const controls = document.createElement('div');
@@ -173,13 +270,62 @@ export function renderRecapPage(): RoutePage {
   // Story stage container
   const stage = document.createElement('main');
   stage.className = 'p-recap-stage';
+  stage.style.setProperty('--recap-story-ms', `${STORY_AUTO_MS}ms`);
 
   page.append(header, controls, stage);
+
+  function clearAutoTimer(): void {
+    if (autoTimer !== null) {
+      window.clearTimeout(autoTimer);
+      autoTimer = null;
+    }
+  }
+
+  function startAutoTimer(ms = STORY_AUTO_MS): void {
+    clearAutoTimer();
+    if (!autoPlay || isHeld || loading || !recapData || activeSlide >= SLIDE_COUNT - 1 || isTestOrReducedMotion()) {
+      return;
+    }
+    autoRemainingMs = ms;
+    autoStartedAt = Date.now();
+    autoTimer = window.setTimeout(() => {
+      autoTimer = null;
+      if (!page.isConnected || !autoPlay || isHeld) return;
+      goToSlide(activeSlide + 1, 'next');
+    }, ms);
+  }
+
+  function pauseForHold(): void {
+    if (isHeld) return;
+    isHeld = true;
+    stage.classList.add('is-held');
+    if (autoTimer !== null) {
+      const elapsed = Date.now() - autoStartedAt;
+      autoRemainingMs = Math.max(400, autoRemainingMs - elapsed);
+      clearAutoTimer();
+    }
+  }
+
+  function resumeFromHold(): void {
+    if (!isHeld) return;
+    isHeld = false;
+    stage.classList.remove('is-held');
+    if (autoPlay && activeSlide < SLIDE_COUNT - 1) {
+      startAutoTimer(autoRemainingMs);
+    }
+  }
+
+  function goToSlide(nextIndex: number, dir?: 'next' | 'prev'): void {
+    const clamped = Math.max(0, Math.min(SLIDE_COUNT - 1, nextIndex));
+    slideDir = dir ?? (clamped >= activeSlide ? 'next' : 'prev');
+    activeSlide = clamped;
+    triggerHaptic('select');
+    renderStage();
+  }
 
   function syncPeriodNavButtons(): void {
     const list = mode === 'year' ? years : months;
     const idx = list.indexOf(selectedPeriod);
-    // list is descending (newest at index 0) -> older is idx + 1, newer is idx - 1
     prevPeriodBtn.disabled = idx < 0 || idx >= list.length - 1;
     nextPeriodBtn.disabled = idx <= 0;
   }
@@ -204,65 +350,134 @@ export function renderRecapPage(): RoutePage {
     }
   });
 
+  function buildMasthead(data: RecapDto, slideIndex: number): HTMLElement {
+    const bar = document.createElement('div');
+    bar.className = 'p-recap-masthead';
+    bar.innerHTML = `
+      <span class="p-recap-masthead__chapter">${CHAPTER_LABELS[slideIndex]}</span>
+      <span>${escapeHtml(data.period)}</span>
+    `;
+    return bar;
+  }
+
+  function buildAvatarChip(name: string, avatarUrl?: string): HTMLElement {
+    const el = document.createElement('span');
+    el.className = 'p-recap-couple-avatar';
+    if (avatarUrl) {
+      const img = document.createElement('img');
+      img.src = avatarUrl;
+      img.alt = `Ảnh đại diện ${name}`;
+      img.decoding = 'async';
+      el.appendChild(img);
+    } else {
+      el.textContent = nameInitial(name);
+    }
+    return el;
+  }
+
   function buildSlideContent(data: RecapDto, slideIndex: number): HTMLElement {
     const card = document.createElement('section');
-    card.className = `p-recap-card p-recap-card--s${slideIndex + 1}`;
+    card.className = `p-recap-card p-recap-card--s${slideIndex + 1}${slideDir === 'prev' ? ' is-dir-prev' : ''}`;
     card.dataset.slideIndex = String(slideIndex);
+    card.appendChild(buildMasthead(data, slideIndex));
 
+    const body = document.createElement('div');
+    body.className = 'p-recap-card-body';
+
+    // ── Chapter 1: Editorial Monograph Cover ──
     if (slideIndex === 0) {
-      card.innerHTML = `
-        <span class="p-recap-eyebrow">Polaroid Wrapped</span>
-        <div class="p-recap-hero-emoji" aria-hidden="true">${data.award.emoji}</div>
-        <h2 class="p-recap-big-title">${data.label}</h2>
-        <p class="p-recap-sub">${data.couple.myName} & ${data.couple.partnerName}</p>
-        <div class="p-recap-pill-row">
-          ${data.couple.daysTogether > 0 ? `<span class="p-recap-gold-pill">${data.couple.daysTogether} ngày bên nhau</span>` : ''}
-          <span class="p-recap-soft-pill">${data.award.title}</span>
-        </div>
-        <p class="p-recap-foot-hint">${data.award.subtitle}</p>
+      const avatars = document.createElement('div');
+      avatars.className = 'p-recap-couple-ring';
+      avatars.append(
+        buildAvatarChip(data.couple.myName, data.couple.myAvatarUrl),
+        buildAvatarChip(data.couple.partnerName, data.couple.partnerAvatarUrl),
+      );
+      const heartPin = document.createElement('span');
+      heartPin.className = 'p-recap-couple-heart';
+      heartPin.setAttribute('aria-hidden', 'true');
+      heartPin.textContent = '♥';
+      avatars.appendChild(heartPin);
+
+      const copy = document.createElement('div');
+      copy.innerHTML = `
+        <h2 class="p-recap-big-title">${escapeHtml(data.label)}</h2>
+        <p class="p-recap-sub" style="margin-top:6px;">${escapeHtml(data.couple.myName)} &amp; ${escapeHtml(data.couple.partnerName)}</p>
       `;
+
+      const pills = document.createElement('div');
+      pills.className = 'p-recap-pill-row';
+      if (data.couple.daysTogether > 0) {
+        pills.innerHTML += `<span class="p-recap-gold-pill">${data.couple.daysTogether} ngày bên nhau</span>`;
+      }
+      if (data.checkins.activeDays && data.checkins.activeDays > 0) {
+        pills.innerHTML += `<span class="p-recap-soft-pill">${data.checkins.activeDays} ngày kết nối</span>`;
+      }
+
+      const seal = document.createElement('div');
+      seal.className = 'p-recap-award-seal';
+      seal.innerHTML = `
+        <span class="p-recap-award-seal__emoji" aria-hidden="true">${escapeHtml(data.award.emoji)}</span>
+        <div class="p-recap-award-seal__copy">
+          <strong>${escapeHtml(data.award.title)}</strong>
+          <span>${escapeHtml(data.award.subtitle)}</span>
+        </div>
+      `;
+
+      body.append(avatars, copy, pills, seal);
+      card.appendChild(body);
       return card;
     }
 
+    // ── Chapter 2: Rhythm of Moments ──
     if (slideIndex === 1) {
       const total = data.checkins.total;
       const myPct = total > 0 ? Math.round((data.checkins.myCount / total) * 100) : 50;
       const partnerPct = 100 - myPct;
-      card.innerHTML = `
-        <span class="p-recap-eyebrow">Nhịp khoảnh khắc</span>
-        <div class="p-recap-stat-hero">${total}</div>
-        <p class="p-recap-sub">khoảnh khắc đã lưu (${data.checkins.photos} ảnh · ${data.checkins.texts} ghi chú)</p>
+      const timeSlot = data.checkins.favoriteTimeSlot;
+      const thirdMetricLabel = timeSlot ? 'Khung giờ yêu' : 'Ngày kết nối';
+      const thirdMetricVal = timeSlot
+        ? `${timeSlot.emoji} ${timeSlot.label}`
+        : `${data.checkins.activeDays ?? 0} ngày`;
+
+      body.innerHTML = `
+        <div class="p-recap-stat-hero" data-count-target="${total}">${total}</div>
+        <p class="p-recap-sub">khoảnh khắc đã lưu · ${data.checkins.photos} ảnh Polaroid &amp; ${data.checkins.texts} ghi chú</p>
         <div class="p-recap-split">
           <div class="p-recap-split__labels">
-            <span>${data.couple.myName}: <strong>${data.checkins.myCount}</strong></span>
-            <span>${data.couple.partnerName}: <strong>${data.checkins.partnerCount}</strong></span>
+            <span>${escapeHtml(data.couple.myName)}: <strong>${data.checkins.myCount}</strong> (${myPct}%)</span>
+            <span>${escapeHtml(data.couple.partnerName)}: <strong>${data.checkins.partnerCount}</strong> (${partnerPct}%)</span>
           </div>
           <div class="p-recap-split__bar">
             <span class="p-recap-split__mine" style="width:${myPct}%"></span>
             <span class="p-recap-split__partner" style="width:${partnerPct}%"></span>
           </div>
         </div>
-        <div class="p-recap-mini-grid">
-          <div class="p-recap-mini-box">
-            <small>Chuỗi giữ lửa</small>
+        <div class="p-recap-archival-grid">
+          <div class="p-recap-archival-cell">
+            <small>Giữ lửa</small>
             <strong>🔥 ${data.couple.currentStreak} ngày</strong>
           </div>
-          <div class="p-recap-mini-box">
-            <small>Ngày rộn ràng nhất</small>
-            <strong>${data.checkins.busiestDay ? `${formatDateDdMmYyyy(data.checkins.busiestDay.date)} (${data.checkins.busiestDay.count})` : 'Đang chờ'}</strong>
+          <div class="p-recap-archival-cell">
+            <small>Rộn ràng nhất</small>
+            <strong>${data.checkins.busiestDay ? `${formatDateDdMmYyyy(data.checkins.busiestDay.date).slice(0, 5)} (${data.checkins.busiestDay.count})` : 'Đang chờ'}</strong>
+          </div>
+          <div class="p-recap-archival-cell">
+            <small>${thirdMetricLabel}</small>
+            <strong>${escapeHtml(thirdMetricVal)}</strong>
           </div>
         </div>
       `;
+      animateCountUp(body.querySelector('.p-recap-stat-hero'), total);
+      card.appendChild(body);
       return card;
     }
 
+    // ── Chapter 3: Taste & Wanderlust Passport ──
     if (slideIndex === 2) {
-      const headerHtml = document.createElement('div');
-      headerHtml.innerHTML = `
-        <span class="p-recap-eyebrow">Hương vị & Hành trình</span>
-        <h2 class="p-recap-slide-title">Những nơi hai đứa ghé qua</h2>
-      `;
-      card.appendChild(headerHtml);
+      const heading = document.createElement('h2');
+      heading.className = 'p-recap-slide-title';
+      heading.textContent = 'Những nơi hai đứa ghé qua';
+      body.appendChild(heading);
 
       const venuesWrap = document.createElement('div');
       venuesWrap.className = 'p-recap-venues';
@@ -272,23 +487,29 @@ export function renderRecapPage(): RoutePage {
         emptyV.textContent = 'Chưa gắn thẻ quán quen nào trong kỳ này — thử gắn "Đang ở đâu?" khi check-in nhé!';
         venuesWrap.appendChild(emptyV);
       } else {
-        for (const v of data.topVenues) {
+        data.topVenues.forEach((v, idx) => {
           const row = document.createElement('div');
-          row.className = 'p-recap-venue-row';
-          row.appendChild(createVnVenueChip({ id: v.venueId, name: v.venueName }, { size: 22 }));
+          row.className = `p-recap-venue-row${idx === 0 ? ' is-top' : ''}`;
+          const lead = document.createElement('div');
+          lead.className = 'p-recap-venue-lead';
+          const rank = document.createElement('span');
+          rank.className = 'p-recap-venue-rank';
+          rank.textContent = `#${idx + 1}`;
+          lead.append(rank, createVnVenueChip({ id: v.venueId, name: v.venueName }, { size: 22 }));
+
           const countEl = document.createElement('span');
           countEl.className = 'p-recap-venue-count';
           countEl.textContent = `${v.count} lần`;
-          row.appendChild(countEl);
+          row.append(lead, countEl);
           venuesWrap.appendChild(row);
-        }
+        });
       }
-      card.appendChild(venuesWrap);
+      body.appendChild(venuesWrap);
 
       const journeyBox = document.createElement('div');
       journeyBox.className = 'p-recap-journey-box';
       const jHead = document.createElement('strong');
-      jHead.textContent = `Hành trình yêu: ${data.journey.visitedCount}/${data.journey.totalPlaces} địa điểm đã đi`;
+      jHead.textContent = `Hộ chiếu Hành trình yêu · ${data.journey.visitedCount}/${data.journey.totalPlaces} địa điểm đã đi`;
       journeyBox.appendChild(jHead);
       if (data.journey.highlights.length > 0) {
         const chips = document.createElement('div');
@@ -304,75 +525,191 @@ export function renderRecapPage(): RoutePage {
         }
         journeyBox.appendChild(chips);
       }
-      card.appendChild(journeyBox);
+      body.appendChild(journeyBox);
+      card.appendChild(body);
       return card;
     }
 
+    // ── Chapter 4: Language of Love (Velvet Twilight) ──
     if (slideIndex === 3) {
-      const voiceLine = data.messages.voiceCount > 0
-        ? `Trong đó có ${data.messages.voiceCount} lời nhắn giọng nói (${Math.max(1, Math.round(data.messages.voiceTotalSeconds / 60))} phút nghe nhau)`
-        : `${data.couple.myName} gửi ${data.messages.myCount} · ${data.couple.partnerName} gửi ${data.messages.partnerCount}`;
-      card.innerHTML = `
-        <span class="p-recap-eyebrow">Ngôn ngữ cảm xúc</span>
+      const voicePill = data.messages.voiceCount > 0
+        ? `<div class="p-recap-voice-pill">🎙️ ${data.messages.voiceCount} lời nhắn giọng nói · ${Math.max(1, Math.round(data.messages.voiceTotalSeconds / 60))} phút nghe nhau</div>`
+        : `<p class="p-recap-foot-hint">${escapeHtml(data.couple.myName)} gửi ${data.messages.myCount} · ${escapeHtml(data.couple.partnerName)} gửi ${data.messages.partnerCount}</p>`;
+
+      const top1 = data.topEmojis[0];
+      const others = data.topEmojis.slice(1);
+
+      body.innerHTML = `
         <div class="p-recap-stat-hero">${data.messages.total}</div>
-        <p class="p-recap-sub">tin nhắn trao nhau · ${voiceLine}</p>
-        <div class="p-recap-emoji-ranks">
+        <p class="p-recap-sub">tin nhắn trao nhau trong ${escapeHtml(data.label)}</p>
+        ${voicePill}
+        <div class="p-recap-emoji-spotlight">
           ${
-            data.topEmojis.length > 0
-              ? data.topEmojis
-                  .map(
-                    (e, i) => `
-                  <div class="p-recap-emoji-pill${i === 0 ? ' is-top' : ''}">
-                    <span class="p-recap-emoji-glyph">${e.emoji}</span>
-                    <strong>${e.count}</strong>
-                  </div>`,
-                  )
-                  .join('')
-              : '<p class="p-recap-sub">Thả thêm nhiều emoji cho nhau nhé!</p>'
+            top1
+              ? `
+                <div class="p-recap-emoji-crown">
+                  <span class="p-recap-emoji-crown__glyph" aria-hidden="true">${escapeHtml(top1.emoji)}</span>
+                  <div class="p-recap-emoji-crown__copy">
+                    <small>Biểu tượng đặc trưng</small>
+                    <strong>Thả ${top1.count} lần cho nhau</strong>
+                  </div>
+                </div>
+                ${
+                  others.length > 0
+                    ? `<div class="p-recap-emoji-ranks">${others
+                        .map(
+                          (e) => `
+                          <span class="p-recap-emoji-pill">
+                            <span class="p-recap-emoji-glyph" aria-hidden="true">${escapeHtml(e.emoji)}</span>
+                            <span>${e.count}</span>
+                          </span>`,
+                        )
+                        .join('')}</div>`
+                    : ''
+                }
+              `
+              : '<p class="p-recap-sub">Thả thêm nhiều emoji cho nhau trong kỳ tới nhé!</p>'
           }
         </div>
       `;
+      animateCountUp(body.querySelector('.p-recap-stat-hero'), data.messages.total);
+      card.appendChild(body);
       return card;
     }
 
+    // ── Chapter 5: Interactive Scrapbook Polaroid Deck (Top 1..3 Photos) ──
     if (slideIndex === 4) {
-      card.innerHTML = `<span class="p-recap-eyebrow">Khoảnh khắc vàng</span>`;
-      const best = data.topPhotos[0];
-      if (!best) {
+      const photos = data.topPhotos;
+      if (photos.length === 0) {
+        const emptyTitle = document.createElement('h2');
+        emptyTitle.className = 'p-recap-slide-title';
+        emptyTitle.textContent = 'Trang ảnh còn đang chờ';
         const emptyP = document.createElement('p');
         emptyP.className = 'p-recap-sub';
-        emptyP.textContent = 'Chưa có ảnh Polaroid nào trong kỳ này. Chụp một tấm ngay hôm nay nhé!';
-        card.appendChild(emptyP);
-      } else {
-        const polaroid = document.createElement('div');
-        polaroid.className = 'p-recap-polaroid';
-        const img = document.createElement('img');
-        img.src = best.photoUrl;
-        img.alt = best.caption || 'Khoảnh khắc nổi bật nhất';
-        img.className = 'p-recap-polaroid__img';
-        const cap = document.createElement('p');
-        cap.className = 'p-recap-polaroid__cap';
-        cap.textContent = best.caption || `Bức ảnh được yêu thích nhất của ${best.ownerName}`;
-        const meta = document.createElement('small');
-        meta.className = 'p-recap-polaroid__meta';
-        meta.textContent = `${best.ownerName} · ${best.reactionCount} cảm xúc · ${best.replyCount} phản hồi`;
-        polaroid.append(img, cap, meta);
-        card.appendChild(polaroid);
+        emptyP.textContent = 'Chưa có ảnh Polaroid nào trong kỳ này. Chụp một khoảnh khắc ngay hôm nay nhé!';
+        body.append(emptyTitle, emptyP);
+        card.appendChild(body);
+        return card;
       }
+
+      const activeIdx = deckPhotoIdx % photos.length;
+      const current = photos[activeIdx]!;
+
+      const deck = document.createElement('div');
+      deck.className = 'p-recap-deck';
+      if (photos.length > 1) {
+        const ghost = document.createElement('div');
+        ghost.className = 'p-recap-deck-ghost';
+        ghost.setAttribute('aria-hidden', 'true');
+        deck.appendChild(ghost);
+      }
+
+      const polaroid = document.createElement('div');
+      polaroid.className = 'p-recap-polaroid';
+
+      const tape = document.createElement('span');
+      tape.className = 'p-recap-polaroid__tape';
+      tape.setAttribute('aria-hidden', 'true');
+
+      const imgBtn = document.createElement('button');
+      imgBtn.type = 'button';
+      imgBtn.className = 'p-recap-polaroid__img-btn';
+      imgBtn.setAttribute('aria-label', 'Phóng to ảnh khoảnh khắc nổi bật');
+      const img = document.createElement('img');
+      img.src = current.photoUrl;
+      img.alt = current.caption || 'Khoảnh khắc nổi bật nhất';
+      img.className = 'p-recap-polaroid__img';
+      img.decoding = 'async';
+      imgBtn.appendChild(img);
+      imgBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerHaptic('tap');
+        openPolaroidCoverModal({
+          imageUrl: current.photoUrl,
+          title: current.caption || `Khoảnh khắc của ${current.ownerName}`,
+          dateText: `${current.ownerName} · ${formatDateDdMmYyyy(current.createdAt.slice(0, 10))}`,
+          hasCustomCaption: Boolean(current.caption),
+          forceScratch: false,
+        });
+      });
+
+      const cap = document.createElement('p');
+      cap.className = 'p-recap-polaroid__cap';
+      cap.textContent = current.caption ? `“${current.caption}”` : `Bức ảnh được yêu thích nhất của ${current.ownerName}`;
+
+      const meta = document.createElement('small');
+      meta.className = 'p-recap-polaroid__meta';
+      meta.textContent = `${current.ownerName} · ${current.reactionCount} cảm xúc · ${current.replyCount} phản hồi`;
+
+      polaroid.append(tape, imgBtn, cap, meta);
+      deck.appendChild(polaroid);
+      body.appendChild(deck);
+
+      if (photos.length > 1) {
+        const cycleBtn = document.createElement('button');
+        cycleBtn.type = 'button';
+        cycleBtn.className = 'p-recap-deck-cycle';
+        cycleBtn.textContent = `Tấm ${activeIdx + 1}/${photos.length} · Chạm lật ảnh tiếp`;
+        cycleBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          deckPhotoIdx = (deckPhotoIdx + 1) % photos.length;
+          triggerHaptic('tap');
+          renderStage();
+        });
+        body.appendChild(cycleBtn);
+      }
+
+      card.appendChild(body);
       return card;
     }
 
-    // Slide 6: Summary + Export 9:16 PNG Poster
-    card.innerHTML = `
-      <span class="p-recap-eyebrow">Lưu giữ kỷ niệm</span>
-      <h2 class="p-recap-slide-title">${data.award.emoji} ${data.award.title}</h2>
-      <p class="p-recap-sub">${data.label} · ${data.checkins.total} khoảnh khắc · ${data.messages.total} tin nhắn</p>
-      <div class="p-recap-poster-summary">
-        <div><small>Bên nhau</small><strong>${data.couple.daysTogether} ngày</strong></div>
-        <div><small>Giữ lửa</small><strong>🔥 ${data.couple.currentStreak}</strong></div>
-        <div><small>Top cảm xúc</small><strong>${data.topEmojis[0]?.emoji || '❤️'}</strong></div>
+    // ── Chapter 6: Grand Finale — Live 9:16 Poster Studio + 3 Themes + Export ──
+    const topPhoto = data.topPhotos[0];
+    const miniPoster = document.createElement('div');
+    miniPoster.className = `p-recap-poster-preview p-recap-poster-preview--${posterTheme}`;
+    miniPoster.innerHTML = `
+      <div class="p-recap-poster-preview__top">
+        <span>CHECK IN LOVE</span>
+        <span>${escapeHtml(data.period)}</span>
+      </div>
+      <h3 class="p-recap-poster-preview__title">${escapeHtml(data.label)}</h3>
+      <div class="p-recap-poster-preview__frame">
+        ${
+          topPhoto
+            ? `<img class="p-recap-poster-preview__img" src="${escapeHtml(topPhoto.photoUrl)}" alt="${escapeHtml(topPhoto.caption || 'Ảnh bìa poster kỷ niệm')}" />`
+            : `<div class="p-recap-poster-preview__fallback" aria-hidden="true">${escapeHtml(data.award.emoji)}</div>`
+        }
+      </div>
+      <div class="p-recap-poster-preview__stats">
+        <div><strong>${data.checkins.total}</strong>ảnh</div>
+        <div><strong>${data.messages.total}</strong>tin nhắn</div>
+        <div><strong>🔥 ${data.couple.currentStreak}</strong>chuỗi</div>
       </div>
     `;
+
+    const themePicker = document.createElement('div');
+    themePicker.className = 'p-recap-theme-picker';
+    themePicker.setAttribute('role', 'radiogroup');
+    themePicker.setAttribute('aria-label', 'Chọn phong cách Poster 9:16');
+    for (const t of POSTER_THEMES) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `p-recap-theme-chip${posterTheme === t.id ? ' is-active' : ''}`;
+      btn.setAttribute('role', 'radio');
+      btn.setAttribute('aria-checked', String(posterTheme === t.id));
+      btn.dataset.posterTheme = t.id;
+      btn.innerHTML = `<span class="p-recap-theme-dot p-recap-theme-dot--${t.id}" aria-hidden="true"></span><span>${t.label}</span>`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        posterTheme = t.id;
+        triggerHaptic('select');
+        renderStage();
+      });
+      themePicker.appendChild(btn);
+    }
+
+    const exportRow = document.createElement('div');
+    exportRow.className = 'p-recap-export-row';
 
     const dlBtn = document.createElement('button');
     dlBtn.type = 'button';
@@ -382,24 +719,66 @@ export function renderRecapPage(): RoutePage {
       doneLabel: 'Đã lưu PNG!',
       variant: 'pill',
     });
-    dlBtn.addEventListener('click', () => {
+    dlBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
       triggerHaptic('tap');
       void dlCtrl.run(async () => {
         const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent-600').trim() || '#d9205f';
-        const isDark = getResolvedTheme(store.get().theme) === 'dark';
-        const blob = await renderRecapPosterBlob(data, { dark: isDark, accentHex });
-        triggerBlobDownload(blob, `check-in-love-recap-${data.period}.png`);
+        const blob = await renderRecapPosterBlob(data, {
+          theme: posterTheme,
+          dark: posterTheme === 'obsidian',
+          accentHex,
+        });
+        triggerBlobDownload(blob, `check-in-love-recap-${data.period}-${posterTheme}.png`);
         showToast('Đã xuất Poster 9:16 nét cao!', 'success');
       });
     });
-    card.appendChild(dlBtn);
+    exportRow.appendChild(dlBtn);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      const shareBtn = document.createElement('button');
+      shareBtn.type = 'button';
+      shareBtn.className = 'p-recap-share-btn';
+      shareBtn.innerHTML = `${iconMarkup('send', { size: 16 })}<span>Chia sẻ</span>`;
+      shareBtn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        triggerHaptic('tap');
+        try {
+          const accentHex = getComputedStyle(document.documentElement).getPropertyValue('--accent-600').trim() || '#d9205f';
+          const blob = await renderRecapPosterBlob(data, {
+            theme: posterTheme,
+            dark: posterTheme === 'obsidian',
+            accentHex,
+          });
+          const file = new File([blob], `check-in-love-recap-${data.period}.png`, { type: 'image/png' });
+          if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+            await navigator.share({
+              title: `Nhìn lại ${data.label} — Check IN Love`,
+              files: [file],
+            });
+          } else {
+            triggerBlobDownload(blob, `check-in-love-recap-${data.period}-${posterTheme}.png`);
+            showToast('Đã lưu ảnh để bạn chia sẻ!', 'success');
+          }
+        } catch (err) {
+          if ((err as DOMException)?.name !== 'AbortError') {
+            showToast('Chưa chia sẻ được, hãy bấm Tải Poster 9:16 nhé!', 'info');
+          }
+        }
+      });
+      exportRow.appendChild(shareBtn);
+    }
+
+    body.append(miniPoster, themePicker, exportRow);
+    card.appendChild(body);
     return card;
   }
 
   function renderStage(): void {
+    clearAutoTimer();
     stage.replaceChildren();
     if (loading) {
-      stage.appendChild(createSkeleton({ height: '420px' }));
+      stage.appendChild(createSkeleton({ height: '452px' }));
       return;
     }
     if (!recapData) {
@@ -414,7 +793,7 @@ export function renderRecapPage(): RoutePage {
     periodLabel.textContent = data.label;
     syncPeriodNavButtons();
 
-    // 6-segment story progress bar
+    // 6-segment animated story progress bar
     const progress = document.createElement('div');
     progress.className = 'p-recap-progress';
     progress.setAttribute('role', 'tablist');
@@ -422,37 +801,81 @@ export function renderRecapPage(): RoutePage {
     for (let i = 0; i < SLIDE_COUNT; i += 1) {
       const seg = document.createElement('button');
       seg.type = 'button';
-      seg.className = `p-recap-progress__seg${i < activeSlide ? ' is-done' : ''}${i === activeSlide ? ' is-active' : ''}`;
+      const isActive = i === activeSlide;
+      const segPlaying = isActive && autoPlay && activeSlide < SLIDE_COUNT - 1 && !isTestOrReducedMotion();
+      seg.className = `p-recap-progress__seg${i < activeSlide ? ' is-done' : ''}${isActive ? ' is-active' : ''}${segPlaying ? ' is-playing' : ''}`;
       seg.setAttribute('aria-label', `Thẻ ${i + 1}/${SLIDE_COUNT}`);
-      seg.setAttribute('aria-selected', String(i === activeSlide));
-      seg.addEventListener('click', () => {
-        activeSlide = i;
-        triggerHaptic('select');
-        renderStage();
-      });
+      seg.setAttribute('aria-selected', String(isActive));
+      const fill = document.createElement('span');
+      fill.className = 'p-recap-progress__fill';
+      seg.appendChild(fill);
+      seg.addEventListener('click', () => goToSlide(i));
       progress.appendChild(seg);
     }
 
+    const cardWrap = document.createElement('div');
+    cardWrap.className = 'p-recap-card-wrap';
     const slideEl = buildSlideContent(data, activeSlide);
 
-    // Touch swipe navigation on card
-    let touchStartX = 0;
+    // Spotify/IG Story gestures: hold-to-pause, swipe left/right, tap outer edges
+    let pointerDownX = 0;
+    let pointerDownY = 0;
+    let pointerDownTime = 0;
+    let holdTimer: number | null = null;
+
+    const clearHoldTimer = () => {
+      if (holdTimer !== null) {
+        window.clearTimeout(holdTimer);
+        holdTimer = null;
+      }
+    };
+
     slideEl.addEventListener('pointerdown', (e) => {
-      touchStartX = e.clientX;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, a, input')) return;
+      pointerDownX = e.clientX;
+      pointerDownY = e.clientY;
+      pointerDownTime = Date.now();
+      clearHoldTimer();
+      holdTimer = window.setTimeout(() => {
+        holdTimer = null;
+        pauseForHold();
+      }, 220);
     }, { passive: true });
+
     slideEl.addEventListener('pointerup', (e) => {
-      const dx = e.clientX - touchStartX;
-      if (Math.abs(dx) < 42) return;
-      if (dx < 0 && activeSlide < SLIDE_COUNT - 1) {
-        activeSlide += 1;
-        triggerHaptic('select');
-        renderStage();
-      } else if (dx > 0 && activeSlide > 0) {
-        activeSlide -= 1;
-        triggerHaptic('select');
-        renderStage();
+      const target = e.target as HTMLElement | null;
+      const wasHeld = isHeld;
+      clearHoldTimer();
+      resumeFromHold();
+      if (wasHeld || target?.closest('button, a, input')) return;
+
+      const dx = e.clientX - pointerDownX;
+      const dy = e.clientY - pointerDownY;
+      if (Math.abs(dx) >= 42 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0 && activeSlide < SLIDE_COUNT - 1) goToSlide(activeSlide + 1, 'next');
+        else if (dx > 0 && activeSlide > 0) goToSlide(activeSlide - 1, 'prev');
+        return;
+      }
+
+      // Quick tap on outer left/right edge navigates Story slides
+      const elapsed = Date.now() - pointerDownTime;
+      if (elapsed < 220 && Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+        const rect = slideEl.getBoundingClientRect();
+        if (rect.width > 0) {
+          const relX = (e.clientX - rect.left) / rect.width;
+          if (relX <= 0.24 && activeSlide > 0) goToSlide(activeSlide - 1, 'prev');
+          else if (relX >= 0.76 && activeSlide < SLIDE_COUNT - 1) goToSlide(activeSlide + 1, 'next');
+        }
       }
     }, { passive: true });
+
+    slideEl.addEventListener('pointercancel', () => {
+      clearHoldTimer();
+      resumeFromHold();
+    }, { passive: true });
+
+    cardWrap.appendChild(slideEl);
 
     const navRow = document.createElement('div');
     navRow.className = 'p-recap-slide-nav';
@@ -463,34 +886,55 @@ export function renderRecapPage(): RoutePage {
     prevSlideBtn.textContent = '← Thẻ trước';
     prevSlideBtn.disabled = activeSlide === 0;
     prevSlideBtn.addEventListener('click', () => {
-      if (activeSlide > 0) {
-        activeSlide -= 1;
-        triggerHaptic('select');
-        renderStage();
-      }
+      if (activeSlide > 0) goToSlide(activeSlide - 1, 'prev');
     });
 
     const slideCounter = document.createElement('span');
     slideCounter.className = 'p-recap-slide-counter';
-    slideCounter.textContent = `${activeSlide + 1} / ${SLIDE_COUNT}`;
+    slideCounter.textContent = `${String(activeSlide + 1).padStart(2, '0')} / ${String(SLIDE_COUNT).padStart(2, '0')}`;
 
     const nextSlideBtn = document.createElement('button');
     nextSlideBtn.type = 'button';
     nextSlideBtn.className = 'p-recap-slide-btn is-primary';
     nextSlideBtn.textContent = activeSlide === SLIDE_COUNT - 1 ? 'Xem lại đầu' : 'Tiếp theo →';
     nextSlideBtn.addEventListener('click', () => {
-      activeSlide = activeSlide >= SLIDE_COUNT - 1 ? 0 : activeSlide + 1;
-      triggerHaptic('select');
-      renderStage();
+      if (activeSlide >= SLIDE_COUNT - 1) goToSlide(0, 'prev');
+      else goToSlide(activeSlide + 1, 'next');
     });
 
     navRow.append(prevSlideBtn, slideCounter, nextSlideBtn);
-    stage.append(progress, slideEl, navRow);
+
+    const hint = document.createElement('p');
+    hint.className = 'p-recap-gesture-hint';
+    hint.textContent = activeSlide === SLIDE_COUNT - 1
+      ? 'Chọn phong cách Poster 9:16 và lưu về máy làm kỷ niệm nhé'
+      : 'Vuốt ngang, chạm mép trái/phải để chuyển · Nhấn giữ để tạm dừng';
+
+    stage.append(progress, cardWrap, navRow, hint);
+    startAutoTimer(STORY_AUTO_MS);
   }
 
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!page.isConnected || page.closest('[hidden]')) return;
+    if (event.key === 'ArrowRight' && activeSlide < SLIDE_COUNT - 1) {
+      goToSlide(activeSlide + 1, 'next');
+    } else if (event.key === 'ArrowLeft' && activeSlide > 0) {
+      goToSlide(activeSlide - 1, 'prev');
+    } else if (event.key === ' ' && (event.target as HTMLElement)?.tagName !== 'BUTTON') {
+      event.preventDefault();
+      autoPlay = !autoPlay;
+      syncPlayButton();
+      renderStage();
+    }
+  };
+  document.addEventListener('keydown', onKeyDown);
+
   async function loadRecap(period?: string): Promise<void> {
+    clearAutoTimer();
     loading = true;
     activeSlide = 0;
+    deckPhotoIdx = 0;
+    slideDir = 'next';
     renderStage();
     try {
       recapData = await getRecap(period || undefined);
@@ -530,7 +974,16 @@ export function renderRecapPage(): RoutePage {
         mode = /^\d{4}$/.test(urlPeriod) ? 'year' : 'month';
         modeSeg.setValue(mode);
         void loadRecap(selectedPeriod);
+      } else {
+        startAutoTimer(STORY_AUTO_MS);
       }
+    },
+    deactivate: () => {
+      clearAutoTimer();
+    },
+    destroy: () => {
+      clearAutoTimer();
+      document.removeEventListener('keydown', onKeyDown);
     },
   };
 }

@@ -3,6 +3,95 @@ import type { RecapDto } from '../api/recap';
 export const RECAP_POSTER_WIDTH = 1080;
 export const RECAP_POSTER_HEIGHT = 1920;
 
+export type RecapPosterTheme = 'cream' | 'obsidian' | 'sunset';
+
+interface PosterPalette {
+  bgTop: string;
+  bgBottom: string;
+  glowA: string;
+  glowB: string;
+  paper: string;
+  polaroidFrame: string;
+  polaroidInk: string;
+  polaroidSub: string;
+  ink: string;
+  inkSub: string;
+  hairline: string;
+  accent: string;
+  sealBg: string;
+  sealInk: string;
+  sealBorder: string;
+  tapeBg: string;
+  grainRgb: string;
+}
+
+function resolvePalette(theme: RecapPosterTheme, accentHex?: string): PosterPalette {
+  if (theme === 'obsidian') {
+    const accent = accentHex || '#ff6ea1';
+    return {
+      bgTop: '#121218',
+      bgBottom: '#0a0a0e',
+      glowA: 'rgba(255, 110, 161, 0.22)',
+      glowB: 'rgba(242, 204, 96, 0.14)',
+      paper: '#1a1a22',
+      polaroidFrame: '#fbf8f4',
+      polaroidInk: '#1f0f15',
+      polaroidSub: '#6b4d57',
+      ink: '#f7f5f0',
+      inkSub: '#b8b5c2',
+      hairline: 'rgba(255, 255, 255, 0.15)',
+      accent,
+      sealBg: '#342912',
+      sealInk: '#ffe694',
+      sealBorder: 'rgba(255, 230, 148, 0.5)',
+      tapeBg: 'rgba(255, 234, 167, 0.42)',
+      grainRgb: '255, 255, 255',
+    };
+  }
+  if (theme === 'sunset') {
+    const accent = accentHex || '#c61d56';
+    return {
+      bgTop: '#ffd9e6',
+      bgBottom: '#ffe9cf',
+      glowA: 'rgba(255, 102, 153, 0.34)',
+      glowB: 'rgba(255, 198, 128, 0.42)',
+      paper: 'rgba(255, 250, 246, 0.88)',
+      polaroidFrame: '#fffdf9',
+      polaroidInk: '#251019',
+      polaroidSub: '#6d4452',
+      ink: '#251019',
+      inkSub: '#6a3e4d',
+      hairline: 'rgba(115, 36, 65, 0.18)',
+      accent,
+      sealBg: '#251019',
+      sealInk: '#ffe9b0',
+      sealBorder: '#251019',
+      tapeBg: 'rgba(255, 255, 255, 0.56)',
+      grainRgb: '60, 20, 35',
+    };
+  }
+  const accent = accentHex || '#c91e5a';
+  return {
+    bgTop: '#faf4ec',
+    bgBottom: '#f2e6dc',
+    glowA: 'rgba(255, 166, 198, 0.3)',
+    glowB: 'rgba(255, 222, 168, 0.35)',
+    paper: '#fffdf9',
+    polaroidFrame: '#ffffff',
+    polaroidInk: '#1f0f15',
+    polaroidSub: '#6b4d57',
+    ink: '#1f0f15',
+    inkSub: '#5e3d49',
+    hairline: 'rgba(31, 15, 21, 0.15)',
+    accent,
+    sealBg: '#ffeaa7',
+    sealInk: '#1f0f15',
+    sealBorder: '#1f0f15',
+    tapeBg: 'rgba(255, 230, 168, 0.62)',
+    grainRgb: '31, 15, 21',
+  };
+}
+
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -30,6 +119,20 @@ function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: num
   return `${out}…`;
 }
 
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): void {
+  const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  const drawW = img.naturalWidth * scale;
+  const drawH = img.naturalHeight * scale;
+  ctx.drawImage(img, x + (w - drawW) / 2, y + (h - drawH) / 2, drawW, drawH);
+}
+
 async function loadImageViaFetch(url: string): Promise<HTMLImageElement | null> {
   try {
     const res = await fetch(url, { mode: 'cors', credentials: 'omit' });
@@ -53,9 +156,23 @@ async function loadImageViaFetch(url: string): Promise<HTMLImageElement | null> 
   }
 }
 
+function drawSubtleGrain(ctx: CanvasRenderingContext2D, grainRgb: string): void {
+  ctx.save();
+  ctx.fillStyle = `rgba(${grainRgb}, 0.032)`;
+  let seed = 1337;
+  for (let i = 0; i < 900; i += 1) {
+    seed = (seed * 16807) % 2147483647;
+    const gx = seed % RECAP_POSTER_WIDTH;
+    seed = (seed * 16807) % 2147483647;
+    const gy = seed % RECAP_POSTER_HEIGHT;
+    ctx.fillRect(gx, gy, 2.5, 2.5);
+  }
+  ctx.restore();
+}
+
 export async function renderRecapPosterBlob(
   data: RecapDto,
-  options: { dark?: boolean; accentHex?: string } = {},
+  options: { dark?: boolean; accentHex?: string; theme?: RecapPosterTheme } = {},
 ): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = RECAP_POSTER_WIDTH;
@@ -65,172 +182,272 @@ export async function renderRecapPosterBlob(
     throw new Error('Trình duyệt không hỗ trợ xuất ảnh Canvas');
   }
 
-  const dark = Boolean(options.dark);
-  const accent = options.accentHex || (dark ? '#ff6ea1' : '#d9205f');
-  const bg = dark ? '#0f0f12' : '#f8e2e7';
-  const paper = dark ? '#1b1b20' : '#fff8f4';
-  const ink = dark ? '#f7f7fa' : '#1f0f15';
-  const inkSub = dark ? '#b8b8c4' : '#593944';
-  const stroke = dark ? '#ded7e0' : '#1f0f15';
-  const goldBg = dark ? '#3e3213' : '#ffeaa7';
-  const goldInk = dark ? '#ffe487' : '#1f0f15';
+  const theme: RecapPosterTheme = options.theme ?? (options.dark ? 'obsidian' : 'cream');
+  const p = resolvePalette(theme, options.accentHex);
 
-  // 1. Background + radial ambient glow
-  ctx.fillStyle = bg;
+  // 1. Editorial gradient backdrop + dual ambient glows + subtle print grain
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, RECAP_POSTER_HEIGHT);
+  bgGrad.addColorStop(0, p.bgTop);
+  bgGrad.addColorStop(1, p.bgBottom);
+  ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, RECAP_POSTER_WIDTH, RECAP_POSTER_HEIGHT);
 
-  const glow = ctx.createRadialGradient(880, 180, 40, 880, 180, 620);
-  glow.addColorStop(0, dark ? 'rgba(255, 110, 161, 0.22)' : 'rgba(255, 130, 174, 0.34)');
-  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glow;
+  const glow1 = ctx.createRadialGradient(900, 210, 40, 900, 210, 620);
+  glow1.addColorStop(0, p.glowA);
+  glow1.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow1;
   ctx.fillRect(0, 0, RECAP_POSTER_WIDTH, RECAP_POSTER_HEIGHT);
 
-  // 2. Header
-  ctx.fillStyle = accent;
-  ctx.font = '700 28px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText('CHECK IN LOVE · POLAROID WRAPPED', 84, 128);
+  const glow2 = ctx.createRadialGradient(160, 1520, 40, 160, 1520, 560);
+  glow2.addColorStop(0, p.glowB);
+  glow2.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glow2;
+  ctx.fillRect(0, 0, RECAP_POSTER_WIDTH, RECAP_POSTER_HEIGHT);
 
-  ctx.fillStyle = ink;
-  ctx.font = '700 74px "Fraunces Variable", Georgia, serif';
-  ctx.fillText(truncateText(ctx, data.label, 912), 84, 214);
+  drawSubtleGrain(ctx, p.grainRgb);
 
-  ctx.fillStyle = inkSub;
-  ctx.font = '600 32px "Be Vietnam Pro", system-ui, sans-serif';
-  const coupleLine = `${data.couple.myName} & ${data.couple.partnerName}${
-    data.couple.daysTogether > 0 ? `  ·  ${data.couple.daysTogether} ngày bên nhau` : ''
-  }`;
-  ctx.fillText(truncateText(ctx, coupleLine, 912), 84, 272);
+  // 2. Magazine Masthead Row + Hairlines
+  const margin = 76;
+  const contentW = RECAP_POSTER_WIDTH - margin * 2;
 
-  // 3. Polaroid Hero Card
-  const cardX = 84;
-  const cardY = 324;
-  const cardW = 912;
-  const cardH = 740;
-
-  ctx.fillStyle = stroke;
-  drawRoundedRect(ctx, cardX + 10, cardY + 10, cardW, cardH, 36);
-  ctx.fill();
-
-  ctx.fillStyle = paper;
-  drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 36);
-  ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = stroke;
+  ctx.strokeStyle = p.hairline;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(margin, 94);
+  ctx.lineTo(margin + contentW, 94);
   ctx.stroke();
 
-  const imgX = cardX + 28;
-  const imgY = cardY + 28;
-  const imgW = cardW - 56;
-  const imgH = 560;
+  ctx.fillStyle = p.accent;
+  ctx.font = '700 22px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillText('SỐ ĐẶC BIỆT  ·  NHÌN LẠI YÊU THƯƠNG', margin, 134);
 
-  const topPhoto = data.topPhotos[0];
-  const loadedImg = topPhoto?.photoUrl ? await loadImageViaFetch(topPhoto.photoUrl) : null;
+  ctx.fillStyle = p.inkSub;
+  ctx.font = '600 22px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(data.period, margin + contentW, 134);
+  ctx.textAlign = 'left';
+
+  ctx.beginPath();
+  ctx.moveTo(margin, 154);
+  ctx.lineTo(margin + contentW, 154);
+  ctx.stroke();
+
+  // Editorial Display Title
+  ctx.fillStyle = p.ink;
+  ctx.font = 'italic 700 84px "Fraunces Variable", Georgia, serif';
+  ctx.fillText(truncateText(ctx, data.label, contentW), margin, 250);
+
+  ctx.fillStyle = p.inkSub;
+  ctx.font = '600 30px "Be Vietnam Pro", system-ui, sans-serif';
+  const coupleLine = `${data.couple.myName} & ${data.couple.partnerName}${
+    data.couple.daysTogether > 0 ? `   ·   ${data.couple.daysTogether} ngày bên nhau` : ''
+  }`;
+  ctx.fillText(truncateText(ctx, coupleLine, contentW), margin, 304);
+
+  // 3. Scrapbook Polaroid Stack (Primary photo + subtle secondary peek + washi tape)
+  const [heroImg, secondImg] = await Promise.all([
+    data.topPhotos[0]?.photoUrl ? loadImageViaFetch(data.topPhotos[0].photoUrl) : Promise.resolve(null),
+    data.topPhotos[1]?.photoUrl ? loadImageViaFetch(data.topPhotos[1].photoUrl) : Promise.resolve(null),
+  ]);
+
+  if (secondImg && secondImg.naturalWidth > 0) {
+    ctx.save();
+    ctx.translate(650, 690);
+    ctx.rotate(0.09);
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.18)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 14;
+    ctx.fillStyle = p.polaroidFrame;
+    drawRoundedRect(ctx, -230, -270, 460, 540, 22);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    drawRoundedRect(ctx, -206, -246, 412, 412, 12);
+    ctx.clip();
+    drawCoverImage(ctx, secondImg, -206, -246, 412, 412);
+    ctx.restore();
+  }
+
+  // Primary Polaroid tilted gently
+  ctx.save();
+  ctx.translate(540, 725);
+  ctx.rotate(-0.024);
+
+  const polW = 796;
+  const polH = 716;
+  const px = -polW / 2;
+  const py = -polH / 2;
+
+  ctx.shadowColor = theme === 'obsidian' ? 'rgba(0, 0, 0, 0.55)' : 'rgba(42, 16, 28, 0.2)';
+  ctx.shadowBlur = 44;
+  ctx.shadowOffsetY = 20;
+  ctx.fillStyle = p.polaroidFrame;
+  drawRoundedRect(ctx, px, py, polW, polH, 28);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+
+  const photoPad = 28;
+  const imgX = px + photoPad;
+  const imgY = py + photoPad;
+  const imgW = polW - photoPad * 2;
+  const imgH = 544;
 
   ctx.save();
-  drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 24);
+  drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 18);
   ctx.clip();
-  if (loadedImg && loadedImg.naturalWidth > 0 && loadedImg.naturalHeight > 0) {
-    const scale = Math.max(imgW / loadedImg.naturalWidth, imgH / loadedImg.naturalHeight);
-    const drawW = loadedImg.naturalWidth * scale;
-    const drawH = loadedImg.naturalHeight * scale;
-    ctx.drawImage(loadedImg, imgX + (imgW - drawW) / 2, imgY + (imgH - drawH) / 2, drawW, drawH);
+  if (heroImg && heroImg.naturalWidth > 0 && heroImg.naturalHeight > 0) {
+    drawCoverImage(ctx, heroImg, imgX, imgY, imgW, imgH);
   } else {
-    const fallbackGrad = ctx.createLinearGradient(imgX, imgY, imgX + imgW, imgY + imgH);
-    fallbackGrad.addColorStop(0, dark ? '#2a1c28' : '#ffd8e6');
-    fallbackGrad.addColorStop(1, dark ? '#1f2333' : '#ffeaa7');
-    ctx.fillStyle = fallbackGrad;
+    const fb = ctx.createLinearGradient(imgX, imgY, imgX + imgW, imgY + imgH);
+    fb.addColorStop(0, theme === 'obsidian' ? '#2c1e2a' : '#ffd5e5');
+    fb.addColorStop(1, theme === 'obsidian' ? '#23283c' : '#ffe8b5');
+    ctx.fillStyle = fb;
     ctx.fillRect(imgX, imgY, imgW, imgH);
-    ctx.fillStyle = ink;
-    ctx.font = '700 112px system-ui, sans-serif';
+    ctx.fillStyle = p.polaroidInk;
+    ctx.font = '700 116px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(data.award.emoji || '💕', imgX + imgW / 2, imgY + imgH / 2 + 24);
+    ctx.fillText(data.award.emoji || '💕', imgX + imgW / 2, imgY + imgH / 2 + 34);
     ctx.textAlign = 'left';
   }
   ctx.restore();
 
-  ctx.fillStyle = ink;
-  ctx.font = '600 32px "Fraunces Variable", Georgia, serif';
+  // Caption & signature inside Polaroid chin
+  const topPhoto = data.topPhotos[0];
+  ctx.fillStyle = p.polaroidInk;
+  ctx.font = 'italic 600 32px "Fraunces Variable", Georgia, serif';
   const captionText = topPhoto?.caption?.trim() || `${data.award.emoji} ${data.award.title}`;
-  ctx.fillText(truncateText(ctx, captionText, imgW - 16), imgX + 8, imgY + imgH + 62);
+  ctx.fillText(truncateText(ctx, `“${captionText}”`, imgW - 12), imgX + 6, imgY + imgH + 58);
 
-  ctx.fillStyle = inkSub;
-  ctx.font = '500 24px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillStyle = p.polaroidSub;
+  ctx.font = '600 22px "Be Vietnam Pro", system-ui, sans-serif';
   const subText = topPhoto
-    ? `Khoảnh khắc nổi bật của ${topPhoto.ownerName} · ${topPhoto.reactionCount} cảm xúc`
+    ? `Khoảnh khắc của ${topPhoto.ownerName}  ·  ${topPhoto.reactionCount} cảm xúc  ·  ${topPhoto.replyCount} lời nhắn`
     : data.award.subtitle;
-  ctx.fillText(truncateText(ctx, subText, imgW - 16), imgX + 8, imgY + imgH + 104);
+  ctx.fillText(truncateText(ctx, subText, imgW - 12), imgX + 6, imgY + imgH + 98);
 
-  // 4. 2x2 Stat Sticker Cards
+  // Translucent Washi Tape strip at top center of Polaroid
+  ctx.save();
+  ctx.translate(0, py + 4);
+  ctx.rotate(0.03);
+  ctx.fillStyle = p.tapeBg;
+  drawRoundedRect(ctx, -92, -22, 184, 44, 6);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+
+  // 4. Editorial 2x2 Archival Metrics Block (Hairline grid — Kinfolk / Strava monograph vibe)
+  const gridY = 1138;
+  const gridH = 386;
+  ctx.fillStyle = p.paper;
+  drawRoundedRect(ctx, margin, gridY, contentW, gridH, 30);
+  ctx.fill();
+  ctx.strokeStyle = p.hairline;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Inner cross hairlines
+  const midX = margin + contentW / 2;
+  const midY = gridY + gridH / 2;
+  ctx.beginPath();
+  ctx.moveTo(midX, gridY + 28);
+  ctx.lineTo(midX, gridY + gridH - 28);
+  ctx.moveTo(margin + 28, midY);
+  ctx.lineTo(margin + contentW - 28, midY);
+  ctx.stroke();
+
   const stats = [
-    { label: 'KHOẢNH KHẮC', value: String(data.checkins.total), hint: `${data.checkins.photos} ảnh Polaroid` },
-    { label: 'TIN NHẮN', value: String(data.messages.total), hint: data.messages.voiceCount > 0 ? `${data.messages.voiceCount} lời nhắn giọng nói` : 'Nhịp trò chuyện hai đứa' },
-    { label: 'CHUỖI GIỮ LỬA', value: `${data.couple.currentStreak} ngày`, hint: 'Ngọn lửa đang cháy' },
     {
-      label: 'QUÁN QUEN / ĐIỂM HẸN',
-      value: data.topVenues[0]?.venueName || `${data.journey.visitedCount} điểm`,
-      hint: data.topVenues[0] ? `${data.topVenues[0].count} lần check-in` : 'Trên Hành trình yêu',
+      index: '01',
+      label: 'KHOẢNH KHẮC',
+      value: String(data.checkins.total),
+      hint: `${data.checkins.photos} ảnh · ${data.checkins.texts} ghi chú`,
+    },
+    {
+      index: '02',
+      label: 'TIN NHẮN',
+      value: String(data.messages.total),
+      hint:
+        data.messages.voiceCount > 0
+          ? `${data.messages.voiceCount} lời nhắn giọng nói`
+          : `${data.couple.myName} ${data.messages.myCount} · ${data.couple.partnerName} ${data.messages.partnerCount}`,
+    },
+    {
+      index: '03',
+      label: 'CHUỖI GIỮ LỬA',
+      value: `${data.couple.currentStreak} ngày`,
+      hint: data.checkins.favoriteTimeSlot
+        ? `Hay check-in: ${data.checkins.favoriteTimeSlot.label}`
+        : 'Ngọn lửa vẫn đang cháy',
+    },
+    {
+      index: '04',
+      label: data.topVenues[0] ? 'QUÁN QUEN NHẤT' : 'HÀNH TRÌNH YÊU',
+      value: data.topVenues[0]?.venueName || `${data.journey.visitedCount}/${data.journey.totalPlaces} điểm`,
+      hint: data.topVenues[0]
+        ? `Ghé chung ${data.topVenues[0].count} lần`
+        : 'Những nơi hai đứa đặt chân',
     },
   ];
 
-  const boxW = 440;
-  const boxH = 194;
-  const gap = 32;
-  const gridY = 1114;
-
+  const cellW = contentW / 2;
+  const cellH = gridH / 2;
   stats.forEach((stat, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
-    const x = cardX + col * (boxW + gap);
-    const y = gridY + row * (boxH + gap);
+    const cx = margin + col * cellW + 34;
+    const cy = gridY + row * cellH + 46;
 
-    ctx.fillStyle = stroke;
-    drawRoundedRect(ctx, x + 6, y + 6, boxW, boxH, 26);
-    ctx.fill();
+    ctx.fillStyle = p.accent;
+    ctx.font = '700 20px "Be Vietnam Pro", system-ui, sans-serif';
+    ctx.fillText(`${stat.index} / ${stat.label}`, cx, cy);
 
-    ctx.fillStyle = paper;
-    drawRoundedRect(ctx, x, y, boxW, boxH, 26);
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = stroke;
-    ctx.stroke();
+    ctx.fillStyle = p.ink;
+    ctx.font = '700 46px "Fraunces Variable", Georgia, serif';
+    ctx.fillText(truncateText(ctx, stat.value, cellW - 64), cx, cy + 66);
 
-    ctx.fillStyle = accent;
-    ctx.font = '700 21px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(stat.label, x + 28, y + 48);
-
-    ctx.fillStyle = ink;
-    ctx.font = '700 44px "Fraunces Variable", Georgia, serif';
-    ctx.fillText(truncateText(ctx, stat.value, boxW - 56), x + 28, y + 114);
-
-    ctx.fillStyle = inkSub;
+    ctx.fillStyle = p.inkSub;
     ctx.font = '500 22px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(truncateText(ctx, stat.hint, boxW - 56), x + 28, y + 158);
+    ctx.fillText(truncateText(ctx, stat.hint, cellW - 64), cx, cy + 112);
   });
 
-  // 5. Award & Top Emojis Banner
-  const awardY = 1568;
-  ctx.fillStyle = goldBg;
-  drawRoundedRect(ctx, cardX, awardY, cardW, 184, 30);
+  // 5. Award Ribbon & Top Emojis Seal
+  const sealY = 1564;
+  const sealH = 196;
+  ctx.fillStyle = p.sealBg;
+  drawRoundedRect(ctx, margin, sealY, contentW, sealH, 30);
   ctx.fill();
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = p.sealBorder;
   ctx.stroke();
 
-  ctx.fillStyle = goldInk;
-  ctx.font = '700 34px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText(truncateText(ctx, `${data.award.emoji}  ${data.award.title}`, cardW - 64), cardX + 32, awardY + 66);
+  ctx.fillStyle = p.sealInk;
+  ctx.font = '700 20px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillText('DANH HIỆU KỲ NÀY', margin + 36, sealY + 46);
 
-  ctx.font = '500 24px "Be Vietnam Pro", system-ui, sans-serif';
-  const emojiLine = data.topEmojis.length > 0
-    ? `Top cảm xúc: ${data.topEmojis.map((e) => `${e.emoji} ${e.count}`).join('   ')}`
-    : data.award.subtitle;
-  ctx.fillText(truncateText(ctx, emojiLine, cardW - 64), cardX + 32, awardY + 128);
+  ctx.font = '700 36px "Fraunces Variable", Georgia, serif';
+  ctx.fillText(truncateText(ctx, `${data.award.emoji}  ${data.award.title}`, contentW - 72), margin + 36, sealY + 100);
 
-  // 6. Footer signature
-  ctx.fillStyle = inkSub;
   ctx.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('Check IN Love  ·  couple.io.vn', RECAP_POSTER_WIDTH / 2, 1846);
+  const emojiSummary = data.topEmojis.length > 0
+    ? `Ngôn ngữ cảm xúc:   ${data.topEmojis.slice(0, 5).map((e) => `${e.emoji} ${e.count}`).join('   ')}`
+    : data.award.subtitle;
+  ctx.fillText(truncateText(ctx, emojiSummary, contentW - 72), margin + 36, sealY + 154);
+
+  // 6. Editorial Colophon Footer
+  ctx.strokeStyle = p.hairline;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(margin, 1806);
+  ctx.lineTo(margin + contentW, 1806);
+  ctx.stroke();
+
+  ctx.fillStyle = p.inkSub;
+  ctx.font = '600 22px "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillText('CHECK IN LOVE', margin, 1852);
+  ctx.textAlign = 'right';
+  ctx.fillText('COUPLE.IO.VN', margin + contentW, 1852);
   ctx.textAlign = 'left';
 
   return new Promise<Blob>((resolve, reject) => {

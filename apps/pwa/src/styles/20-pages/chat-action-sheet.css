@@ -1,0 +1,301 @@
+/* ============================================================
+   20-pages/chat-action-sheet.css — Liquid Glass Long-Press Message Board
+   Floating 2-piece glass surface (Reaction Pill + Action Board) backed by
+   WebGL2 GlassCard refraction with crisp frosted CSS fallback.
+   ============================================================ */
+
+@layer ui-sdk, theme, legacy, tokens, base, components, utilities;
+
+@layer components {
+  .c-sheet.c-msg-action-sheet {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-top: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0 12px calc(14px + var(--android-nav-bar, var(--safe-bottom)));
+    overflow: visible;
+  }
+
+  .c-sheet.c-msg-action-sheet > .c-sheet__handle-zone {
+    padding: 6px 0 8px;
+  }
+
+  .c-sheet.c-msg-action-sheet > .c-sheet__handle-zone .c-sheet__handle {
+    width: 44px;
+    height: 5px;
+    background-color: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  }
+
+  [data-theme='dark'] .c-sheet.c-msg-action-sheet > .c-sheet__handle-zone .c-sheet__handle {
+    background-color: rgba(255, 255, 255, 0.44);
+  }
+
+  .c-sheet.c-msg-action-sheet > .c-sheet__body {
+    overflow: visible;
+  }
+
+  .c-msg-sheet-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 2px 6px;
+  }
+
+  /* ── Shared Liquid Glass Surface Fallback (replaced seamlessly when WebGL2 draws) ── */
+  .c-msg-sheet-reacts,
+  .c-msg-sheet-board {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(
+      165deg,
+      rgba(255, 252, 253, 0.78) 0%,
+      rgba(255, 245, 249, 0.64) 100%
+    );
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(185%);
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      inset 0 -1px 0 rgba(120, 45, 72, 0.08),
+      0 14px 36px rgba(31, 15, 21, 0.16),
+      0 4px 12px rgba(31, 15, 21, 0.08);
+    transition: background-color 180ms ease, border-color 180ms ease;
+  }
+
+  [data-theme='dark'] .c-msg-sheet-reacts,
+  [data-theme='dark'] .c-msg-sheet-board {
+    background: linear-gradient(
+      165deg,
+      rgba(44, 44, 52, 0.76) 0%,
+      rgba(26, 26, 32, 0.66) 100%
+    );
+    border-color: rgba(255, 255, 255, 0.18);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+      0 18px 44px rgba(0, 0, 0, 0.48),
+      0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+
+  /* Khi GlassCard WebGL2 đã vẽ khung hình thật → nhường hoàn toàn nền, viền & bóng cho WebGL2 */
+  .c-msg-sheet-reacts.has-lg-card-ready,
+  .c-msg-sheet-board.has-lg-card-ready {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  /* ── 1. Floating Liquid Glass Reaction Pill ────────────────── */
+  .c-msg-sheet-reacts {
+    border-radius: var(--radius-pill);
+    padding: 6px 8px;
+  }
+
+  .c-msg-sheet-reacts__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .c-msg-sheet-react-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    border: 0;
+    background: transparent;
+    font-size: 21px;
+    line-height: 1;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      transform var(--duration-fast) var(--ease-spring),
+      background-color var(--duration-fast) var(--ease-standard);
+  }
+
+  .c-msg-sheet-react-btn:active {
+    transform: scale(1.22);
+  }
+
+  .c-msg-sheet-react-btn.is-selected {
+    background-color: color-mix(in srgb, var(--accent-500) 18%, rgba(255, 255, 255, 0.55));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-600) 35%, transparent);
+  }
+
+  [data-theme='dark'] .c-msg-sheet-react-btn.is-selected {
+    background-color: color-mix(in srgb, var(--accent-500) 28%, rgba(255, 255, 255, 0.1));
+  }
+
+  .c-msg-sheet-react-more {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(120, 45, 72, 0.14);
+    background-color: rgba(255, 255, 255, 0.52);
+    color: var(--ink-1);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--duration-fast) var(--ease-spring), background-color var(--duration-fast) ease;
+  }
+
+  [data-theme='dark'] .c-msg-sheet-react-more {
+    border-color: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.12);
+    color: var(--ink-1);
+  }
+
+  .c-msg-sheet-react-more[aria-expanded='true'] {
+    transform: rotate(45deg);
+    background-color: var(--accent-600);
+    border-color: transparent;
+    color: var(--accent-on-solid);
+  }
+
+  /* ── 2. Floating Liquid Glass Contextual Action Board ──────── */
+  .c-msg-sheet-board {
+    border-radius: 28px;
+    padding: 8px 10px;
+  }
+
+  .c-msg-sheet-board__inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .c-msg-sheet-emoji-slot[hidden],
+  .c-msg-sheet-list[hidden] {
+    display: none;
+  }
+
+  .c-msg-sheet-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .c-msg-sheet-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 11px 12px;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+    color: var(--ink-1);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: background-color var(--duration-instant) ease, transform var(--duration-instant) ease;
+  }
+
+  .c-msg-sheet-row + .c-msg-sheet-row {
+    position: relative;
+  }
+
+  .c-msg-sheet-row + .c-msg-sheet-row::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    background-color: rgba(120, 45, 72, 0.1);
+    pointer-events: none;
+  }
+
+  [data-theme='dark'] .c-msg-sheet-row + .c-msg-sheet-row::before {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .c-msg-sheet-row:hover,
+  .c-msg-sheet-row:active {
+    background-color: rgba(120, 45, 72, 0.08);
+  }
+
+  [data-theme='dark'] .c-msg-sheet-row:hover,
+  [data-theme='dark'] .c-msg-sheet-row:active {
+    background-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .c-msg-sheet-row:active {
+    transform: scale(0.985);
+  }
+
+  .c-msg-sheet-row.is-danger {
+    color: var(--color-danger);
+  }
+
+  .c-msg-sheet-row__icon {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  .c-msg-sheet-row__label {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ── Shared Photo Album Picker inside Action Sheet ─────────── */
+  .c-msg-album-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .c-msg-album-picker__hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+    text-align: center;
+    padding: 8px 0;
+  }
+
+  .c-msg-album-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+
+  .c-msg-album-count {
+    font-size: var(--text-xs);
+    color: var(--ink-3);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .c-msg-album-create {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-subtle);
+  }
+}

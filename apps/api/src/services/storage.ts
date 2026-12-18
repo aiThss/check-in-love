@@ -251,6 +251,30 @@ export async function saveGeneratedImageBytes(
   return { url, storagePath: key };
 }
 
+const MAX_THUMB_UPLOAD_BYTES = 512 * 1024; // 512 KB
+
+export async function saveUploadedThumbnail(
+  bucket: R2Bucket | undefined,
+  storagePath: string,
+  file: File,
+): Promise<void> {
+  if (!bucket || !storagePath || file.size <= 0 || file.size > MAX_THUMB_UPLOAD_BYTES) return;
+  try {
+    const buffer = await file.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+    const detected = detectImageType(bytes, file.type || '', file.name);
+    if (!detected) return;
+    await bucket.put(`thumbs/${storagePath}`, bytes, {
+      httpMetadata: {
+        contentType: detected.mime,
+        cacheControl: 'private, max-age=21600, immutable',
+      },
+    });
+  } catch {
+    // Thumbnail storage is best-effort; full image remains authoritative
+  }
+}
+
 export async function deleteStoredFile(
   bucket: R2Bucket | undefined,
   storagePathOrUrl: string | null | undefined,
@@ -286,6 +310,9 @@ export async function deleteStoredFile(
   if (!key) return;
   try {
     await bucket.delete(key);
+    if (!key.startsWith('thumbs/')) {
+      await bucket.delete(`thumbs/${key}`).catch(() => {});
+    }
   } catch {
     // Non-fatal storage cleanup error
   }

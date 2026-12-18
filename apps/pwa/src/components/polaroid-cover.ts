@@ -2,6 +2,7 @@ import '../styles/polaroid-cover.css';
 import '../styles/20-pages/checkin-venue.css';
 import { createVnVenueChip } from '../ui/vn-icon';
 import { createVoicePlayer, stopActiveVoicePlayback } from '../ui/voice-player';
+import { getCachedThumbObjectUrl } from '../utils/memory-image-loader';
 
 export interface PolaroidCoverOptions {
   imageUrl: string;
@@ -103,7 +104,7 @@ function getLatestImageCandidates(): HTMLImageElement[] {
 function isLatestSurpriseImage(imageUrl: string): boolean {
   const normalizedTarget = normalizeImageUrl(imageUrl);
   return getLatestImageCandidates().some((image) => {
-    const source = image.currentSrc || image.src;
+    const source = image.dataset.fullSrc || image.currentSrc || image.src;
     return normalizeImageUrl(source) === normalizedTarget;
   });
 }
@@ -174,7 +175,10 @@ function syncScratchPills(): void {
 
     pill.hidden = !latest;
     pill.setAttribute('aria-hidden', latest ? 'false' : 'true');
-    pill.classList.toggle('is-opened', Boolean(image && readRevealState(image.currentSrc || image.src)));
+    pill.classList.toggle(
+      'is-opened',
+      Boolean(image && readRevealState(image.dataset.fullSrc || image.currentSrc || image.src)),
+    );
 
     if (latest) {
       pill.setAttribute('role', 'button');
@@ -226,7 +230,7 @@ function openPillSurprise(pill: Element): void {
   const venueId = (image.dataset.venueId || '').trim();
   const venueName = (image.dataset.venueName || '').trim();
   openPolaroidCoverModal({
-    imageUrl: image.currentSrc || image.src,
+    imageUrl: image.dataset.fullSrc || image.currentSrc || image.src,
     title: copy.title,
     dateText: copy.dateText,
     hasCustomCaption: copy.hasCustomCaption,
@@ -538,7 +542,7 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
   if (venue === undefined && typeof document !== 'undefined') {
     const normalizedTarget = normalizeImageUrl(imageUrl);
     const taggedImg = Array.from(document.querySelectorAll<HTMLImageElement>('img[data-venue-id]')).find(
-      (candidate) => normalizeImageUrl(candidate.currentSrc || candidate.src) === normalizedTarget,
+      (candidate) => normalizeImageUrl(candidate.dataset.fullSrc || candidate.currentSrc || candidate.src) === normalizedTarget,
     );
     const taggedId = (taggedImg?.dataset.venueId || '').trim();
     if (taggedId) {
@@ -575,6 +579,13 @@ export function openPolaroidCoverModal(options: PolaroidCoverOptions): { close: 
 
   const image = document.createElement('img');
   image.className = 'polaroid-stage-photo';
+  const cachedThumb = getCachedThumbObjectUrl(imageUrl);
+  if (cachedThumb) {
+    stage.style.backgroundImage = `url("${cachedThumb}")`;
+    stage.style.backgroundSize = 'cover';
+    stage.style.backgroundPosition = 'center';
+  }
+  image.decoding = 'async';
   image.src = imageUrl;
   image.alt = title;
 

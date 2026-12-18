@@ -7,9 +7,35 @@ import {
   verifyUserOwnsStorageKey,
 } from '../services/media-signing';
 import type { HonoAppEnv } from '../types/hono';
+import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/errors';
 
 export const mediaRoutes = new Hono<HonoAppEnv>();
+
+const MEDIA_BROWSER_CACHE_CONTROL = 'private, max-age=21600, immutable';
+const EDGE_CACHE_CONTROL = 'public, max-age=604800, immutable';
+
+function getEdgeCache(): Cache | null {
+  try {
+    const g = globalThis as unknown as { caches?: { default?: Cache } };
+    return g.caches?.default ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function buildEdgeCacheRequest(cacheKeyPath: string): Request {
+  return new Request(`https://media-cache.couple.internal/${cacheKeyPath}`, { method: 'GET' });
+}
+
+function matchesIfNoneMatch(ifNoneMatch: string | undefined, etag: string | null): boolean {
+  if (!ifNoneMatch || !etag) return false;
+  const cleanTarget = etag.replace(/^W\//, '').replace(/^"|"$/g, '');
+  return ifNoneMatch
+    .split(',')
+    .map((part) => part.trim().replace(/^W\//, '').replace(/^"|"$/g, ''))
+    .some((candidate) => candidate === '*' || candidate === cleanTarget);
+}
 
 function sanitizeFilename(rawName: string | undefined, fallbackKey: string): string {
   const extMatch = fallbackKey.match(/\.([a-z0-9]{2,5})$/i);
@@ -118,9 +144,55 @@ mediaRoutes.get('/media/s/:exp/:sig/*', async (c) => {
     return new Response(rangedObj.body, { status: 206, headers });
   }
 
-  const obj = await c.env.STORAGE.get(key);
+  const wantThumb = c.req.query('w') === '480';
+  const ifNoneMatch = c.req.header('if-none-match');
+  const edgeCache = getEdgeCache();
+  const edgeCacheReq = edgeCache
+    ? buildEdgeCacheRequest(`${wantThumb ? 'w480' : 'full'}/${encodeURIComponent(key)}`)
+    : null;
+
+  if (edgeCache && edgeCacheReq) {
+    try {
+      const cached = await edgeCache.match(edgeCacheReq);
+      if (cached) {
+        const cachedEtag = cached.headers.get('etag');
+        if (matchesIfNoneMatch(ifNoneMatch, cachedEtag)) {
+          return new Response(null, {
+            status: 304,
+            headers: {
+              'cache-control': MEDIA_BROWSER_CACHE_CONTROL,
+              ...(cachedEtag ? { etag: cachedEtag } : {}),
+              'cross-origin-resource-policy': 'cross-origin',
+            },
+          });
+        }
+        const hitHeaders = new Headers(cached.headers);
+        hitHeaders.set('cache-control', MEDIA_BROWSER_CACHE_CONTROL);
+        hitHeaders.set('x-media-cache', 'HIT');
+        return new Response(cached.body, { status: 200, headers: hitHeaders });
+      }
+    } catch {
+      // Edge cache lookup failure is non-fatal; fall through to R2
+    }
+  }
+
+  let obj = wantThumb ? await c.env.STORAGE.get(`thumbs/${key}`) : null;
+  if (!obj) {
+    obj = await c.env.STORAGE.get(key);
+  }
   if (!obj) {
     return c.json({ error: 'Không tìm thấy ảnh', message: 'Không tìm thấy ảnh', code: 'NOT_FOUND' }, 404);
+  }
+
+  if (obj.httpEtag && matchesIfNoneMatch(ifNoneMatch, obj.httpEtag)) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        'cache-control': MEDIA_BROWSER_CACHE_CONTROL,
+        etag: obj.httpEtag,
+        'cross-origin-resource-policy': 'cross-origin',
+      },
+    });
   }
 
   const headers = new Headers();
@@ -132,13 +204,27 @@ mediaRoutes.get('/media/s/:exp/:sig/*', async (c) => {
   if (typeof obj.size === 'number') {
     headers.set('content-length', String(obj.size));
   }
-  headers.set('cache-control', 'private, max-age=1800');
+  headers.set('cache-control', MEDIA_BROWSER_CACHE_CONTROL);
   if (obj.httpEtag) headers.set('etag', obj.httpEtag);
   headers.set('x-content-type-options', 'nosniff');
   headers.set('cross-origin-resource-policy', 'cross-origin');
   headers.set('x-robots-tag', 'noindex, nofollow, noimageindex');
 
-  return new Response(obj.body, { status: 200, headers });
+  const response = new Response(obj.body, { status: 200, headers });
+
+  // Populate Cloudflare PoP Edge Cache asynchronously after HMAC verification
+  if (edgeCache && edgeCacheReq && typeof obj.size === 'number' && obj.size > 0 && obj.size <= 5 * 1024 * 1024) {
+    try {
+      const cacheHeaders = new Headers(headers);
+      cacheHeaders.set('cache-control', EDGE_CACHE_CONTROL);
+      const cacheCopy = new Response(response.clone().body, { status: 200, headers: cacheHeaders });
+      await runInBackground(c, edgeCache.put(edgeCacheReq, cacheCopy).catch(() => {}));
+    } catch {
+      // Ignore tee/cache errors in minimal runtimes
+    }
+  }
+
+  return response;
 });
 
 /**

@@ -76,7 +76,16 @@ describe('Signed Private Media Gateway & Web Hardening', () => {
     expect(okRes.status).toBe(200);
     expect(okRes.headers.get('Content-Type')).toBe('image/jpeg');
     expect(okRes.headers.get('Cache-Control')).toContain('private');
+    expect(okRes.headers.get('Cache-Control')).toContain('immutable');
     expect(okRes.headers.get('X-Robots-Tag')).toContain('noindex');
+
+    // Sibling thumbnail `?w=480` serves thumbs/<key> when present
+    const thumbBytes = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+    await storage.put(`thumbs/${key}`, thumbBytes, { httpMetadata: { contentType: 'image/webp' } });
+    const thumbRes = await app.request(`http://localhost${parsedSigned.pathname}${parsedSigned.search}&w=480`, {}, env);
+    expect(thumbRes.status).toBe(200);
+    expect(thumbRes.headers.get('Content-Type')).toBe('image/webp');
+    expect(new Uint8Array(await thumbRes.arrayBuffer())).toEqual(thumbBytes);
 
     // Tampered signature -> 403
     const tamperedPath = parsedSigned.pathname.replace(/\/api\/media\/s\/(\d+)\/[^/]+\//, '/api/media/s/$1/tamperedSig0000000000000000000000/');

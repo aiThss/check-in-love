@@ -30,6 +30,7 @@ vi.mock('../components/camera', () => ({
   openCamera: vi.fn(),
   openGallery: vi.fn(),
   processImage: vi.fn(),
+  createThumbnailFile: vi.fn().mockResolvedValue(null),
   revokePreviewUrl: vi.fn(),
 }));
 
@@ -82,6 +83,11 @@ describe('Check-in v2 composer & close navigation', () => {
     const scratchToggle = page.querySelector<HTMLButtonElement>('.checkin-scratch-toggle');
     expect(scratchToggle?.getAttribute('aria-pressed')).toBe('true');
     expect(page.querySelector('#surprise-text-input')).not.toBeNull();
+
+    // Caption input is embedded Locket-style inside the photo frame and ambient audio recorder is removed
+    expect(page.querySelector('.p-checkin-polaroid #caption-input')).not.toBeNull();
+    expect(page.querySelector('.p-checkin-audio-box')).toBeNull();
+    expect(page.querySelector('.p-checkin-audio-trigger')).toBeNull();
 
     scratchToggle?.click();
     const toggled = page.querySelector<HTMLButtonElement>('.checkin-scratch-toggle');

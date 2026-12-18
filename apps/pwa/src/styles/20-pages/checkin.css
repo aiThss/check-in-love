@@ -1,5 +1,5 @@
 /* ============================================================
-   20-pages/checkin.css — Editorial + Sticker Check-in Composer
+   20-pages/checkin.css — Editorial + Locket-Style Check-in Composer
    ============================================================ */
 
 @layer components {
@@ -16,16 +16,8 @@
     overflow-x: clip;
   }
 
-  .p-checkin-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .p-checkin-header__copy {
-    min-width: 0;
-  }
-
+  .p-checkin-header { display: flex; align-items: center; gap: var(--space-3); }
+  .p-checkin-header__copy { min-width: 0; }
   .p-checkin-header__copy h1 {
     font-family: var(--font-display);
     font-size: clamp(19px, 5.2vw, 22px);
@@ -35,11 +27,7 @@
     color: var(--text-primary);
     white-space: nowrap;
   }
-
-  .p-checkin-header__copy p {
-    font-size: var(--text-xs);
-    color: var(--text-secondary);
-  }
+  .p-checkin-header__copy p { font-size: var(--text-xs); color: var(--text-secondary); }
 
   .p-checkin-tabs {
     display: flex;
@@ -68,11 +56,7 @@
     cursor: pointer;
     transition: transform var(--dur-instant) var(--ease-standard), background-color var(--dur-fast) var(--ease-standard);
   }
-
-  .p-checkin-tab.active {
-    background: var(--accent-500);
-    color: var(--text-on-accent);
-  }
+  .p-checkin-tab.active { background: var(--accent-500); color: var(--text-on-accent); }
 
   .p-checkin-card {
     padding: var(--space-4);
@@ -104,11 +88,7 @@
     align-items: center;
     justify-content: center;
   }
-
-  .p-checkin-polaroid.has-photo {
-    background: #000000;
-    border-color: var(--ink-stroke-color);
-  }
+  .p-checkin-polaroid.has-photo { background: #000000; border-color: var(--ink-stroke-color); }
 
   .p-checkin-polaroid__img {
     position: absolute;
@@ -124,7 +104,7 @@
     inset: 0;
     pointer-events: none;
     background:
-      linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent 42%),
+      linear-gradient(to top, rgba(0, 0, 0, 0.56), transparent 44%),
       linear-gradient(to bottom, rgba(0, 0, 0, 0.36), transparent 24%);
   }
 
@@ -135,8 +115,8 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 14px;
-    padding: 24px;
+    gap: 10px;
+    padding: 20px 22px 68px;
     text-align: center;
     color: #ffffff;
   }
@@ -145,46 +125,74 @@
     filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.28));
     transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .p-checkin-polaroid:active .photo-composer-library-art { transform: scale(0.95) rotate(-2deg); }
 
-  .p-checkin-polaroid:active .photo-composer-library-art {
-    transform: scale(0.95) rotate(-2deg);
-  }
-
-  .p-checkin-polaroid .photo-composer-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-  }
-
-  .p-checkin-polaroid .photo-composer-copy strong {
-    font-size: clamp(16px, 4.4vw, 19px);
-    line-height: 1.2;
-    color: #ffffff;
-  }
-
-  .p-checkin-polaroid .photo-composer-copy span {
-    color: rgba(255, 255, 255, 0.78);
-    font-size: 13px;
-    line-height: 1.35;
-  }
+  .p-checkin-polaroid .photo-composer-copy { display: flex; flex-direction: column; gap: 3px; }
+  .p-checkin-polaroid .photo-composer-copy strong { font-size: clamp(16px, 4.4vw, 19px); line-height: 1.2; color: #ffffff; }
+  .p-checkin-polaroid .photo-composer-copy span { color: rgba(255, 255, 255, 0.78); font-size: 13px; line-height: 1.35; }
 
   .p-checkin-polaroid__topbar {
     position: absolute;
     top: 12px;
+    left: 12px;
     right: 12px;
-    z-index: 2;
-  }
-
-  .p-checkin-polaroid__actions {
-    position: absolute;
-    bottom: 14px;
-    left: 14px;
-    right: 14px;
     display: flex;
-    justify-content: center;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
     z-index: 2;
   }
+
+  /* ── Locket-style In-Photo Caption Pill + Retake Button Dock ── */
+  .p-checkin-polaroid__dock {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    z-index: 3;
+  }
+  .p-checkin-polaroid__dock--empty { justify-content: center; }
+
+  .p-checkin-locket-pill {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    background: rgba(16, 16, 20, 0.56);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .p-checkin-locket-pill:focus-within {
+    background: rgba(16, 16, 20, 0.78);
+    border-color: rgba(255, 255, 255, 0.58);
+  }
+  .p-checkin-polaroid__dock--empty .p-checkin-locket-pill { max-width: 268px; }
+
+  .p-checkin-locket-input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    caret-color: #ff6ea1;
+  }
+  .p-checkin-locket-input::placeholder { color: rgba(255, 255, 255, 0.84); font-weight: 600; }
+  .p-checkin-locket-input:focus { text-align: left; }
 
   .p-checkin-polaroid .photo-composer-actions-empty {
     position: static;
@@ -198,9 +206,9 @@
   .p-checkin-polaroid .photo-action-button {
     border: 1px solid rgba(255, 255, 255, 0.24);
     color: #ffffff;
-    background: rgba(0, 0, 0, 0.44);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    background: rgba(16, 16, 20, 0.52);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     cursor: pointer;
     transition: transform 150ms ease, background-color 150ms ease;
   }
@@ -226,21 +234,29 @@
     white-space: nowrap;
   }
 
+  .p-checkin-polaroid .p-checkin-top-pill,
+  .p-checkin-polaroid .p-checkin-retake-btn {
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12.5px;
+    flex-shrink: 0;
+  }
+  .p-checkin-polaroid .p-checkin-retake-btn { height: 40px; padding: 0 13px; }
+
   .p-checkin-polaroid .photo-action-button.primary {
     background: linear-gradient(135deg, #ff478d 0%, #ff1c6b 100%);
     border-color: rgba(255, 255, 255, 0.45);
     box-shadow: 0 8px 20px rgba(255, 28, 107, 0.38);
   }
-
   .p-checkin-polaroid .photo-action-button:active,
-  .p-checkin-polaroid .photo-icon-button:active {
-    transform: scale(0.95);
-  }
+  .p-checkin-polaroid .photo-icon-button:active { transform: scale(0.95); }
 
-  .checkin-scratch-message .c-input {
-    padding: 10px 14px;
-    font-size: 13.5px;
-  }
+  .checkin-scratch-message .c-input { padding: 10px 14px; font-size: 13.5px; }
 
   .p-checkin-empty {
     padding: var(--space-5);
@@ -250,7 +266,6 @@
     text-align: center;
     gap: var(--space-3);
   }
-
   .p-checkin-empty__lens {
     width: 76px;
     height: 76px;
@@ -262,18 +277,8 @@
     display: grid;
     place-items: center;
   }
-
-  .p-checkin-empty__copy strong {
-    display: block;
-    font-family: var(--font-display);
-    font-size: var(--text-lg);
-    color: var(--text-primary);
-  }
-
-  .p-checkin-empty__copy span {
-    font-size: var(--text-xs);
-    color: var(--text-secondary);
-  }
+  .p-checkin-empty__copy strong { display: block; font-family: var(--font-display); font-size: var(--text-lg); color: var(--text-primary); }
+  .p-checkin-empty__copy span { font-size: var(--text-xs); color: var(--text-secondary); }
 
   .p-checkin-scratch {
     width: 100%;
@@ -290,26 +295,9 @@
     cursor: pointer;
     transition: background-color var(--duration-fast) ease, border-color var(--duration-fast) ease;
   }
-
-  .p-checkin-scratch.is-on {
-    border-color: var(--accent-500);
-    background: var(--accent-100);
-    color: var(--text-primary);
-  }
-
-  .p-checkin-scratch__lead {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: var(--text-sm);
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-
-  .p-checkin-scratch.is-on .p-checkin-scratch__lead svg {
-    color: var(--accent-700);
-  }
-
+  .p-checkin-scratch.is-on { border-color: var(--accent-500); background: var(--accent-100); color: var(--text-primary); }
+  .p-checkin-scratch__lead { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-sm); font-weight: 700; color: var(--text-primary); }
+  .p-checkin-scratch.is-on .p-checkin-scratch__lead svg { color: var(--accent-700); }
   .p-checkin-scratch__pill {
     padding: 4px 10px;
     border-radius: var(--radius-pill);
@@ -320,29 +308,11 @@
     color: var(--text-secondary);
     flex-shrink: 0;
   }
+  .p-checkin-scratch.is-on .p-checkin-scratch__pill { background: var(--accent-600); border-color: transparent; color: var(--accent-on-solid); }
 
-  .p-checkin-scratch.is-on .p-checkin-scratch__pill {
-    background: var(--accent-600);
-    border-color: transparent;
-    color: var(--accent-on-solid);
-  }
-
-  .p-checkin-chips {
-    display: flex;
-    gap: 8px;
-    overflow-x: auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-
-  .p-checkin-chips > .c-chip {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  .p-checkin-chips::-webkit-scrollbar {
-    display: none;
-  }
+  .p-checkin-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .p-checkin-chips > .c-chip { flex: 0 0 auto; white-space: nowrap; }
+  .p-checkin-chips::-webkit-scrollbar { display: none; }
 
   .p-checkin-submit {
     position: fixed;
@@ -357,20 +327,9 @@
     box-shadow: var(--sticker-shadow), 0 12px 28px var(--accent-glow);
   }
 
-  .p-checkin-ring {
-    width: 20px;
-    height: 20px;
-    animation: cilSpin 0.9s linear infinite;
-  }
+  .p-checkin-ring { width: 20px; height: 20px; animation: cilSpin 0.9s linear infinite; }
 
-  .p-heart-burst-layer {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: var(--z-toast);
-    overflow: hidden;
-  }
-
+  .p-heart-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-toast); overflow: hidden; }
   .p-burst-svg {
     position: absolute;
     color: var(--accent-500);
@@ -379,13 +338,7 @@
   }
 
   @keyframes pCheckinBurst {
-    0% {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
-    }
-    100% {
-      opacity: 0;
-      transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, -80px))) scale(var(--scale, 1)) rotate(var(--rot, 15deg));
-    }
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.4) rotate(0deg); }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, -80px))) scale(var(--scale, 1)) rotate(var(--rot, 15deg)); }
   }
 }

@@ -11,6 +11,13 @@ export interface RecapTopPhoto {
   replyCount: number;
 }
 
+export interface RecapTimeSlot {
+  key: 'morning' | 'afternoon' | 'evening' | 'night';
+  label: string;
+  emoji: string;
+  count: number;
+}
+
 export interface RecapDto {
   period: string;
   kind: 'month' | 'year';
@@ -18,6 +25,8 @@ export interface RecapDto {
   couple: {
     myName: string;
     partnerName: string;
+    myAvatarUrl?: string;
+    partnerAvatarUrl?: string;
     daysTogether: number;
     currentStreak: number;
   };
@@ -28,6 +37,8 @@ export interface RecapDto {
     myCount: number;
     partnerCount: number;
     busiestDay: { date: string; count: number } | null;
+    activeDays?: number;
+    favoriteTimeSlot?: RecapTimeSlot | null;
   };
   messages: {
     total: number;
@@ -36,6 +47,7 @@ export interface RecapDto {
     voiceCount: number;
     voiceTotalSeconds: number;
   };
+  totalReactions?: number;
   topEmojis: Array<{ emoji: string; count: number }>;
   topVenues: Array<{ venueId: string; venueName: string; count: number }>;
   journey: {

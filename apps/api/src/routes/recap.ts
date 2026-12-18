@@ -27,6 +27,13 @@ export interface RecapTopPhoto {
   replyCount: number;
 }
 
+export interface RecapTimeSlot {
+  key: 'morning' | 'afternoon' | 'evening' | 'night';
+  label: string;
+  emoji: string;
+  count: number;
+}
+
 export interface RecapDto {
   period: string;
   kind: 'month' | 'year';
@@ -34,6 +41,8 @@ export interface RecapDto {
   couple: {
     myName: string;
     partnerName: string;
+    myAvatarUrl?: string;
+    partnerAvatarUrl?: string;
     daysTogether: number;
     currentStreak: number;
   };
@@ -44,6 +53,8 @@ export interface RecapDto {
     myCount: number;
     partnerCount: number;
     busiestDay: { date: string; count: number } | null;
+    activeDays?: number;
+    favoriteTimeSlot?: RecapTimeSlot | null;
   };
   messages: {
     total: number;
@@ -52,6 +63,7 @@ export interface RecapDto {
     voiceCount: number;
     voiceTotalSeconds: number;
   };
+  totalReactions?: number;
   topEmojis: Array<{ emoji: string; count: number }>;
   topVenues: Array<{ venueId: string; venueName: string; count: number }>;
   journey: {
@@ -142,6 +154,24 @@ function isoToVnDateKey(iso: string): string {
   if (Number.isNaN(ts)) return iso.slice(0, 10);
   return getVNDateKey(new Date(ts));
 }
+
+function isoToVnHour(iso: string): number | null {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return null;
+  return new Date(ts + VN_OFFSET_MS).getUTCHours();
+}
+
+const TIME_SLOTS: ReadonlyArray<{
+  key: RecapTimeSlot['key'];
+  label: string;
+  emoji: string;
+  match: (hour: number) => boolean;
+}> = [
+  { key: 'morning', label: 'Buổi sáng', emoji: '🌅', match: (h) => h >= 5 && h < 11 },
+  { key: 'afternoon', label: 'Buổi chiều', emoji: '☀️', match: (h) => h >= 11 && h < 17 },
+  { key: 'evening', label: 'Chiều tối', emoji: '🌇', match: (h) => h >= 17 && h < 22 },
+  { key: 'night', label: 'Đêm muộn', emoji: '🌙', match: (h) => h >= 22 || h < 5 },
+];
 
 function pickCoupleAward(stats: {
   totalCheckins: number;
@@ -252,9 +282,9 @@ recapRoutes.get('/recap', authenticate, async (c) => {
 
   const [couple, members, checkins, journeyRow] = await Promise.all([
     findCoupleById(c.env.DB, auth.coupleId),
-    queryAll<{ id: string; display_name: string; partner_name: string }>(
+    queryAll<{ id: string; display_name: string; partner_name: string; avatar_url?: string | null }>(
       c.env.DB,
-      'SELECT id, display_name, partner_name FROM users WHERE couple_id = ?',
+      'SELECT id, display_name, partner_name, avatar_url FROM users WHERE couple_id = ?',
       [auth.coupleId],
     ),
     queryAll<RawCheckinSummary>(
@@ -298,6 +328,8 @@ recapRoutes.get('/recap', authenticate, async (c) => {
   const partnerMember = members.find((m) => m.id !== auth.id);
   const myName = meMember?.display_name || auth.displayName || 'Bạn';
   const partnerName = partnerMember?.display_name || meMember?.partner_name || 'Người ấy';
+  const myAvatarUrl = meMember?.avatar_url || undefined;
+  const partnerAvatarUrl = partnerMember?.avatar_url || undefined;
   const nameByUserId = new Map<string, string>(members.map((m) => [m.id, m.display_name]));
 
   // Check-in metrics & reactions
@@ -305,7 +337,10 @@ recapRoutes.get('/recap', authenticate, async (c) => {
   let texts = 0;
   let myCheckins = 0;
   let partnerCheckins = 0;
+  let totalReactions = 0;
   const dayCounts = new Map<string, number>();
+  const activeDaySet = new Set<string>();
+  const slotCounts = new Map<RecapTimeSlot['key'], number>();
   const emojiCounts = new Map<string, number>();
   const photoCandidates: Array<RecapTopPhoto & { score: number }> = [];
 
@@ -318,12 +353,20 @@ recapRoutes.get('/recap', authenticate, async (c) => {
 
     const vnDay = isoToVnDateKey(row.created_at);
     dayCounts.set(vnDay, (dayCounts.get(vnDay) ?? 0) + 1);
+    activeDaySet.add(vnDay);
+
+    const vnHour = isoToVnHour(row.created_at);
+    if (vnHour !== null) {
+      const slot = TIME_SLOTS.find((s) => s.match(vnHour));
+      if (slot) slotCounts.set(slot.key, (slotCounts.get(slot.key) ?? 0) + 1);
+    }
 
     const reactions = parseJsonSafe<CheckinReactionItem[]>(row.reactions_json, []);
     for (const r of reactions) {
       if (r && typeof r.type === 'string' && r.type.trim()) {
         const key = r.type.trim();
         emojiCounts.set(key, (emojiCounts.get(key) ?? 0) + 1);
+        totalReactions += 1;
       }
     }
 
@@ -357,6 +400,7 @@ recapRoutes.get('/recap', authenticate, async (c) => {
   let voiceTotalMs = 0;
 
   for (const msg of messages) {
+    activeDaySet.add(isoToVnDateKey(msg.created_at));
     if (msg.sender_id === auth.id) myMessages += 1;
     else partnerMessages += 1;
 
@@ -374,8 +418,17 @@ recapRoutes.get('/recap', authenticate, async (c) => {
         if (count > 0) {
           const key = group.type.trim();
           emojiCounts.set(key, (emojiCounts.get(key) ?? 0) + count);
+          totalReactions += count;
         }
       }
+    }
+  }
+
+  let favoriteTimeSlot: RecapTimeSlot | null = null;
+  for (const def of TIME_SLOTS) {
+    const count = slotCounts.get(def.key) ?? 0;
+    if (count > 0 && (!favoriteTimeSlot || count > favoriteTimeSlot.count)) {
+      favoriteTimeSlot = { key: def.key, label: def.label, emoji: def.emoji, count };
     }
   }
 
@@ -455,6 +508,8 @@ recapRoutes.get('/recap', authenticate, async (c) => {
     couple: {
       myName,
       partnerName,
+      ...(myAvatarUrl ? { myAvatarUrl } : {}),
+      ...(partnerAvatarUrl ? { partnerAvatarUrl } : {}),
       daysTogether,
       currentStreak,
     },
@@ -465,6 +520,8 @@ recapRoutes.get('/recap', authenticate, async (c) => {
       myCount: myCheckins,
       partnerCount: partnerCheckins,
       busiestDay,
+      activeDays: activeDaySet.size,
+      favoriteTimeSlot,
     },
     messages: {
       total: messages.length,
@@ -473,6 +530,7 @@ recapRoutes.get('/recap', authenticate, async (c) => {
       voiceCount,
       voiceTotalSeconds: Math.round(voiceTotalMs / 1000),
     },
+    totalReactions,
     topEmojis,
     topVenues,
     journey: {

@@ -8,6 +8,7 @@ import '../../styles/liquid-glass-tw.css';
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 
+import { GlassCard } from '@/components/liquid-glass/glass-card';
 import { GlassTabs, type GlassTabOption } from '@/components/liquid-glass/glass-tabs';
 
 // React 19 hoist <style href="liquid-glass"> (chứa `@layer components`) lên đầu <head>;
@@ -144,4 +145,35 @@ function GlassTabsIsland({ ariaLabel, items, value, fullWidth, compact, size, on
 
 export function mountGlassTabs(host: HTMLElement, options: GlassTabsBridgeOptions): IslandHandle<GlassTabsBridgeOptions> {
   return mountManagedRoot(host, options, (props) => <GlassTabsIsland {...props} />);
+}
+
+export interface GlassCardSurfaceOptions {
+  /** Bo tròn theo kiểu viên thuốc hoặc thẻ nổi. */
+  rounded?: 'pill' | 'card';
+  /** Mức độ mờ kính (px), mặc định 4. */
+  blur?: number;
+  /** Mức độ phủ tint (0–1); để trống dùng mặc định 0.85 sáng / 0.62 tối của GlassCard. */
+  tint?: number;
+  /** Cập nhật nền liên tục mỗi khung hình nếu phía sau chuyển động. */
+  live?: boolean;
+}
+
+function GlassCardSurfaceIsland({ rounded = 'card', blur = 4, tint, live = false }: GlassCardSurfaceOptions) {
+  const radiusClass = rounded === 'pill' ? 'rounded-full' : 'rounded-[28px]';
+  return (
+    <GlassCard
+      blur={blur}
+      tint={tint}
+      live={live}
+      className={`${radiusClass} h-full w-full`}
+      aria-hidden="true"
+    />
+  );
+}
+
+export function mountGlassCardSurface(
+  host: HTMLElement,
+  options: GlassCardSurfaceOptions = {},
+): IslandHandle<GlassCardSurfaceOptions> {
+  return mountManagedRoot(host, options, (props) => <GlassCardSurfaceIsland {...props} />);
 }

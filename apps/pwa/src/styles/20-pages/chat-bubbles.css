@@ -28,9 +28,16 @@
     padding-bottom: calc(var(--messages-composer-height, 64px) + 32px + env(safe-area-inset-bottom, 0px));
   }
 
-  .messages-thread.is-long-thread > [data-message-id] {
+  .messages-thread.is-long-thread > [data-message-id]:not(:nth-last-child(-n + 18)) {
     content-visibility: auto;
     contain-intrinsic-size: auto 72px;
+  }
+
+  .messages-bottom-sentinel {
+    width: 100%;
+    height: 1px;
+    flex-shrink: 0;
+    pointer-events: none;
   }
 
   .chat-text-message,

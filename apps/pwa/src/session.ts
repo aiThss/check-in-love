@@ -4,6 +4,7 @@ import { store } from './store/index';
 import { clearMockNewUserData } from './dev/mock-data';
 import { getApiUrl } from './api/client';
 import { revokeRefreshToken } from './api/auth-tokens';
+import { clearPrivateThumbCache } from './utils/memory-image-loader';
 
 /** Clear all data that belongs to the signed-in couple without reloading the app. */
 export function clearPrivateClientState(): void {
@@ -20,6 +21,7 @@ export function clearPrivateClientState(): void {
   clearMockNewUserData();
   clearPageCache();
   clearQueryCache();
+  void clearPrivateThumbCache();
 
   navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_PRIVATE_CACHE' });
   if ('caches' in window) {

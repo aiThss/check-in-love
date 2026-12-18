@@ -897,6 +897,8 @@ describe('Messages scroll and reply behavior', () => {
     await vi.advanceTimersByTimeAsync(520);
 
     const sheet = document.querySelector('.c-msg-action-sheet')!;
+    expect(sheet.querySelector('.c-msg-sheet-reacts')).not.toBeNull();
+    expect(sheet.querySelector('.c-msg-sheet-board')).not.toBeNull();
     expect(sheet.querySelector('[data-msg-action="album"]')?.textContent).toContain('Thêm vào Album chung');
     const downloadRow = sheet.querySelector<HTMLButtonElement>('[data-msg-action="download"]')!;
     expect(downloadRow.textContent).toContain('Lưu ảnh chất lượng gốc');
