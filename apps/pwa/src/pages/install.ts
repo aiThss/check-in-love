@@ -1,7 +1,9 @@
 import '../styles/20-pages/auth.css';
 import { navigate } from '../router';
+import { store } from '../store/index';
 import { iconMarkup } from '../ui/icons/icons';
 import { createBadge, createButton } from '../ui/primitives';
+import { createAndroidNativeCta, isAndroidBrowser } from '../ui/android-apk-cta';
 
 function detectInAppBrowser(ua: string): string | null {
   if (/Zalo/i.test(ua)) return 'Zalo';
@@ -16,8 +18,10 @@ export function renderInstallPage(): HTMLElement {
     window.matchMedia('(display-mode: standalone)').matches
     || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-  if (isStandalone) {
-    requestAnimationFrame(() => navigate('/onboarding', true));
+  const androidWeb = isAndroidBrowser();
+
+  if (isStandalone && !androidWeb) {
+    requestAnimationFrame(() => navigate(store.isAuthenticated() ? '/app/home' : '/onboarding', true));
     return document.createElement('div');
   }
 
@@ -28,6 +32,57 @@ export function renderInstallPage(): HTMLElement {
   const page = document.createElement('div');
   page.className = 'page-no-nav p-auth animate-fade-in';
   page.style.justifyContent = 'center';
+
+  if (androidWeb && !isIOS) {
+    const main = document.createElement('main');
+    main.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:18px;margin:auto 0;width:100%;';
+
+    main.appendChild(createBadge('Dành riêng cho Android', 'gold'));
+
+    const hero = document.createElement('div');
+    hero.className = 'p-auth-hero';
+    hero.innerHTML = `
+      <div class="p-auth-emblem">${iconMarkup('install', { size: 32, variant: 'filled' })}</div>
+      <h1 class="p-auth-title">Tải App Native Check IN Love</h1>
+      <p class="p-auth-sub">Cài bản Android mới nhất để nhận thông báo tức thì, tải ảnh mượt và mở toàn màn hình.</p>
+    `;
+    main.appendChild(hero);
+
+    if (inAppName) {
+      const alert = document.createElement('div');
+      alert.className = 'p-install-alert';
+      alert.innerHTML = `
+        ${iconMarkup('alert', { size: 20, variant: 'filled' })}
+        <div>
+          <strong>Bạn đang mở trong ${inAppName}.</strong><br>
+          Nếu không tải được tệp APK, hãy bấm menu <strong>⋯</strong> và chọn <strong>"Mở bằng trình duyệt Chrome"</strong> nhé.
+        </div>
+      `;
+      main.appendChild(alert);
+    }
+
+    const androidCta = createAndroidNativeCta({
+      variant: 'card',
+      id: 'install-android-apk-card',
+    });
+    if (androidCta) {
+      androidCta.style.width = '100%';
+      main.appendChild(androidCta);
+    }
+
+    const continueBtn = createButton({
+      label: store.isAuthenticated() ? 'Quay lại ứng dụng' : 'Tiếp tục ngay trong trình duyệt',
+      variant: 'ghost',
+      pill: true,
+      block: true,
+      onClick: () => navigate(store.isAuthenticated() ? '/app/home' : '/onboarding', true),
+    });
+    continueBtn.element.id = 'skip-install-btn';
+    main.appendChild(continueBtn.element);
+
+    page.appendChild(main);
+    return page;
+  }
 
   if (!isIOS && !inAppName) {
     page.innerHTML = `

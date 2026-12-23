@@ -155,6 +155,30 @@ describe('Profile page & Dev push helper', () => {
     expect(apkStatus).not.toBeNull();
     expect(apkStatus?.textContent).toBe('Xem có bản mới của app Android không');
     expect(androidPage.querySelector('#check-apk-update-btn')).not.toBeNull();
+    expect(androidPage.querySelector('#profile-android-apk-card')).toBeNull();
+
+    // On Android browser / PWA (not native APK): show 1-tap Native APK download card instead
+    document.body.innerHTML = '';
+    mocks.isAndroidApp.mockReturnValue(false);
+    const origUa = navigator.userAgent;
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36',
+    });
+    const androidWebPage = renderProfilePage();
+    document.body.appendChild(androidWebPage);
+    await flush();
+
+    expect(androidWebPage.querySelector('#check-apk-update-btn')).toBeNull();
+    const nativeCard = androidWebPage.querySelector('#profile-android-apk-card');
+    expect(nativeCard).not.toBeNull();
+    expect(nativeCard?.textContent).toContain('Bạn sử dụng Android?');
+    expect(nativeCard?.textContent).toContain('Tải xuống App Native tại đây');
+
+    Object.defineProperty(navigator, 'userAgent', {
+      configurable: true,
+      value: origUa,
+    });
   });
 
   it('replaces all 3 native date inputs with createDateField wheel sheets and wires hero birthday pills', async () => {

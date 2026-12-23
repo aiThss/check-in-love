@@ -18,7 +18,6 @@ import {
   setNativeAppLock,
 } from '../ui/app-lock';
 import { getMe, type MeResponse } from '../api/auth';
-import { getApiUrl } from '../api/client';
 import { showToast } from '../components/toast';
 import { showModal } from '../components/modal';
 import { openCamera, openGallery, type CameraResult } from '../components/camera';
@@ -26,6 +25,12 @@ import { isAndroidApp } from '../api/push';
 import { iconMarkup } from '../ui/icons/icons';
 import { createButton, getInitials } from '../ui/primitives';
 import { enhanceDownloadButton, type DownloadPillController } from '../ui/download-pill';
+import {
+  createAndroidNativeCta,
+  fetchLatestApkRelease,
+  GITHUB_RELEASES_PAGE,
+  normalizeApkVersionString,
+} from '../ui/android-apk-cta';
 import { createSegmentedControl, createSwitch } from '../ui/forms';
 import { createListGroup, createListRow, createSkeleton } from '../ui/feedback';
 import { openSheet } from '../ui/overlays';
@@ -42,7 +47,7 @@ import {
   setUiTheme,
   type UiThemePreference,
 } from '../ui/theme/index';
-import { escapeHtml, sanitizeUrl } from '../utils/html';
+import { escapeHtml } from '../utils/html';
 import type { User, Couple } from '../api/types';
 
 function calcDaysTogether(loveStartDate?: string): number {
@@ -69,33 +74,14 @@ function calcUserAge(birthdayStr?: string | null): number | undefined {
   return age >= 0 && age <= 130 ? age : undefined;
 }
 
-const GITHUB_RELEASE_API = 'https://api.github.com/repos/aiThss/check-in-love/releases/latest';
-const GITHUB_RELEASES_PAGE = 'https://github.com/aiThss/check-in-love/releases/latest';
-
-interface GitHubReleaseAsset {
-  name: string;
-  browser_download_url: string;
-}
-
-interface GitHubRelease {
-  tag_name?: string;
-  name?: string;
-  html_url?: string;
-  assets?: GitHubReleaseAsset[];
-}
-
-function normalizeVersion(version?: string): string {
-  return (version || '').trim().replace(/^v/i, '');
-}
-
 function getCurrentAndroidVersion(): string | null {
   const match = navigator.userAgent.match(/LoveCheckAndroidWrapper(?:\/([^\s;]+))?/i);
-  return match?.[1] ? normalizeVersion(match[1]) : null;
+  return match?.[1] ? normalizeApkVersionString(match[1]) : null;
 }
 
 function compareVersions(left: string, right: string): number {
   const toParts = (version: string) =>
-    normalizeVersion(version)
+    normalizeApkVersionString(version)
       .split(/[._-]/)
       .map((part) => Number.parseInt(part, 10) || 0);
   const leftParts = toParts(left);
@@ -106,62 +92,6 @@ function compareVersions(left: string, right: string): number {
     if (diff !== 0) return diff;
   }
   return 0;
-}
-
-interface ApiAppUpdateRelease {
-  version?: string;
-  tagName?: string;
-  apkUrl?: string;
-  mirrorApkUrl?: string;
-  githubApkUrl?: string;
-  source?: 'r2' | 'github';
-}
-
-async function fetchLatestApkInfo(): Promise<{
-  latestVersion: string;
-  updateUrl: string;
-  isApkAsset: boolean;
-  sourceLabel: string;
-}> {
-  // Primary: our own Cloudflare API + R2 APK mirror (no GitHub rate limit, fast in VN)
-  try {
-    const apiBase = getApiUrl().replace(/\/+$/, '');
-    const apiRes = await fetch(`${apiBase}/app-update/latest`, { cache: 'no-store' });
-    if (apiRes.ok) {
-      const data = (await apiRes.json()) as ApiAppUpdateRelease;
-      const latestVersion = normalizeVersion(data.version || data.tagName);
-      const rawUrl = data.apkUrl || data.mirrorApkUrl || data.githubApkUrl || GITHUB_RELEASES_PAGE;
-      const updateUrl = sanitizeUrl(rawUrl, { requireHttps: true }) || GITHUB_RELEASES_PAGE;
-      if (latestVersion) {
-        return {
-          latestVersion,
-          updateUrl,
-          isApkAsset: updateUrl.toLowerCase().endsWith('.apk') || updateUrl.includes('/app-update/download/'),
-          sourceLabel: data.source === 'r2' ? 'máy chủ Check IN Love' : 'GitHub',
-        };
-      }
-    }
-  } catch {
-    // Fall back to GitHub Releases API below
-  }
-
-  const res = await fetch(GITHUB_RELEASE_API, {
-    cache: 'no-store',
-    headers: { Accept: 'application/vnd.github+json' },
-  });
-  if (!res.ok) throw new Error(`Không kiểm tra được (${res.status})`);
-
-  const release = (await res.json()) as GitHubRelease;
-  const latestVersion = normalizeVersion(release.tag_name || release.name);
-  const apkAsset = release.assets?.find((a) => a.name.toLowerCase().endsWith('.apk'));
-  const rawUpdateUrl = apkAsset?.browser_download_url || release.html_url || GITHUB_RELEASES_PAGE;
-  const updateUrl = sanitizeUrl(rawUpdateUrl, { requireHttps: true }) || GITHUB_RELEASES_PAGE;
-  return {
-    latestVersion,
-    updateUrl,
-    isApkAsset: Boolean(apkAsset),
-    sourceLabel: 'GitHub',
-  };
 }
 
 async function checkApkUpdate(
@@ -178,7 +108,7 @@ async function checkApkUpdate(
   statusEl.textContent = 'Đang kiểm tra bản phát hành Android mới nhất...';
 
   try {
-    const { latestVersion, updateUrl, isApkAsset, sourceLabel } = await fetchLatestApkInfo();
+    const { latestVersion, updateUrl, isApkAsset, sourceLabel } = await fetchLatestApkRelease({ bypassCache: true });
     const currentVersion = getCurrentAndroidVersion();
 
     downloadButton.dataset.updateUrl = updateUrl;
@@ -938,6 +868,14 @@ export function renderProfilePage(): HTMLElement {
     const accountNodes: HTMLElement[] = [];
     if (isAndroidApp()) {
       accountNodes.push(buildApkCard());
+    } else {
+      const androidNativeCta = createAndroidNativeCta({
+        variant: 'card',
+        id: 'profile-android-apk-card',
+      });
+      if (androidNativeCta) {
+        accountNodes.push(androidNativeCta);
+      }
     }
     accountNodes.push(createListGroup([securityRow, appLockRow, sessionsRow, installGuideRow, privacyRow, logoutRow]));
 

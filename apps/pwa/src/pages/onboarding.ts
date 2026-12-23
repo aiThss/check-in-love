@@ -15,6 +15,7 @@ import { createBadge, createButton, createIconButton } from '../ui/primitives';
 import { triggerHaptic } from '../ui/haptics';
 import { isLocalDevHostname, mountGoogleSignInButton } from '../ui/google-signin';
 import { createDateWheel, formatDateVietnamese, formatIsoDateLocal } from '../ui/date-wheel';
+import { createAndroidNativeCta } from '../ui/android-apk-cta';
 
 const DEMO_OTP_PIN = '123456';
 
@@ -232,6 +233,13 @@ export function renderOnboardingPage(options: { mode?: OnboardingMode } = {}): H
           onClick: () => navigate('/login', true),
         }).element,
       );
+      const androidNativeCta = createAndroidNativeCta({
+        variant: 'compact',
+        id: 'onboarding-android-apk-btn',
+      });
+      if (androidNativeCta) {
+        footer.appendChild(androidNativeCta);
+      }
       const privacyLink = document.createElement('p');
       privacyLink.style.cssText = 'text-align:center;font-size:12px;color:var(--ink-3);margin:2px 0 0;';
       privacyLink.innerHTML = '<a href="/privacy" style="color:var(--accent-700);font-weight:600;text-decoration:none;">Chính sách bảo mật &amp; Quyền riêng tư</a>';

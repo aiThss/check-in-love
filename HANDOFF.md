@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-18 bởi Antigravity
+Updated: 2026-12-23 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -157,6 +157,11 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - **Ẩn thanh Bottom Navbar trên toàn bộ phần Recap (`router.ts`, `styles/20-pages/recap.css`)**: thêm `HIDE_NAV_ROUTES` (`/app/recap`, `/app/recap-album`) ẩn `#navigation-root` + bật `data-fullscreen-route="true"` trong khi vẫn giữ cache trang app (`Home`/`Memories`/`Profile`) để quay lại bằng nút Back tức thì 0ms, giảm padding đáy `.p-recap` còn `calc(24px + var(--safe-bottom))` để nút điều khiển & Poster Studio phía dưới hiển thị trọn vẹn.
   - **Trang riêng Album Recap (`/app/recap-album`) & dọn sạch đầu trang Kỷ niệm (`pages/recap-album.ts`, `styles/20-pages/recap-album.css`, `pages/memories.ts`, `pages/memories-albums.ts`, `pages/recap.ts`, `pages/profile.ts`, `main.ts`)**: gỡ banner năm và panel `.p-recap-archive-panel` khỏi đầu trang Kỷ niệm; nối cả nút `#recap-btn`, chip `Album Recap` cạnh `+ Tạo album` và mục trong Hồ sơ sang `/app/recap-album` (liệt kê đầy đủ Spotlight năm lễ hội, **Recap theo năm** có trạng thái Đã lưu và lưới **Recap theo tháng**, không dính navbar, quay lại bằng nút Back).
   - Kiểm chứng: `npm run lint` 0 lỗi · `npm run build --workspace=apps/pwa` xanh · `TZ=Asia/Ho_Chi_Minh npm test` pass 60/61 file (293/294 test; chỉ `security.test.ts` CRLF có sẵn), 7/7 suite liên quan pass 35/35 test.
+- **Nhận diện Android Web/PWA & Nút 1 chạm tải App Native APK mới nhất (2026-12-23, Antigravity)**:
+  - Tạo module dùng chung `apps/pwa/src/ui/android-apk-cta.ts` + `apps/pwa/src/styles/10-components/android-apk-cta.css` (`isAndroidOs()`, `isAndroidBrowser()` = Android OS nhưng KHÔNG nằm trong `LoveCheckAndroidWrapper`/`window.LoveCheckAndroid`, tự ẩn trên iOS/Desktop và bên trong APK native).
+  - Prefetch `GET /api/app-update/latest` (ưu tiên mirror R2 `api.couple.io.vn`, fallback GitHub Releases & link trực tiếp `/api/app-update/download/latest/app-release.apk`) để hiển thị badge phiên bản (`v0.0.7`) và bấm 1 chạm tải thẳng tệp APK bản mới nhất.
+  - Gắn nút `"Bạn sử dụng Android? Tải xuống App Native tại đây"` vào **Hồ sơ (`pages/profile.ts`)** (khi không ở trong APK native), **Đăng nhập (`pages/login.ts`)**, **Onboarding Bước 1 (`pages/onboarding.ts`)** và trang **Hướng dẫn cài đặt (`/install`, `pages/install.ts`)**.
+  - Kiểm chứng: thêm `apps/pwa/src/ui/android-apk-cta.test.ts` & mở rộng `apps/pwa/src/pages/profile.test.ts`, pass 100% test liên quan + `p9-acceptance.test.ts` + `npm run build --workspace=apps/pwa`.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**

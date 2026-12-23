@@ -20,6 +20,7 @@ import { iconMarkup } from '../ui/icons/icons';
 import { createIconButton } from '../ui/primitives';
 import { triggerHaptic } from '../ui/haptics';
 import { mountGoogleSignInButton } from '../ui/google-signin';
+import { createAndroidNativeCta } from '../ui/android-apk-cta';
 
 const ANIMATED_EYE_SVG = `
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -200,6 +201,14 @@ export function renderLoginPage(): HTMLElement {
       <a href="/privacy" id="login-privacy-link" style="color:var(--accent-700);font-weight:600;text-decoration:none;">Chính sách bảo mật &amp; Quyền riêng tư</a>
     </p>
   `;
+
+  const androidNativeCta = createAndroidNativeCta({
+    variant: 'compact',
+    id: 'login-android-apk-btn',
+  });
+  if (androidNativeCta) {
+    footerAction.insertBefore(androidNativeCta, footerAction.lastElementChild);
+  }
 
   root.append(main, footerAction);
 
