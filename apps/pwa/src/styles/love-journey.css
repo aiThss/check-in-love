@@ -586,7 +586,8 @@
   bottom: 12px;
   left: 12px;
   right: 12px;
-  z-index: 15;
+  /* Above the selected pin (30), so a pin never covers the text of the card. */
+  z-index: 35;
   pointer-events: auto;
 }
 
@@ -661,9 +662,32 @@
   background: var(--accent-soft);
 }
 
+.journey-place-detail-cover-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.journey-place-detail-facts {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.journey-open-album-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .journey-place-cover-img {
-  width: 100%;
-  height: 120px;
+  flex: 0 0 auto;
+  width: clamp(84px, 42%, 120px);
+  aspect-ratio: 1 / 1;
   object-fit: cover;
   border-radius: 12px;
   border: 1px solid var(--border);

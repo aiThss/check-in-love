@@ -47,6 +47,7 @@ import {
   setUiTheme,
   type UiThemePreference,
 } from '../ui/theme/index';
+import { getUiSkin, setUiSkin, type UiSkin } from '../ui/theme/skin';
 import { escapeHtml } from '../utils/html';
 import type { User, Couple } from '../api/types';
 
@@ -731,8 +732,34 @@ export function renderProfilePage(): HTMLElement {
     const appearanceCard = document.createElement('div');
     appearanceCard.className = 'p-profile-card theme-settings-card';
 
+    const skinHeader = document.createElement('div');
+    skinHeader.innerHTML = `
+      <strong style="display:block;font-size:14px;">Kiểu giao diện</strong>
+      <span class="u-text-secondary" style="font-size:12px;">Nguyên bản hoặc kính lỏng, đổi lúc nào cũng được</span>
+    `;
+    const skinSeg = createSegmentedControl<UiSkin>({
+      ariaLabel: 'Chọn kiểu giao diện',
+      value: getUiSkin(),
+      fullWidth: true,
+      items: [
+        { value: 'classic', label: 'Nguyên bản' },
+        { value: 'glass', label: 'Liquid Glass' },
+      ],
+      onChange: async (selected) => {
+        triggerHaptic('select');
+        if (await setUiSkin(selected)) {
+          showToast('Đã đổi kiểu giao diện!', 'success');
+          return;
+        }
+        void setUiSkin('classic');
+        skinSeg.setValue('classic');
+        showToast('Chưa tải được Liquid Glass, kiểm tra mạng rồi thử lại nhé', 'error');
+      },
+    });
+
     const curTheme = store.get().theme || 'system';
     const themeHeader = document.createElement('div');
+    themeHeader.style.paddingTop = '6px';
     themeHeader.innerHTML = `
       <strong style="display:block;font-size:14px;">Chế độ sáng tối</strong>
       <span class="u-text-secondary" style="font-size:12px;">Chọn sáng, tối hoặc theo điện thoại</span>
@@ -796,7 +823,7 @@ export function renderProfilePage(): HTMLElement {
     });
     motionRow.appendChild(motionSwitch.element);
 
-    appearanceCard.append(themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow);
+    appearanceCard.append(skinHeader, skinSeg.element, themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow);
     settingsContainer.appendChild(buildSection('Giao diện', appearanceCard));
 
     // ── Section 3: Tài khoản ──

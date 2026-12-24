@@ -1,6 +1,7 @@
 import './styles/index.css';
 import { store } from './store/index';
 import { initUiThemeEngine } from './ui/theme/index';
+import { applyUiSkin, getUiSkin } from './ui/theme/skin';
 import { initSwrBar } from './ui/swr-bar';
 import { initRouter, navigate } from './router';
 import { clearPrivateClientState } from './session';
@@ -132,7 +133,7 @@ function renderBlockedPage(): HTMLElement {
   return el;
 }
 
-initRouter({
+const startRouter = (): void => initRouter({
   '/': () => {
     if (isCardPreviewHost) return import('./pages/card-preview').then(({ renderCardPreviewPage }) => renderCardPreviewPage());
     if (store.isAuthenticated()) return import('./pages/home').then(({ renderHomePage }) => renderHomePage());
@@ -171,6 +172,10 @@ initRouter({
   '/app/recap-album': () => import('./pages/recap-album').then(({ renderRecapAlbumPage }) => renderRecapAlbumPage()),
   '/app/recap': () => import('./pages/recap').then(({ renderRecapPage }) => renderRecapPage()),
 });
+
+// The optional skin is loaded before the first page so the classic look never flashes by.
+if (getUiSkin() === 'classic') startRouter();
+else void applyUiSkin().then(startRouter);
 
 const prefetchCommonRoutes = () => {
   void Promise.all([

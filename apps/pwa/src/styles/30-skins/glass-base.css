@@ -1,0 +1,202 @@
+/* ============================================================
+   30-skins/glass-base.css — theme "Liquid Glass" (tùy chọn, tải lười)
+   Bật bằng <html data-skin="glass">, xem ui/theme/skin.ts.
+   Nguyên tắc: kính chỉ nằm trên nút, thanh và nhãn; ảnh, thẻ, bong bóng chat
+   giữ nền đặc để chữ rõ và cuộn nhẹ. Layer `skin` đứng sau cùng nên không cần
+   tăng độ ưu tiên của selector.
+   ============================================================ */
+
+@layer ui-sdk, theme, legacy, tokens, base, components, utilities, skin;
+
+@layer skin {
+  :root[data-skin='glass'] {
+    --lq-tint: rgb(255 255 255 / 0.52);
+    --lq-tint-strong: rgb(255 249 247 / 0.85);
+    --lq-line: rgb(255 255 255 / 0.72);
+    --lq-rim: inset 0 1px 1px rgb(255 255 255 / 0.9), inset 0 -1px 1px rgb(120 45 72 / 0.1);
+    --lq-lift: 0 10px 28px rgb(130 32 66 / 0.14);
+    --lq-filter: blur(5px) saturate(1.5);
+    --lq-light: rgb(255 255 255 / 0.6);
+    /* Kính trên ảnh pha tối để chữ trắng đọc được cả khi ảnh rất sáng */
+    --lq-photo-tint: rgb(26 10 18 / 0.5);
+    --lq-photo-line: rgb(255 255 255 / 0.32);
+    --lq-photo-rim: inset 0 1px 1px rgb(255 255 255 / 0.42), inset 0 -1px 1px rgb(255 255 255 / 0.12);
+    /* Nền cho khối chữ trên ảnh: đặc đến hết dòng chữ trên cùng, chỉ tan ở phần đệm phía trên */
+    --lq-photo-fade: 60px;
+    --lq-photo-dim: rgb(16 4 12 / 0.62);
+
+    --lq-hero-deep: color-mix(in srgb, var(--accent-600) 52%, #2a0f38);
+
+    /* Viền mực và bóng sticker của bản nguyên bản trở thành nét mảnh, bóng mềm */
+    --ink-stroke-color: rgb(120 45 72 / 0.16);
+    --ink-border: 1px solid var(--ink-stroke-color);
+    --ink-border-thin: 1px solid var(--ink-stroke-color);
+    --sticker-shadow: 0 10px 26px -6px rgb(130 32 66 / 0.16);
+    --sticker-shadow-sm: 0 4px 14px -2px rgb(130 32 66 / 0.14);
+    --gold-border: rgb(146 104 0 / 0.3);
+    --border-subtle: rgb(120 45 72 / 0.12);
+
+    --ink-2: #4d303b;
+    --ink-3: #5f3e4a;
+    --surface-paper: #fffbfa;
+    --radius-md: 18px;
+    --radius-card: 24px;
+    --bg-canvas-gradient:
+      radial-gradient(110% 420px at 100% 0, color-mix(in srgb, var(--accent-500) 26%, transparent), transparent 72%),
+      radial-gradient(90% 380px at 0 24%, rgb(255 196 158 / 0.46), transparent 72%),
+      radial-gradient(120% 460px at 20% 100%, rgb(190 160 255 / 0.3), transparent 72%),
+      linear-gradient(180deg, #fdeef1 0%, #f9e6ea 100%);
+  }
+
+  :root[data-skin='glass'][data-theme='dark'] {
+    --lq-tint: rgb(255 255 255 / 0.1);
+    --lq-tint-strong: rgb(36 35 43 / 0.84);
+    --lq-line: rgb(255 255 255 / 0.17);
+    --lq-rim: inset 0 1px 1px rgb(255 255 255 / 0.22), inset 0 -1px 1px rgb(255 255 255 / 0.05);
+    --lq-lift: 0 12px 30px rgb(0 0 0 / 0.42);
+    --lq-light: rgb(255 255 255 / 0.2);
+    --ink-stroke-color: rgb(255 255 255 / 0.13);
+    --sticker-shadow: 0 12px 28px -6px rgb(0 0 0 / 0.42);
+    --sticker-shadow-sm: 0 6px 16px -2px rgb(0 0 0 / 0.36);
+    --gold-border: rgb(255 228 135 / 0.3);
+    --border-subtle: rgb(255 255 255 / 0.1);
+    --ink-2: #d4d4dd;
+    --ink-3: #b0b0bd;
+    --surface-paper: #212127;
+    --bg-canvas-gradient:
+      radial-gradient(110% 420px at 100% 0, color-mix(in srgb, var(--accent-500) 22%, transparent), transparent 72%),
+      radial-gradient(90% 380px at 0 30%, rgb(120 84 220 / 0.16), transparent 72%),
+      linear-gradient(180deg, #131217 0%, #0f0f12 100%);
+  }
+
+  /* ── Nút và thanh bằng kính ─────────────────────────────────── */
+  :root[data-skin='glass'] :where(
+    .c-nav__bar,
+    .c-icon-btn:not(.c-icon-btn--accent, .c-icon-btn--ghost, .c-icon-btn--sticker),
+    .messages-header-action-btn,
+    .p-albums-select-toggle,
+    .p-memories-month-pill,
+    .c-segmented,
+    .c-glass-group.has-thumb
+  ) {
+    border: 1px solid var(--lq-line);
+    background: var(--lq-tint);
+    box-shadow: var(--lq-rim), var(--lq-lift);
+    -webkit-backdrop-filter: var(--lq-filter);
+    backdrop-filter: var(--lq-filter);
+  }
+
+  :root[data-skin='glass'] :is(.c-icon-btn, .messages-header-action-btn) {
+    transition: transform 320ms var(--ease-spring);
+  }
+
+  :root[data-skin='glass'] :is(.c-icon-btn, .messages-header-action-btn):active:not(:disabled) {
+    transform: scale(1.09);
+  }
+
+  /* Đốm sáng theo ngón tay */
+  :root[data-skin='glass'] :is(.c-nav__bar, .c-icon-btn, .messages-header-action-btn)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(80px circle at var(--lq-x, 50%) var(--lq-y, 50%), var(--lq-light), transparent);
+    transition: opacity 420ms ease;
+  }
+
+  :root[data-skin='glass'] .messages-header-action-btn { position: relative; }
+  :root[data-skin='glass'] .is-lit::after { opacity: 1; transition-duration: 200ms; }
+
+  /* ── Thanh điều hướng: nút +/× ở giữa giữ nguyên ───────────── */
+  /* Tên view transition phải nằm trên chính lớp kính: đặt ở .c-nav thì trình duyệt cô lập nền,
+     backdrop-filter không còn gì phía sau để làm mờ. */
+  :root[data-skin='glass'] .c-nav { padding: 8px 16px calc(12px + var(--safe-bottom)); view-transition-name: none; }
+
+  :root[data-skin='glass'] .c-nav__bar {
+    width: min(100%, 448px);
+    height: 66px;
+    border-radius: var(--radius-pill);
+    background: var(--lq-tint-strong);
+    view-transition-name: cil-bottom-nav;
+  }
+
+  :root[data-skin='glass'][data-glass-edge] .c-nav__bar {
+    -webkit-backdrop-filter: url('#cil-glass-edge') blur(5px) saturate(1.5);
+    backdrop-filter: url('#cil-glass-edge') blur(5px) saturate(1.5);
+  }
+
+  :root[data-skin='glass'] .c-nav__indicator {
+    top: 5px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-100);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.5), inset 0 -1px 1px rgb(120 45 72 / 0.06);
+  }
+
+  :root[data-skin='glass'][data-theme='dark'] .c-nav__indicator {
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.2);
+  }
+
+  :root[data-skin='glass'] .c-nav__item { border-radius: var(--radius-pill); color: var(--ink-1); }
+  :root[data-skin='glass'] .c-nav__item.active { color: var(--accent-700); }
+  :root[data-skin='glass'][data-theme='dark'] .c-nav__item.active { color: #ffffff; }
+
+  :root[data-skin='glass'] .c-nav__checkin {
+    color: var(--accent-on-solid);
+    background: linear-gradient(135deg, var(--accent-500), var(--accent-600));
+    box-shadow:
+      0 10px 26px color-mix(in srgb, var(--accent-600) 42%, transparent),
+      inset 0 1.5px 1.5px rgb(255 255 255 / 0.7),
+      inset 0 -1.5px 2px rgb(0 0 0 / 0.16);
+  }
+
+  :root[data-skin='glass'] .c-nav__checkin svg { stroke: currentColor; }
+
+  /* Biểu tượng trên nền màu nhấn đổi sang trắng */
+  :root[data-skin='glass'] :is(.c-btn--primary, .p-checkin-dock-send, .p-checkin-submit, .p-checkin-retake-btn) {
+    --cil-lg-stop-1: #ffffff;
+    --cil-lg-stop-2: #ffe3ec;
+    --cil-lg-back: rgb(255 255 255 / 0.4);
+    --cil-enamel-stroke: currentColor;
+    --cil-enamel-rose: rgb(255 255 255 / 0.35);
+  }
+
+  :root[data-skin='glass'] .c-reaction-chip > * { color: inherit; }
+
+  /* ── Nút thường, chip, thẻ, tấm trượt ──────────────────────── */
+  :root[data-skin='glass'] :is(.c-btn, .c-btn--sm, .c-btn--lg) { border-radius: var(--radius-pill); }
+
+  :root[data-skin='glass'] .c-btn--primary {
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.45), 0 8px 20px color-mix(in srgb, var(--accent-600) 28%, transparent);
+  }
+
+  :root[data-skin='glass'] .c-chip:not(.is-selected, .c-chip--gold) {
+    background-color: var(--surface-paper);
+    border-color: var(--border-subtle);
+  }
+
+  :root[data-skin='glass'] :is(.modal.c-modal-v2, .c-toast-v2, .p-album-sheet) { border: 1px solid var(--border-subtle); }
+
+  :root[data-skin='glass'] .c-accent-picker__hue-thumb {
+    box-shadow: 0 0 0 1.5px rgb(31 15 21 / 0.7), 0 2px 6px rgb(0 0 0 / 0.28);
+  }
+
+  /* Bớt hiệu ứng động: bỏ luôn lớp nhìn xuyên qua cho nhẹ máy */
+  :root[data-skin='glass'][data-reduced-motion='on'] {
+    --lq-filter: none;
+    --lq-tint: rgb(255 250 249 / 0.94);
+    --lq-tint-strong: rgb(255 250 249 / 0.97);
+    --lq-photo-tint: rgb(26 10 18 / 0.72);
+  }
+
+  :root[data-skin='glass'][data-reduced-motion='on'][data-theme='dark'] {
+    --lq-tint: rgb(42 41 50 / 0.95);
+    --lq-tint-strong: rgb(36 35 43 / 0.97);
+  }
+
+  :root[data-skin='glass'][data-reduced-motion='on'] .c-nav__bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -22,6 +22,7 @@ declare global {
       isAppLockEnabled?: () => boolean;
       signInWithGoogle?: () => void;
       getPendingShareData?: () => string;
+      getPendingCheckinPhoto?: () => string;
       downloadFile?: (url: string, filename: string) => void;
       checkForUpdate?: () => void;
       canRecordNativeVoice?: () => boolean;

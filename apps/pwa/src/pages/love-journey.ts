@@ -13,6 +13,7 @@ import { suggestLineIconForName } from '../data/vn-assets';
 import { iconMarkup, type IconName } from '../ui/icons/icons';
 import { createVnLineIcon } from '../ui/vn-icon';
 import { createVnLinePicker } from '../ui/vn-line-picker';
+import { loadMemoryImage } from '../utils/memory-image-loader';
 import {
   createDateField,
   formatDateDdMmYyyy,
@@ -930,12 +931,14 @@ export function renderLoveJourneyPage(): HTMLElement {
       if (isVisited && coverUrl) {
         pinBtn.innerHTML = `
           <div class="journey-pin-avatar">
-            <img src="${escapeHtml(coverUrl)}" alt="${escapeHtml(place.name)}" />
+            <img alt="${escapeHtml(place.name)}" />
             <span class="journey-pin-mini-badge">${miniPinIcon}</span>
             ${isSelected ? '<div class="journey-pin-pulse"></div>' : ''}
           </div>
           <span class="journey-pin-label">${escapeHtml(place.name)}</span>
         `;
+        const pinImage = pinBtn.querySelector<HTMLImageElement>('.journey-pin-avatar > img');
+        if (pinImage) loadMemoryImage(pinImage, coverUrl);
       } else if (isVisited) {
         pinBtn.innerHTML = `
           <div class="journey-pin-dot visited">
@@ -959,17 +962,7 @@ export function renderLoveJourneyPage(): HTMLElement {
         selectedPlaceId = place.id;
         syncMarkers();
         renderSelectedPlaceCard();
-        if (map) {
-          try {
-            map.easeTo({
-              center: [place.longitude, place.latitude],
-              zoom: Math.max(map.getZoom(), 8.5),
-              duration: 600,
-            });
-          } catch {
-            // ignore
-          }
-        }
+        easeToPlace(place);
       });
 
       if (map) {
@@ -1014,17 +1007,7 @@ export function renderLoveJourneyPage(): HTMLElement {
             triggerHaptic('select');
             syncMarkers();
             renderSelectedPlaceCard();
-            if (map) {
-              try {
-                map.easeTo({
-                  center: [place.longitude, place.latitude],
-                  zoom: Math.max(map.getZoom(), 8.5),
-                  duration: 600,
-                });
-              } catch {
-                // ignore
-              }
-            }
+            easeToPlace(place);
           });
           placesStrip.appendChild(itemBtn);
         });
@@ -1063,6 +1046,22 @@ export function renderLoveJourneyPage(): HTMLElement {
   }
 
   // ── Render Selected Place Draggable Sheet INSIDE Map ───────────
+  // Centre the pin in the strip of map left between the filter bar and the place card.
+  function easeToPlace(place: LovePlace): void {
+    if (!map) return;
+    const cardHeight = mapPanel.querySelector<HTMLElement>('#journey-selected-place-slot')?.offsetHeight ?? 0;
+    try {
+      map.easeTo({
+        center: [place.longitude, place.latitude],
+        zoom: Math.max(map.getZoom(), 8.5),
+        offset: [0, cardHeight ? 22 - cardHeight / 2 : 0],
+        duration: 600,
+      });
+    } catch {
+      // ignore
+    }
+  }
+
   function renderSelectedPlaceCard(): void {
     const selectedSlot = mapPanel.querySelector<HTMLElement>('#journey-selected-place-slot');
     if (!selectedSlot) return;
@@ -1118,6 +1117,11 @@ export function renderLoveJourneyPage(): HTMLElement {
     handle.addEventListener('pointerup', finishDrag);
     handle.addEventListener('pointercancel', finishDrag);
 
+    const coverUrl = isVisited ? resolvePlaceCoverUrl(selectedPlace) : selectedPlace.photoUrl;
+    // With a cover, the short facts sit beside the square photo so the sheet leaves the map in view.
+    const factsDiv = document.createElement('div');
+    factsDiv.className = 'journey-place-detail-facts';
+
     const headerDiv = document.createElement('div');
     headerDiv.className = 'journey-place-detail-header';
 
@@ -1134,7 +1138,7 @@ export function renderLoveJourneyPage(): HTMLElement {
     regionEl.style.cssText = 'color:var(--text-secondary);font-size:11px;display:block;';
     regionEl.textContent = `Khu vực: ${formatRegion(selectedPlace.region)}`;
     leftHeader.appendChild(titleEl);
-    leftHeader.appendChild(regionEl);
+    (coverUrl ? factsDiv : leftHeader).appendChild(regionEl);
 
     const rightHeader = document.createElement('div');
     rightHeader.style.cssText = 'display:flex;align-items:center;gap:6px;';
@@ -1142,7 +1146,8 @@ export function renderLoveJourneyPage(): HTMLElement {
     const statusBadge = document.createElement('span');
     statusBadge.className = `journey-place-detail-status ${selectedPlace.status}`;
     statusBadge.textContent = isVisited ? 'Đã cùng ghé' : 'Điểm ấp ủ';
-    rightHeader.appendChild(statusBadge);
+    if (coverUrl) factsDiv.prepend(statusBadge);
+    else rightHeader.appendChild(statusBadge);
 
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
@@ -1161,13 +1166,11 @@ export function renderLoveJourneyPage(): HTMLElement {
     card.appendChild(headerDiv);
 
     const linkedAlbum = selectedPlace.albumId ? albumMap.get(selectedPlace.albumId) : undefined;
-    const coverUrl = isVisited ? resolvePlaceCoverUrl(selectedPlace) : selectedPlace.photoUrl;
     if (coverUrl) {
       const cover = document.createElement('img');
       cover.className = 'journey-place-cover-img';
-      cover.src = coverUrl;
       cover.alt = selectedPlace.name;
-      cover.loading = 'lazy';
+      loadMemoryImage(cover, coverUrl, { highPriority: true });
       if (selectedPlace.albumId) {
         const targetAlbumId = selectedPlace.albumId;
         cover.style.cursor = 'pointer';
@@ -1175,7 +1178,10 @@ export function renderLoveJourneyPage(): HTMLElement {
           navigate(`/app/memories?album=${encodeURIComponent(targetAlbumId)}`);
         });
       }
-      card.appendChild(cover);
+      const coverRow = document.createElement('div');
+      coverRow.className = 'journey-place-detail-cover-row';
+      coverRow.append(cover, factsDiv);
+      card.appendChild(coverRow);
     }
 
     if (selectedPlace.albumId) {
@@ -1205,11 +1211,11 @@ export function renderLoveJourneyPage(): HTMLElement {
     if (selectedPlace.visitedDate) {
       const dateRow = document.createElement('div');
       dateRow.style.cssText = 'font-size:11px;color:var(--text-secondary);display:flex;align-items:center;gap:4px;';
-      dateRow.innerHTML = `${iconMarkup('calendar', { size: 16 })}<span>Ngày ghé thăm:</span>`;
+      dateRow.innerHTML = `${iconMarkup('calendar', { size: 16 })}<span>Ngày ghé thăm: </span>`;
       const valStrong = document.createElement('strong');
       valStrong.textContent = formatDateDdMmYyyy(selectedPlace.visitedDate) || selectedPlace.visitedDate;
-      dateRow.appendChild(valStrong);
-      card.appendChild(dateRow);
+      dateRow.querySelector('span')?.appendChild(valStrong);
+      (coverUrl ? factsDiv : card).appendChild(dateRow);
     }
 
     const actionsDiv = document.createElement('div');
@@ -1731,9 +1737,11 @@ export function renderLoveJourneyPage(): HTMLElement {
         btn.dataset.albumId = album.id;
         btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         const thumbHtml = album.coverImageUrl
-          ? `<img class="journey-album-opt__thumb" src="${escapeHtml(album.coverImageUrl)}" alt="" />`
+          ? `<img class="journey-album-opt__thumb" alt="" />`
           : createVnLineIcon(album.iconId, { size: 16, fallbackIcon: 'gallery' }).outerHTML;
         btn.innerHTML = `${thumbHtml}<span>${escapeHtml(album.name)}</span>`;
+        const thumb = btn.querySelector<HTMLImageElement>('.journey-album-opt__thumb');
+        if (thumb && album.coverImageUrl) loadMemoryImage(thumb, album.coverImageUrl);
         btn.addEventListener('click', () => {
           currentAlbumId = album.id;
           triggerHaptic('select');

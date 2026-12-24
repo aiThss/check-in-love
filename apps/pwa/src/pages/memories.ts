@@ -21,6 +21,7 @@ import { enhanceSendButton } from '../ui/send-button';
 import { createSegmentedControl } from '../ui/forms';
 import { createEmptyState } from '../ui/feedback';
 import { triggerHaptic } from '../ui/haptics';
+import { isGlassSkinActive } from '../ui/theme/skin';
 import { createVnDishArt, createVnLineIcon, createVnVenueChip } from '../ui/vn-icon';
 import {
   createMemoriesAlbumsController,
@@ -1029,6 +1030,7 @@ export function renderMemoriesPage(): HTMLElement {
       } else {
         showCheckinDetail(item);
       }
+      if (isGlassSkinActive()) lendSocialRowToDetail();
     });
 
     const socialRow = document.createElement('div');
@@ -1116,6 +1118,21 @@ export function renderMemoriesPage(): HTMLElement {
 
     socialRow.append(form, reactionTray.element);
     tile.append(card, socialRow);
+
+    /** The glass skin keeps tiles clean: replying happens in the opened photo, with this same row. */
+    function lendSocialRowToDetail(): void {
+      const host = document.querySelector<HTMLElement>(
+        photoUrl ? '.polaroid-modal-backdrop .polaroid-modal-container' : '.modal.modal-checkin-detail',
+      );
+      if (!host) return;
+      host.appendChild(socialRow);
+      const closed = new MutationObserver(() => {
+        if (host.isConnected) return;
+        closed.disconnect();
+        if (host.contains(socialRow)) tile.appendChild(socialRow);
+      });
+      closed.observe(document.body, { childList: true, subtree: true });
+    }
 
     const syncTileVenueBadge = () => {
       const currentVenueRow = tile.querySelector<HTMLElement>('.p-memory-venue-row');

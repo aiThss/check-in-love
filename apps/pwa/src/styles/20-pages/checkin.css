@@ -334,7 +334,10 @@
     box-shadow: var(--sticker-shadow), 0 12px 28px var(--accent-glow);
   }
 
-  .p-checkin-ring { width: 20px; height: 20px; animation: cilSpin 0.9s linear infinite; }
+  /* Only the glass skin uses the round button inside the photo (30-skins/glass-pages.css). */
+  .p-checkin-dock-send { display: none; }
+
+  .p-checkin-ring { width: 20px; height: 20px; animation: cil-icon-spin 0.9s linear infinite; }
 
   .p-heart-burst-layer { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-toast); overflow: hidden; }
   .p-burst-svg {

@@ -30,9 +30,196 @@ vi.mock('../components/camera', () => ({
   openCamera: vi.fn(),
   openGallery: vi.fn(),
   processImage: vi.fn(),
-  createThumbnailFile: vi.fn().mockResolvedValue(null),
+  processCheckinPhoto: vi.fn(),
   revokePreviewUrl: vi.fn(),
 }));
+
+const sentCheckin = {
+  checkIn: {
+    id: 'ci-photo',
+    userId: 'me',
+    coupleId: 'c1',
+    type: 'photo' as const,
+    reactions: [],
+    replies: [],
+    ownerName: 'Me',
+    isOwn: true,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  },
+  streak: 6,
+};
+
+function photoResult(name: string) {
+  return {
+    file: new File([name], `${name}.jpg`, { type: 'image/jpeg' }),
+    preview: `blob:${name}-small`,
+    thumb: new File([name], 'thumb.webp', { type: 'image/webp' }),
+  };
+}
+
+/** Opens the check-in page; `pick` plays the part of the camera returning a photo. */
+async function openPhotoCheckin() {
+  const camera = await import('../components/camera');
+  const { createCheckin } = await import('../api/checkins');
+  const { renderCheckinPage } = await import('./checkin');
+  const page = renderCheckinPage();
+  document.body.appendChild(page);
+  const pick = (name: string) => {
+    page.querySelector<HTMLButtonElement>('#camera-photo, #retake-photo')!.click();
+    vi.mocked(camera.openCamera).mock.lastCall![0]({
+      file: new File([name], `${name}.jpg`, { type: 'image/jpeg' }),
+      preview: `blob:${name}-original`,
+    });
+  };
+  return {
+    page,
+    pick,
+    process: vi.mocked(camera.processCheckinPhoto),
+    revoke: vi.mocked(camera.revokePreviewUrl),
+    create: vi.mocked(createCheckin),
+    send: () => page.querySelector<HTMLButtonElement>('.p-checkin-submit')!.click(),
+    shown: () => page.querySelector<HTMLImageElement>('.photo-composer-image')?.getAttribute('src') ?? null,
+  };
+}
+
+const sentFileName = (body: unknown) => ((body as FormData).get('file') as File).name;
+
+describe('Check-in photo flow', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('shows the photo before processing ends, then swaps in the lighter copy', async () => {
+    const { pick, process, shown, revoke } = await openPhotoCheckin();
+    let finish!: (value: ReturnType<typeof photoResult>) => void;
+    process.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+
+    pick('a');
+    expect(shown()).toBe('blob:a-original');
+
+    finish(photoResult('a'));
+    await vi.waitFor(() => expect(shown()).toBe('blob:a-small'));
+    expect(revoke).toHaveBeenCalledWith('blob:a-original');
+  });
+
+  it('stays on check-in with an empty form after sending', async () => {
+    vi.useFakeTimers();
+    try {
+      const { page, pick, process, create, send, shown } = await openPhotoCheckin();
+      process.mockResolvedValue(photoResult('a'));
+      create.mockResolvedValue(sentCheckin);
+
+      pick('a');
+      await vi.advanceTimersByTimeAsync(0);
+      send();
+      await vi.advanceTimersByTimeAsync(3000);
+
+      expect(create).toHaveBeenCalledTimes(1);
+      expect(((create.mock.calls[0]![0] as FormData).get('thumb') as File).name).toBe('thumb.webp');
+      expect(navigate).not.toHaveBeenCalled();
+      expect(shown()).toBeNull();
+      expect(page.querySelector('#camera-photo')).not.toBeNull();
+      expect(page.querySelector<HTMLButtonElement>('.p-checkin-submit')!.disabled).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for processing when Send is tapped early', async () => {
+    const { pick, process, create, send } = await openPhotoCheckin();
+    let finish!: (value: ReturnType<typeof photoResult>) => void;
+    process.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+    create.mockResolvedValue(sentCheckin);
+
+    pick('a');
+    send();
+    await Promise.resolve();
+    expect(create).not.toHaveBeenCalled();
+
+    finish(photoResult('a'));
+    await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(sentFileName(create.mock.calls[0]![0])).toBe('a.jpg');
+  });
+
+  it('drops the result of a photo that was replaced while processing', async () => {
+    const { pick, process, create, send, shown, revoke } = await openPhotoCheckin();
+    let finishFirst!: (value: ReturnType<typeof photoResult>) => void;
+    process.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve; }));
+    process.mockResolvedValueOnce(photoResult('b'));
+    create.mockResolvedValue(sentCheckin);
+
+    pick('a');
+    pick('b');
+    await vi.waitFor(() => expect(shown()).toBe('blob:b-small'));
+    finishFirst(photoResult('a'));
+    await vi.waitFor(() => expect(revoke).toHaveBeenCalledWith('blob:a-small'));
+    expect(shown()).toBe('blob:b-small');
+
+    send();
+    await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(sentFileName(create.mock.calls[0]![0])).toBe('b.jpg');
+  });
+
+  it('keeps a new photo picked while the previous one is uploading', async () => {
+    const { pick, process, create, send, shown } = await openPhotoCheckin();
+    process.mockResolvedValueOnce(photoResult('a')).mockResolvedValueOnce(photoResult('b'));
+    let finishUpload!: (value: typeof sentCheckin) => void;
+    create.mockReturnValue(new Promise((resolve) => { finishUpload = resolve; }));
+
+    pick('a');
+    await vi.waitFor(() => expect(shown()).toBe('blob:a-small'));
+    send();
+    pick('b');
+    await vi.waitFor(() => expect(shown()).toBe('blob:b-small'));
+    finishUpload(sentCheckin);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(sentFileName(create.mock.calls[0]![0])).toBe('a.jpg');
+    expect(shown()).toBe('blob:b-small');
+  });
+
+  it('shows the photo recovered after Android closed the app behind the camera', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:recovered-original');
+    const getPendingCheckinPhoto = vi
+      .fn()
+      .mockReturnValueOnce(JSON.stringify({ base64: btoa('photo'), type: 'image/jpeg' }))
+      .mockReturnValue('');
+    window.LoveCheckAndroid = { getPendingCheckinPhoto };
+    try {
+      const { processCheckinPhoto } = await import('../components/camera');
+      vi.mocked(processCheckinPhoto).mockReturnValue(new Promise(() => {}));
+      const { shown } = await openPhotoCheckin();
+      expect(shown()).toBe('blob:recovered-original');
+      expect(await vi.mocked(processCheckinPhoto).mock.calls[0]![0].text()).toBe('photo');
+
+      window.dispatchEvent(new Event('lovecheck:android-checkin-photo'));
+      expect(processCheckinPhoto).toHaveBeenCalledTimes(1);
+    } finally {
+      delete window.LoveCheckAndroid;
+    }
+  });
+
+  it('clears the photo and still closes when the cached page is reused', async () => {
+    vi.useFakeTimers();
+    try {
+      const { page, pick, process, shown } = await openPhotoCheckin();
+      process.mockResolvedValue(photoResult('a'));
+      const close = page.querySelector<HTMLButtonElement>('#back-btn')!;
+
+      pick('a');
+      window.history.replaceState({}, '', '/app/home');
+      close.click();
+      expect(shown()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1000);
+      close.click();
+      expect(navigate).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
 
 describe('Check-in v2 composer & close navigation', () => {
   beforeEach(() => {

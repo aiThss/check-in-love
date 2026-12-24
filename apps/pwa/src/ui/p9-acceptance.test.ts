@@ -74,6 +74,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
     const modularDirs = [
       path.join(SRC_ROOT, 'styles/10-components'),
       path.join(SRC_ROOT, 'styles/20-pages'),
+      path.join(SRC_ROOT, 'styles/30-skins'),
     ];
     for (const dir of modularDirs) {
       for (const file of walkFiles(dir).filter((f) => f.endsWith('.css'))) {

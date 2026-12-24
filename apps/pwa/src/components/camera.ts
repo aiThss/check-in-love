@@ -62,29 +62,36 @@ function targetSize(
   };
 }
 
+interface DecodedImage {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  release: () => void;
+}
+
 function drawCover(
   ctx: CanvasRenderingContext2D,
-  img: HTMLImageElement,
+  image: Pick<DecodedImage, 'source' | 'width' | 'height'>,
   width: number,
   height: number,
 ): void {
-  const sourceRatio = img.naturalWidth / img.naturalHeight;
+  const sourceRatio = image.width / image.height;
   const targetRatio = width / height;
 
   let sx = 0;
   let sy = 0;
-  let sw = img.naturalWidth;
-  let sh = img.naturalHeight;
+  let sw = image.width;
+  let sh = image.height;
 
   if (sourceRatio > targetRatio) {
-    sw = Math.round(img.naturalHeight * targetRatio);
-    sx = Math.round((img.naturalWidth - sw) / 2);
+    sw = Math.round(image.height * targetRatio);
+    sx = Math.round((image.width - sw) / 2);
   } else {
-    sh = Math.round(img.naturalWidth / targetRatio);
-    sy = Math.round((img.naturalHeight - sh) / 2);
+    sh = Math.round(image.width / targetRatio);
+    sy = Math.round((image.height - sh) / 2);
   }
 
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, width, height);
+  ctx.drawImage(image.source, sx, sy, sw, sh, 0, 0, width, height);
 }
 
 export async function processImage(
@@ -121,7 +128,7 @@ export async function processImage(
         return;
       }
 
-      drawCover(ctx, img, width, height);
+      drawCover(ctx, { source: img, width: img.naturalWidth, height: img.naturalHeight }, width, height);
 
       canvas.toBlob(
         (blob) => {
@@ -155,51 +162,107 @@ export async function processImage(
   });
 }
 
-export async function createThumbnailFile(
-  file: File,
-  options: { aspectRatio?: number; maxSize?: number; quality?: number } = {},
-): Promise<File | null> {
-  const { aspectRatio, maxSize = 480, quality = 0.78 } = options;
-  try {
-    const img = new Image();
-    const sourceUrl = URL.createObjectURL(file);
-    return await new Promise<File | null>((resolve) => {
-      img.onload = () => {
-        URL.revokeObjectURL(sourceUrl);
-        const { width, height } = targetSize(img.naturalWidth, img.naturalHeight, aspectRatio, maxSize);
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d', { alpha: false });
-        if (!ctx) {
-          resolve(null);
-          return;
-        }
-        drawCover(ctx, img, width, height);
-        const preferWebp = canvas.toDataURL('image/webp').startsWith('data:image/webp');
-        const mime = preferWebp ? 'image/webp' : 'image/jpeg';
-        const ext = preferWebp ? 'webp' : 'jpg';
-        canvas.toBlob(
-          (blob) => {
-            if (!blob || blob.size <= 0) {
-              resolve(null);
-              return;
-            }
-            resolve(new File([blob], `thumb.${ext}`, { type: mime, lastModified: Date.now() }));
-          },
-          mime,
-          quality,
-        );
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(sourceUrl);
-        resolve(null);
-      };
-      img.src = sourceUrl;
-    });
-  } catch {
-    return null;
+/** Decodes once, off the main thread where the browser allows it. EXIF orientation is applied. */
+async function decodeImage(file: File): Promise<DecodedImage> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      return { source: bitmap, width: bitmap.width, height: bitmap.height, release: () => bitmap.close() };
+    } catch {
+      // Older WebViews reject the option or the format; <img> below still handles both.
+    }
   }
+
+  const sourceUrl = URL.createObjectURL(file);
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('Failed to load image'));
+    img.src = sourceUrl;
+  }).catch((error: unknown) => {
+    URL.revokeObjectURL(sourceUrl);
+    throw error;
+  });
+  return {
+    source: img,
+    width: img.naturalWidth,
+    height: img.naturalHeight,
+    release: () => URL.revokeObjectURL(sourceUrl),
+  };
+}
+
+function drawToCanvas(
+  image: Pick<DecodedImage, 'source' | 'width' | 'height'>,
+  aspectRatio: number | undefined,
+  maxSize: number,
+): HTMLCanvasElement {
+  const { width, height } = targetSize(image.width, image.height, aspectRatio, maxSize);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { alpha: false });
+  if (!ctx) throw new Error('Canvas context not available');
+  ctx.imageSmoothingQuality = 'high';
+  drawCover(ctx, image, width, height);
+  return canvas;
+}
+
+function encodeCanvas(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+export interface CheckinPhotoOptions {
+  aspectRatio?: number;
+  maxSize: number;
+  quality: number;
+  thumbSize: number;
+  thumbQuality: number;
+}
+
+/**
+ * Produces the upload photo and its small thumbnail from a single decode. The thumbnail is
+ * drawn from the already-resized photo, and is optional: it never fails the photo itself.
+ */
+export async function processCheckinPhoto(
+  file: File,
+  options: CheckinPhotoOptions,
+): Promise<CameraResult & { thumb: File | null }> {
+  const { aspectRatio, maxSize, quality, thumbSize, thumbQuality } = options;
+  const decoded = await decodeImage(file);
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = drawToCanvas(decoded, aspectRatio, maxSize);
+  } finally {
+    decoded.release();
+  }
+
+  const encodeThumb = async (): Promise<File | null> => {
+    try {
+      const small = drawToCanvas(
+        { source: canvas, width: canvas.width, height: canvas.height },
+        aspectRatio,
+        thumbSize,
+      );
+      // Browsers without a WebP encoder silently return PNG, which is too heavy for a thumbnail.
+      let blob = await encodeCanvas(small, 'image/webp', thumbQuality);
+      if (blob?.type !== 'image/webp') blob = await encodeCanvas(small, 'image/jpeg', thumbQuality);
+      if (!blob || blob.size <= 0) return null;
+      const ext = blob.type === 'image/webp' ? 'webp' : 'jpg';
+      return new File([blob], `thumb.${ext}`, { type: blob.type, lastModified: Date.now() });
+    } catch {
+      return null;
+    }
+  };
+
+  const [photo, thumb] = await Promise.all([encodeCanvas(canvas, 'image/jpeg', quality), encodeThumb()]);
+  if (!photo) throw new Error('Failed to process image');
+
+  const name = file.name.replace(/\.[^.]+$/, '') || 'checkin-photo';
+  return {
+    file: new File([photo], `${name}.jpg`, { type: 'image/jpeg', lastModified: Date.now() }),
+    preview: URL.createObjectURL(photo),
+    thumb,
+  };
 }
 
 export function revokePreviewUrl(preview?: string | null): void {
@@ -210,6 +273,34 @@ export function revokePreviewUrl(preview?: string | null): void {
 
 const ANDROID_CAMERA_CANCEL_GRACE_MS = 2000;
 
+let cameraEntryTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * True only on the placeholder entry itself. The router copies unknown state keys into the
+ * entries it writes later, so `cameraOpen` alone could also match a real page.
+ */
+function isCameraHistoryEntry(): boolean {
+  const state = history.state as Record<string, unknown> | null;
+  return state?.cameraOpen === true && Object.keys(state).length === 1;
+}
+
+/** Older APKs can deliver one stray Back when the native camera closes; this entry absorbs it. */
+function openCameraHistoryEntry(): void {
+  if (cameraEntryTimer !== null) {
+    clearTimeout(cameraEntryTimer);
+    cameraEntryTimer = null;
+  }
+  if (!isCameraHistoryEntry()) history.pushState({ cameraOpen: true }, '');
+}
+
+function closeCameraHistoryEntry(delayMs = 0): void {
+  if (cameraEntryTimer !== null) clearTimeout(cameraEntryTimer);
+  cameraEntryTimer = setTimeout(() => {
+    cameraEntryTimer = null;
+    if (isCameraHistoryEntry()) history.back();
+  }, delayMs);
+}
+
 async function handleFileSelection(
   input: HTMLInputElement,
   onResult: (result: CameraResult) => void,
@@ -217,79 +308,47 @@ async function handleFileSelection(
 ): Promise<void> {
   return new Promise((resolve) => {
     let settled = false;
-    let dummyStatePopped = false;
     let cancelFallbackTimer: ReturnType<typeof setTimeout> | null = null;
     const androidCamera = isCamera && isAndroidApp();
 
-    const clearCancelFallback = () => {
-      if (cancelFallbackTimer !== null) {
-        clearTimeout(cancelFallbackTimer);
-        cancelFallbackTimer = null;
-      }
-    };
-
-    const cleanup = () => {
-      clearCancelFallback();
-
-      if (document.body.contains(input)) {
-        document.body.removeChild(input);
-      }
-
-      if (
-        androidCamera
-        && !dummyStatePopped
-        && (history.state as Record<string, unknown>)?.cameraOpen
-      ) {
-        dummyStatePopped = true;
-        history.back();
-      }
-    };
-
-    const settle = () => {
-      if (!settled) {
-        settled = true;
-        cleanup();
-        resolve();
-      }
-    };
-
-    if (androidCamera) {
-      history.pushState({ cameraOpen: true }, '');
-
-      const onPop = () => {
-        window.removeEventListener('popstate', onPop);
-        dummyStatePopped = true;
-        clearCancelFallback();
-        cancelFallbackTimer = setTimeout(() => {
-          cancelFallbackTimer = null;
-          if (!settled) settle();
-        }, ANDROID_CAMERA_CANCEL_GRACE_MS);
-      };
-      window.addEventListener('popstate', onPop);
-    }
-
-    input.onchange = async () => {
-      clearCancelFallback();
-
-      const file = input.files?.[0];
-      input.value = '';
-
-      if (document.body.contains(input)) {
-        document.body.removeChild(input);
-      }
-
-      if (!file) {
-        settle();
-        return;
-      }
-
+    const finish = (entryDelayMs: number) => {
       settled = true;
-      onResult({ file, preview: URL.createObjectURL(file) });
+      if (cancelFallbackTimer !== null) clearTimeout(cancelFallbackTimer);
+      input.remove();
+      if (androidCamera) {
+        window.removeEventListener('popstate', onPop);
+        closeCameraHistoryEntry(entryDelayMs);
+      }
       resolve();
     };
 
+    const onPop = () => {
+      window.removeEventListener('popstate', onPop);
+      // The photo can still arrive just after the stray Back, so wait before giving up.
+      cancelFallbackTimer = setTimeout(() => {
+        if (!settled) finish(0);
+      }, ANDROID_CAMERA_CANCEL_GRACE_MS);
+    };
+
+    if (androidCamera) {
+      openCameraHistoryEntry();
+      window.addEventListener('popstate', onPop);
+    }
+
+    input.onchange = () => {
+      const file = input.files?.[0];
+      input.value = '';
+      if (!file) {
+        if (!settled) finish(0);
+        return;
+      }
+      // Keep the placeholder until a late stray Back can no longer reach the previous page.
+      finish(ANDROID_CAMERA_CANCEL_GRACE_MS);
+      onResult({ file, preview: URL.createObjectURL(file) });
+    };
+
     input.oncancel = () => {
-      settle();
+      if (!settled) finish(0);
     };
 
     input.click();

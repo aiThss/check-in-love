@@ -3,7 +3,6 @@ import { enhanceWithGlassTabs } from '../ui/glass-tabs-enhance';
 import { attachGlassThumb } from '../ui/glass-thumb';
 import '../styles/20-pages/checkin-venue.css';
 import { navigate } from '../router';
-import { invalidateRoutes } from '../route-invalidation';
 import { createCheckin } from '../api/checkins';
 import { ApiError } from '../api/client';
 import { store } from '../store/index';
@@ -21,9 +20,9 @@ import {
 } from '../data/vn-assets';
 import { createVnVenueChip } from '../ui/vn-icon';
 import {
-  createThumbnailFile,
   openCamera,
   openGallery,
+  processCheckinPhoto,
   processImage,
   revokePreviewUrl,
   type CameraResult,
@@ -43,6 +42,21 @@ const QUICK_MESSAGES = [
   'Đang dạo phố chiều nay',
   'Có chuyện vui muốn kể ngay',
 ];
+
+/** The photo taken when Android closed the app behind the camera and reopened it on this page. */
+function readRecoveredPhoto(): CameraResult | null {
+  try {
+    const raw = window.LoveCheckAndroid?.getPendingCheckinPhoto?.();
+    if (!raw) return null;
+    const { base64, type } = JSON.parse(raw) as { base64: string; type: string };
+    const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+    const file = new File([bytes], 'checkin-photo.jpg', { type });
+    return { file, preview: URL.createObjectURL(file) };
+  } catch (error) {
+    logger.warn('Failed to recover the check-in photo', error);
+    return null;
+  }
+}
 
 export function renderCheckinPage(): HTMLElement {
   const root = document.createElement('div');
@@ -100,7 +114,9 @@ export function renderCheckinPage(): HTMLElement {
   let selectedThumbFile: File | null = null;
   let selectedSourceFile: File | null = null;
   let selectedPreviewUrl: string | null = null;
-  let isProcessingPhoto = false;
+  // Changes whenever the photo is replaced or removed, so late results of an old one are dropped.
+  let photoToken = 0;
+  let photoReady: Promise<void> = Promise.resolve();
   let photoCaption = '';
   let textDraft = '';
   let photoSurpriseText = '';
@@ -112,8 +128,10 @@ export function renderCheckinPage(): HTMLElement {
   let venuePickerExpanded = false;
   const dismissedVenueIds = new Set<string>();
   let syncVenueSuggestion: (() => void) | null = null;
+  let isSending = false;
 
   function clearSelectedPhoto(): void {
+    photoToken += 1;
     selectedSourceFile = null;
     selectedFile = null;
     selectedThumbFile = null;
@@ -128,6 +146,9 @@ export function renderCheckinPage(): HTMLElement {
     } catch (error) {
       logger.warn('Failed to clear the selected check-in photo before closing', error);
     }
+
+    // This page stays cached, so it must not come back showing the photo dropped above.
+    renderContentForm();
 
     try {
       navigate(target);
@@ -150,61 +171,78 @@ export function renderCheckinPage(): HTMLElement {
       event.stopPropagation();
       if (closeRequested) return;
       closeRequested = true;
+      // One tap fires both pointerup and click; re-arm afterwards because the page is reused.
+      window.setTimeout(() => {
+        closeRequested = false;
+      }, 600);
       navigateHomeFromCheckin();
     };
     closeCheckin.addEventListener('pointerup', handleClose);
     closeCheckin.addEventListener('click', handleClose);
   }
 
-  async function applyPhotoTransform(sourceFile: File): Promise<void> {
-    isProcessingPhoto = true;
-    renderContentForm();
+  /** Swaps the camera original for the lighter processed photo without re-rendering the form. */
+  async function showProcessedPreview(preview: string, token: number): Promise<void> {
+    const next = new Image();
+    next.src = preview;
+    await next.decode?.().catch(() => {});
+    if (token !== photoToken) {
+      revokePreviewUrl(preview);
+      return;
+    }
+    const original = selectedPreviewUrl;
+    selectedPreviewUrl = preview;
+    const shown = contentArea.querySelector<HTMLImageElement>('.photo-composer-image');
+    if (shown) shown.src = preview;
+    revokePreviewUrl(original);
+  }
 
+  async function preparePhoto(sourceFile: File, token: number): Promise<void> {
     try {
-      const [result, thumb] = await Promise.all([
-        processImage(sourceFile, {
-          aspectRatio: PHOTO_ASPECT_RATIO,
-          maxSize: 1600,
-          quality: 0.86,
-        }),
-        typeof createThumbnailFile === 'function'
-          ? createThumbnailFile(sourceFile, {
-              aspectRatio: PHOTO_ASPECT_RATIO,
-              maxSize: 480,
-              quality: 0.78,
-            })
-          : Promise.resolve(null),
-      ]);
-
-      revokePreviewUrl(selectedPreviewUrl);
+      const result = await processCheckinPhoto(sourceFile, {
+        aspectRatio: PHOTO_ASPECT_RATIO,
+        maxSize: 1600,
+        quality: 0.86,
+        thumbSize: 480,
+        thumbQuality: 0.78,
+      });
+      if (token !== photoToken) {
+        revokePreviewUrl(result.preview);
+        return;
+      }
       selectedFile = result.file;
-      selectedThumbFile = thumb;
-      selectedPreviewUrl = result.preview;
+      selectedThumbFile = result.thumb;
+      void showProcessedPreview(result.preview, token);
     } catch {
+      if (token !== photoToken) return;
       showToast('Không thể xử lý ảnh này, thử ảnh JPG/PNG khác nhé.', 'error');
       clearSelectedPhoto();
-    } finally {
-      isProcessingPhoto = false;
-      renderContentForm();
+      if (activeMode === 'photo') renderContentForm();
     }
   }
 
+  /** Shows the photo right away; resizing continues in the background. */
   function selectPhoto(res: CameraResult): void {
+    clearSelectedPhoto();
     selectedSourceFile = res.file;
-    const rawPreview = res.preview;
-    void applyPhotoTransform(res.file).then(() => {
-      revokePreviewUrl(rawPreview);
-    });
+    selectedPreviewUrl = res.preview;
+    renderContentForm();
+    photoReady = preparePhoto(res.file, photoToken);
   }
 
-  function buildPhotoPayload(file: File, caption: string, clientMutationId: string): FormData {
+  function buildPhotoPayload(
+    file: File,
+    thumb: File | null,
+    caption: string,
+    clientMutationId: string,
+  ): FormData {
     const fd = new FormData();
     fd.append('type', 'photo');
     fd.append('clientMutationId', clientMutationId);
     fd.append('includeScratch', includeScratch ? 'true' : 'false');
     fd.append('file', file, file.name || 'checkin-photo.jpg');
-    if (selectedThumbFile) {
-      fd.append('thumb', selectedThumbFile, selectedThumbFile.name || 'thumb.webp');
+    if (thumb) {
+      fd.append('thumb', thumb, thumb.name || 'thumb.webp');
     }
     if (caption) {
       fd.append('caption', caption);
@@ -464,30 +502,30 @@ export function renderCheckinPage(): HTMLElement {
   }
 
   async function createPhotoCheckinWithRetry(caption: string, clientMutationId: string) {
-    if (!selectedFile) {
+    // Kept locally: the photo on screen may be replaced while this one is still uploading.
+    const file = selectedFile;
+    const thumb = selectedThumbFile;
+    const source = selectedSourceFile;
+    if (!file) {
       throw new Error('NO_PHOTO');
     }
 
     try {
-      return await createCheckin(buildPhotoPayload(selectedFile, caption, clientMutationId));
+      return await createCheckin(buildPhotoPayload(file, thumb, caption, clientMutationId));
     } catch (err) {
-      if (!(err instanceof ApiError) || err.code !== 'NETWORK_ERROR' || !selectedSourceFile) {
+      if (!(err instanceof ApiError) || err.code !== 'NETWORK_ERROR' || !source) {
         throw err;
       }
 
       showToast('Mạng hơi yếu, đang thử bản ảnh gọn hơn...', 'info');
-      const fallback = await processImage(selectedSourceFile, {
+      const fallback = await processImage(source, {
         aspectRatio: PHOTO_ASPECT_RATIO,
         maxSize: 1080,
         quality: 0.75,
       });
+      revokePreviewUrl(fallback.preview);
 
-      revokePreviewUrl(selectedPreviewUrl);
-      selectedFile = fallback.file;
-      selectedPreviewUrl = fallback.preview;
-      renderContentForm();
-
-      return createCheckin(buildPhotoPayload(fallback.file, caption, clientMutationId));
+      return createCheckin(buildPhotoPayload(fallback.file, thumb, caption, clientMutationId));
     }
   }
 
@@ -517,6 +555,21 @@ export function renderCheckinPage(): HTMLElement {
       syncVenueSuggestion?.();
     });
     return input;
+  }
+
+  /** Round send button beside the caption. Only the glass skin shows it, in place of the wide one below. */
+  function buildDockSendButton(): HTMLButtonElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'p-checkin-dock-send';
+    btn.setAttribute('aria-label', 'Gửi ngay cho người ấy');
+    btn.innerHTML = iconMarkup('send', { size: 20 });
+    btn.disabled = isSending;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      sendBtn.click();
+    });
+    return btn;
   }
 
   function renderPhotoForm(): void {
@@ -563,27 +616,6 @@ export function renderCheckinPage(): HTMLElement {
         triggerHaptic('tap');
         openGallery((res) => selectPhoto(res));
       });
-    } else if (isProcessingPhoto) {
-      picker.innerHTML = `
-        <div class="photo-composer-empty">
-          <svg viewBox="0 0 64 76" width="118" height="140" class="l-polaroid" aria-hidden="true">
-            <defs>
-              <linearGradient id="ciPolGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#ffb3cc"/>
-                <stop offset="55%" stop-color="#ff85a1"/>
-                <stop offset="100%" stop-color="#c0456c"/>
-              </linearGradient>
-            </defs>
-            <rect width="64" height="76" rx="5" fill="#fff4f7"/>
-            <rect class="l-polaroid__photo" x="6" y="6" width="52" height="52" rx="3" fill="url(#ciPolGrad)"/>
-            <rect x="10" y="65" width="28" height="3.5" rx="1.75" fill="#c0456c" opacity=".45"/>
-          </svg>
-          <div class="photo-composer-copy">
-            <strong>Đang chuẩn bị ảnh...</strong>
-            <span>Đợi một nhịp cho ảnh sắc nét nhé</span>
-          </div>
-        </div>
-      `;
     } else {
       picker.innerHTML = `
         <div class="photo-composer-empty">
@@ -637,6 +669,7 @@ export function renderCheckinPage(): HTMLElement {
       });
     }
 
+    picker.querySelector('.p-checkin-polaroid__dock')?.appendChild(buildDockSendButton());
     contentArea.appendChild(picker);
     contentArea.appendChild(buildVenueSection(() => photoCaption));
 
@@ -727,6 +760,7 @@ export function renderCheckinPage(): HTMLElement {
 
   function renderContentForm(): void {
     contentArea.replaceChildren();
+    root.dataset.mode = activeMode;
 
     if (activeMode === 'photo') {
       renderPhotoForm();
@@ -825,15 +859,22 @@ export function renderCheckinPage(): HTMLElement {
   sendBtn.type = 'button';
   sendBtn.className = 'c-btn c-btn--primary c-btn--lg p-checkin-submit';
 
+  function setSending(sending: boolean): void {
+    isSending = sending;
+    sendBtn.disabled = sending;
+    const dockSend = root.querySelector<HTMLButtonElement>('.p-checkin-dock-send');
+    if (dockSend) dockSend.disabled = sending;
+  }
+
   function resetSendButton(): void {
-    sendBtn.disabled = false;
+    setSending(false);
     sendBtn.innerHTML = `${iconMarkup('send', { size: 20 })}<span>Gửi ngay cho người ấy</span>`;
   }
   resetSendButton();
   root.appendChild(sendBtn);
 
   function setSendProgressState(label: string): void {
-    sendBtn.disabled = true;
+    setSending(true);
     sendBtn.innerHTML = `
       <svg class="p-checkin-ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
         <circle cx="12" cy="12" r="9" stroke-opacity="0.25"></circle>
@@ -844,21 +885,26 @@ export function renderCheckinPage(): HTMLElement {
   }
 
   sendBtn.addEventListener('click', async () => {
-    let payload: FormData | Record<string, unknown>;
+    let payload: Record<string, unknown> = {};
     const clientMutationId = `checkin:${crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`}`;
 
     if (activeMode === 'photo') {
-      if (isProcessingPhoto) {
-        showToast('Ảnh đang được chuẩn bị, chờ một nhịp nhé.', 'info');
-        return;
-      }
-      if (!selectedFile) {
+      if (!selectedSourceFile) {
         showToast('Hãy chụp hoặc chọn một tấm ảnh trước nhé!', 'error');
         return;
       }
+      if (!selectedFile) {
+        const waitingFor = photoToken;
+        setSendProgressState('Đang hoàn tất ảnh...');
+        await photoReady;
+        // Failed (already reported) or replaced meanwhile: let the user decide again.
+        if (waitingFor !== photoToken || !selectedFile) {
+          resetSendButton();
+          return;
+        }
+      }
       const caption = root.querySelector<HTMLInputElement>('#caption-input')?.value.trim();
-      photoCaption = caption ?? '';
-      payload = buildPhotoPayload(selectedFile, photoCaption, clientMutationId);
+      photoCaption = caption ?? photoCaption;
     } else if (activeMode === 'text') {
       const text = root.querySelector<HTMLTextAreaElement>('#text-input')?.value.trim();
       if (!text) {
@@ -878,9 +924,11 @@ export function renderCheckinPage(): HTMLElement {
     }
 
     setSendProgressState('Đang gửi khoảnh khắc...');
+    const sentMode = activeMode;
+    const sentToken = photoToken;
 
     try {
-      const result = activeMode === 'photo'
+      const result = sentMode === 'photo'
         ? await createPhotoCheckinWithRetry(photoCaption, clientMutationId)
         : await createCheckin(payload);
       if (typeof result.streak === 'number') {
@@ -894,32 +942,41 @@ export function renderCheckinPage(): HTMLElement {
       showHeartBurstEffect();
       showToast('Đã gửi khoảnh khắc thành công!', 'success');
 
-      selectedVenue = null;
-      venueQuery = '';
-      activeVenueCategory = 'all';
-      venuePickerExpanded = false;
-      dismissedVenueIds.clear();
-      textDraft = '';
-      if (activeMode === 'photo') {
-        clearSelectedPhoto();
-        photoCaption = '';
-        photoSurpriseText = '';
-        includeScratch = true;
-        selectedQuickMsg = null;
+      // Stay on this screen with an empty form, ready for the next moment. If another photo
+      // was picked while this one was uploading, that new draft is left untouched.
+      if (sentMode === 'text' || sentToken === photoToken) {
+        selectedVenue = null;
+        venueQuery = '';
+        activeVenueCategory = 'all';
+        venuePickerExpanded = false;
+        dismissedVenueIds.clear();
+        if (sentMode === 'text') {
+          textDraft = '';
+        } else {
+          clearSelectedPhoto();
+          photoCaption = '';
+          photoSurpriseText = '';
+          includeScratch = true;
+          selectedQuickMsg = null;
+        }
+        renderContentForm();
+        root.scrollIntoView?.({ block: 'start' });
       }
-      renderContentForm();
       resetSendButton();
-      invalidateRoutes('/app/checkin');
-
-      setTimeout(() => {
-        navigate('/app/home');
-      }, 650);
     } catch (err) {
       logger.error('Failed to submit check-in', err);
       showToast((err as Error).message || 'Gửi check-in thất bại!', 'error');
       resetSendButton();
     }
   });
+
+  const showRecoveredPhoto = (): void => {
+    const recovered = readRecoveredPhoto();
+    if (recovered) selectPhoto(recovered);
+  };
+  showRecoveredPhoto();
+  // The photo can also arrive after this page is already on screen.
+  window.addEventListener('lovecheck:android-checkin-photo', showRecoveredPhoto);
 
   // Bespoke SVG Heart-Burst Celebration (<= 2KB, respects reduced-motion)
   function showHeartBurstEffect(): void {

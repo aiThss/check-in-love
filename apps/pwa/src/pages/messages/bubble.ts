@@ -8,6 +8,7 @@ import { triggerHaptic } from '../../ui/haptics';
 import { icon, iconMarkup, type IconName } from '../../ui/icons/icons';
 import { openMessageActionSheet } from './action-sheet';
 import { createVoicePlayer } from '../../ui/voice-player';
+import { loadMemoryImage } from '../../utils/memory-image-loader';
 import { formatMessageTime, isEmojiOnlyText, messageText } from './format';
 
 const SWIPE_INTENT_DISTANCE = 10;
@@ -108,9 +109,8 @@ function createQuote(item: ChatMessage): HTMLButtonElement | null {
   if (item.replyTo.mediaUrl) {
     const thumbnail = document.createElement('img');
     thumbnail.className = 'message-quote-thumb';
-    thumbnail.src = item.replyTo.mediaUrl;
     thumbnail.alt = 'Ảnh được trả lời';
-    thumbnail.loading = 'lazy';
+    loadMemoryImage(thumbnail, item.replyTo.mediaUrl);
     content.appendChild(thumbnail);
   }
   const summary = document.createElement('span');
@@ -130,9 +130,8 @@ function createReferencedCheckin(item: ChatMessage, ctx: BubbleFactoryContext): 
   card.setAttribute('aria-label', 'Xem ảnh kỷ niệm');
   if (reference.imageUrl) {
     const image = document.createElement('img');
-    image.src = reference.imageUrl;
     image.alt = '';
-    image.loading = 'lazy';
+    loadMemoryImage(image, reference.imageUrl);
     card.appendChild(image);
   }
   const copy = document.createElement('span');

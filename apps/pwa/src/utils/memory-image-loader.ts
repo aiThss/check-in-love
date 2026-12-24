@@ -10,7 +10,7 @@
  *    offscreen queued items deprioritized) to prevent HTTP/2 head-of-line blocking during fast swipes.
  */
 
-const THUMB_CACHE_NAME = 'lovecheck-media-thumbs-v1';
+export const THUMB_CACHE_NAME = 'lovecheck-media-thumbs-v1';
 const MAX_CONCURRENT_LOADS = 4;
 const MAX_CACHED_THUMBS = 350;
 const THUMB_MAX_DIM = 480;

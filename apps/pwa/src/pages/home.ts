@@ -32,7 +32,7 @@ import { createVoicePlayer } from '../ui/voice-player';
 import { renderHomeCountdownStrip } from './countdowns';
 import { renderHomeRecapNudge } from './recap';
 import { getResolvedTheme, setUiTheme, type UiThemePreference } from '../ui/theme/index';
-import { loadMemoryImage } from '../utils/memory-image-loader';
+import { getCachedThumbObjectUrl, loadMemoryImage, prewarmMemoryThumbs } from '../utils/memory-image-loader';
 import type { CheckIn, CheckInReply, Reaction, ReactionType } from '../api/types';
 import type { PushSetupResult } from '../api/push';
 
@@ -316,7 +316,7 @@ function buildCheckinCard(
           decoding="async"
         />
       </div>
-      <div class="checkin-card-overlay p-home-polaroid__caption-bar">
+      <div class="p-home-polaroid__caption-bar">
         ${checkin.caption ? `<p class="checkin-card-overlay-text p-home-polaroid__caption">${escapeHtml(checkin.caption)}</p>` : ''}
         <p class="checkin-card-overlay-meta p-home-polaroid__meta">
           ${moodBadgeHtml}<span>${escapeHtml(checkin.ownerName)} · ${formatTime(checkin.createdAt)}</span>
@@ -325,6 +325,9 @@ function buildCheckinCard(
     `;
     venueContainer = card.querySelector<HTMLElement>('.p-home-polaroid__caption-bar');
     const mediaEl = card.querySelector<HTMLElement>('.p-home-polaroid__media');
+    // The small copy fills the frame while the full photo is still downloading.
+    const cachedThumb = getCachedThumbObjectUrl(checkin.photoUrl);
+    if (mediaEl && cachedThumb) mediaEl.style.background = `center / cover no-repeat url("${cachedThumb}")`;
     mediaEl?.addEventListener('click', () => {
       if (!checkin.photoUrl) return;
       const trimmedCaption = (checkin.caption ?? '').trim();
@@ -1085,7 +1088,10 @@ export function renderHomePage(): HTMLElement {
         minWaitPromise,
       ]);
       if (checkin?.type === 'photo' && checkin.photoUrl) {
-        await preloadImageUrl(checkin.photoUrl, 1200);
+        await Promise.all([
+          preloadImageUrl(checkin.photoUrl, 1200),
+          prewarmMemoryThumbs([checkin.photoUrl], 1),
+        ]);
       }
       hasPlayedHomePolaroidIntro = true;
       developOverlay?.remove();

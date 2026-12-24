@@ -131,90 +131,9 @@ export interface GlassCardEnhanceHandle {
  * Trước khi WebGL2 sẵn sàng (hoặc trong môi trường test / không có WebGL2), CSS kính mờ vẫn hiển thị ngay.
  */
 export function enhanceWithGlassCard(
-  host: HTMLElement,
-  options: GlassCardEnhanceOptions = {},
+  _host: HTMLElement,
+  _options: GlassCardEnhanceOptions = {},
 ): GlassCardEnhanceHandle {
-  const noop: GlassCardEnhanceHandle = { remeasure: () => {}, destroy: () => {} };
-  if (typeof window === 'undefined' || import.meta.env?.MODE === 'test') return noop;
-
-  let disposed = false;
-  let timer: number | null = null;
-  let handle: IslandHandle<GlassCardSurfaceOptions> | null = null;
-  let backdropEl: HTMLDivElement | null = null;
-  let readyObserver: MutationObserver | null = null;
-
-  const triggerMeasure = (): void => {
-    const glassHost = backdropEl?.querySelector<HTMLElement>('[data-glass-host]');
-    if (glassHost) {
-      glassHost.dispatchEvent(new Event('glass-measure'));
-    }
-  };
-
-  const syncReadyClass = (): void => {
-    const ready = Boolean(backdropEl?.querySelector('[data-glass-host][data-glass-ready]'));
-    host.classList.toggle('has-lg-card-ready', ready);
-  };
-
-  const mountNow = (lg: Bridge): void => {
-    if (disposed || !host.isConnected) return;
-    backdropEl = document.createElement('div');
-    backdropEl.className = 'lg-card-backdrop';
-    backdropEl.setAttribute('aria-hidden', 'true');
-    host.prepend(backdropEl);
-    handle = lg.mountGlassCardSurface(backdropEl, {
-      rounded: options.rounded ?? 'card',
-      blur: options.blur ?? 4,
-      tint: options.tint,
-      live: options.live ?? false,
-    });
-    if (typeof MutationObserver !== 'undefined') {
-      readyObserver = new MutationObserver(() => syncReadyClass());
-      readyObserver.observe(backdropEl, {
-        attributes: true,
-        attributeFilter: ['data-glass-ready'],
-        subtree: true,
-      });
-    }
-    syncReadyClass();
-  };
-
-  const delayMs = options.delayMs ?? 0;
-  void loadBridge()
-    .then((lg) => {
-      if (disposed) return;
-      if (delayMs > 0) {
-        timer = window.setTimeout(() => {
-          timer = null;
-          mountNow(lg);
-        }, delayMs);
-      } else {
-        mountNow(lg);
-      }
-    })
-    .catch(() => {
-      // Giữ lớp kính mờ CSS mặc định nếu chunk không tải được
-    });
-
-  return {
-    remeasure: () => {
-      if (disposed) return;
-      requestAnimationFrame(() => {
-        if (!disposed) triggerMeasure();
-      });
-    },
-    destroy: () => {
-      disposed = true;
-      if (timer !== null) {
-        window.clearTimeout(timer);
-        timer = null;
-      }
-      readyObserver?.disconnect();
-      readyObserver = null;
-      host.classList.remove('has-lg-card-ready');
-      handle?.destroy();
-      handle = null;
-      backdropEl?.remove();
-      backdropEl = null;
-    },
-  };
+  // Disabled WebGL2 GlassCard refraction/pop-up for performance; crisp CSS frosted fallback stays active.
+  return { remeasure: () => {}, destroy: () => {} };
 }

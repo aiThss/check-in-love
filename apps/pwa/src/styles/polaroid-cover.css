@@ -61,7 +61,10 @@
 .polaroid-stage-view {
   position: relative;
   flex: 0 0 auto;
-  width: 100%;
+  /* Memories are always square, opened or not; only chat shows a photo in its own ratio.
+     On short screens the square shrinks so the caption below stays in view. */
+  width: min(100%, max(180px, calc(var(--app-viewport-height, 100vh) - 170px)));
+  margin-inline: auto;
   --polaroid-stage-radius: 28px;
   aspect-ratio: 1 / 1;
   overflow: hidden;
@@ -72,13 +75,6 @@
   isolation: isolate;
 }
 
-/* Home/Memories cards stay square; the detail viewer uses the source ratio. */
-.polaroid-stage-view.is-aspect-aware {
-  max-width: 100%;
-  margin-inline: auto;
-  aspect-ratio: auto;
-}
-
 .polaroid-stage-photo {
   position: absolute;
   inset: 0;
@@ -87,10 +83,6 @@
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
-}
-
-.polaroid-stage-view.is-aspect-aware .polaroid-stage-photo {
-  object-fit: contain;
 }
 
 .polaroid-stage-canvas {

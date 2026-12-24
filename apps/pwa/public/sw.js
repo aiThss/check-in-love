@@ -4,6 +4,8 @@
    ============================================================ */
 
 const CACHE_NAME = 'lovecheck-v13';
+// Private photo thumbnails, managed by utils/memory-image-loader.ts and purged on sign-out.
+const THUMB_CACHE_NAME = 'lovecheck-media-thumbs-v1';
 const OFFLINE_URL = '/offline.html';
 const SHARE_DB = 'lovecheck-share-v1';
 const SHARE_STORE = 'pending';
@@ -43,11 +45,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Delete old caches
+      // Delete old caches, but keep saved thumbnails so photos stay instant after an update
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
+          .filter((key) => key !== CACHE_NAME && key !== THUMB_CACHE_NAME)
           .map((key) => caches.delete(key))
       );
       await self.clients.claim();

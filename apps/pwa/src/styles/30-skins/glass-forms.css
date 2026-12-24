@@ -1,0 +1,178 @@
+/* ============================================================
+   30-skins/glass-forms.css — Check-in và Hồ sơ (theme Liquid Glass)
+   ============================================================ */
+
+@layer skin {
+  /* ── Ô nhắn trong ảnh kỷ niệm mở to ────────────────────────── */
+  :root[data-skin='glass'] :is(.polaroid-modal-container, .modal-checkin-detail) .p-memory-social { gap: 10px; padding: 0 14px; }
+
+  :root[data-skin='glass'] :is(.polaroid-modal-container, .modal-checkin-detail) .memory-mini-composer {
+    min-height: 50px;
+    padding: 2px 3px 2px 18px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-elevated);
+  }
+
+  :root[data-skin='glass'] :is(.polaroid-modal-container, .modal-checkin-detail) .memory-mini-composer input { font-size: 16px; }
+  :root[data-skin='glass'] :is(.polaroid-modal-container, .modal-checkin-detail) .p-memory-social :is(.rm-reaction-choice, .rm-send-message) { width: 44px; height: 44px; }
+  :root[data-skin='glass'] :is(.polaroid-modal-container, .modal-checkin-detail) .c-reaction-tray { order: -1; padding: 0; border: 0; background: none; }
+  :root[data-skin='glass'] :is(.polaroid-modal-container, .modal-checkin-detail) .c-reaction-chip { min-height: 36px; padding: 2px 12px; font-size: 13.5px; }
+
+  /* ── Check-in ──────────────────────────────────────────────── */
+  :root[data-skin='glass'] .p-checkin { padding-bottom: calc(116px + var(--safe-bottom)); }
+
+  :root[data-skin='glass'] .p-checkin-card {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  :root[data-skin='glass'] .p-checkin-card::before,
+  :root[data-skin='glass'] .p-checkin-card::after { display: none; }
+
+  :root[data-skin='glass'] .p-checkin-polaroid {
+    width: 100%;
+    border: 0;
+    border-radius: 32px;
+    background: linear-gradient(150deg, #3b1c5e 0%, #9a2a72 48%, #e8705f 100%);
+    box-shadow: var(--elev-3);
+  }
+
+  :root[data-skin='glass'] .p-checkin-polaroid :is(.photo-icon-button, .photo-action-button, .p-checkin-locket-pill),
+  :root[data-skin='glass'] .p-checkin-polaroid .p-checkin-locket-pill {
+    height: 44px;
+    border: 1px solid var(--lq-photo-line);
+    background: var(--lq-photo-tint);
+    box-shadow: var(--lq-photo-rim);
+    -webkit-backdrop-filter: blur(6px) saturate(1.4);
+    backdrop-filter: blur(6px) saturate(1.4);
+  }
+
+  :root[data-skin='glass'] .p-checkin-polaroid .p-checkin-locket-pill { height: 48px; max-width: none; padding: 0 18px; }
+  :root[data-skin='glass'] .p-checkin-polaroid .p-checkin-locket-pill:focus-within { outline: 2px solid #ffffff; outline-offset: -1px; }
+  :root[data-skin='glass'] .p-checkin-locket-input { font-size: 16px; text-align: left; }
+  :root[data-skin='glass'] .p-checkin-locket-input::placeholder { color: #ffffff; font-weight: 500; }
+  :root[data-skin='glass'] .p-checkin-polaroid .photo-icon-button { width: 44px; }
+  :root[data-skin='glass'] .p-checkin-polaroid .photo-composer-copy span { color: #ffffff; }
+  :root[data-skin='glass'] .p-checkin-polaroid .photo-composer-actions-empty .photo-action-button { height: 48px; }
+
+  :root[data-skin='glass'] .p-checkin-polaroid .photo-action-button.primary,
+  :root[data-skin='glass'] .p-checkin-dock-send {
+    background: linear-gradient(135deg, var(--accent-500), var(--accent-600));
+    color: var(--accent-on-solid);
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.6), 0 6px 16px color-mix(in srgb, var(--accent-600) 34%, transparent);
+  }
+
+  :root[data-skin='glass'] .p-checkin-polaroid .photo-action-button.primary {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent-500) 8%, var(--accent-600)), var(--accent-600));
+  }
+
+  :root[data-skin='glass'] .p-checkin-venue__cat.is-active { border-color: transparent; background: var(--accent-600); color: var(--accent-on-solid); }
+
+  /* Gửi nằm ngay cạnh ô mô tả nên không còn nút lớn che nội dung */
+  :root[data-skin='glass'] .p-checkin-dock-send {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 320ms var(--ease-spring), opacity 160ms ease;
+  }
+
+  :root[data-skin='glass'] .p-checkin-dock-send:active { transform: scale(1.09); }
+  :root[data-skin='glass'] .p-checkin-dock-send:disabled { opacity: 0.6; cursor: wait; }
+  :root[data-skin='glass'] .p-checkin-polaroid .p-checkin-retake-btn { width: 48px; height: 48px; padding: 0; }
+  :root[data-skin='glass'] .p-checkin-retake-btn span { display: none; }
+  :root[data-skin='glass'] .p-checkin:is([data-mode='photo'], [data-mode='random']) .p-checkin-submit { display: none; }
+
+  :root[data-skin='glass'] .p-checkin-submit {
+    position: static;
+    width: 100%;
+    transform: none;
+    border: 0;
+    box-shadow: inset 0 1px 1px rgb(255 255 255 / 0.45), 0 8px 20px color-mix(in srgb, var(--accent-600) 28%, transparent);
+  }
+
+  :root[data-skin='glass'] .p-checkin-submit:active:not(:disabled) { transform: scale(0.98); }
+
+  :root[data-skin='glass'] :is(.p-checkin-venue, .p-checkin-scratch, .p-checkin-empty, .p-checkin-card > .c-field:not(.checkin-scratch-message)) {
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    background: var(--surface-paper);
+  }
+
+  :root[data-skin='glass'] .p-checkin-card > .c-field:not(.checkin-scratch-message) { padding: 16px; }
+  :root[data-skin='glass'] .p-checkin-scratch { min-height: 56px; }
+  :root[data-skin='glass'] .p-checkin-venue__item { min-height: 40px; }
+
+  /* ── Hồ sơ: thẻ hai đứa ────────────────────────────────────── */
+  :root[data-skin='glass'] .p-profile-hero {
+    --text-primary: #ffffff;
+    --text-secondary: #ffffff;
+    --ink-1: #ffffff;
+    --accent-600: #ffffff;
+    --cil-enamel-stroke: #ffffff;
+    padding: 22px 14px 14px;
+    gap: 10px;
+    border: 0;
+    background:
+      radial-gradient(70% 60% at 100% 0, color-mix(in srgb, var(--accent-500) 62%, transparent), transparent),
+      radial-gradient(70% 60% at 0 100%, rgb(214 92 54 / 0.62), transparent),
+      var(--lq-hero-deep);
+    box-shadow: var(--elev-3);
+    color: #ffffff;
+  }
+
+  :root[data-skin='glass'] .p-profile-av-btn { border: 3px solid #ffffff; color: #ffffff; }
+  :root[data-skin='glass'] .p-profile-av-btn__cam { width: 30px; height: 30px; border: 0; background: #ffffff; color: #2b1019; --cil-enamel-stroke: #2b1019; }
+  :root[data-skin='glass'] .p-profile-days { order: 1; }
+  :root[data-skin='glass'] .p-profile-days strong { font-size: 40px; }
+
+  :root[data-skin='glass'] :is(.p-profile-pills, .p-profile-code-bar) {
+    border: 1px solid var(--lq-photo-line);
+    border-radius: 22px;
+    background: rgb(26 10 18 / 0.34);
+    box-shadow: var(--lq-photo-rim);
+  }
+
+  :root[data-skin='glass'] .p-profile-pills { order: 2; gap: 0; padding: 4px; }
+  :root[data-skin='glass'] .p-profile-stat-pill { min-height: 52px; border: 0; border-radius: 0; background: none; color: #ffffff; font-size: 12px; }
+  :root[data-skin='glass'] .p-profile-stat-pill + .p-profile-stat-pill { border-left: 1px solid rgb(255 255 255 / 0.25); }
+  :root[data-skin='glass'] .p-profile-code-bar { order: 3; border-radius: var(--radius-pill); padding-inline: 18px; }
+
+  /* ── Hồ sơ: lối tắt và các nhóm cài đặt ────────────────────── */
+  :root[data-skin='glass'] .p-profile-section__label { color: var(--ink-1); font-size: 14px; letter-spacing: 0; text-transform: none; }
+  :root[data-skin='glass'] :is(.p-profile-card, .c-list-group) { border: 1px solid var(--border-subtle); border-radius: 24px; }
+
+  :root[data-skin='glass'] .p-profile-section .c-list-group:has(+ .birthday-settings-card) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  :root[data-skin='glass'] .p-profile-section .c-list-group:has(+ .birthday-settings-card) > .c-list-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 24px;
+    background: var(--surface-paper);
+    box-shadow: var(--elev-1);
+  }
+
+  :root[data-skin='glass'] .p-profile-section .c-list-group:has(+ .birthday-settings-card) .c-list-row__trailing { display: none; }
+  :root[data-skin='glass'] .p-profile-section .c-list-group:has(+ .birthday-settings-card) .c-list-row__body { flex: none; }
+}

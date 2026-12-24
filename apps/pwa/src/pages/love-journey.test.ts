@@ -605,6 +605,13 @@ describe('Love Journey and Bucket List Page', () => {
     const coverImg = page.querySelector<HTMLImageElement>('.journey-place-cover-img');
     expect(coverImg).not.toBeNull();
     expect(coverImg?.getAttribute('src')).toBe('https://example.com/memory.jpg');
+
+    // Status, region and visit date sit beside the square cover.
+    const facts = coverImg?.nextElementSibling;
+    expect(facts?.className).toBe('journey-place-detail-facts');
+    expect(facts?.textContent).toContain('Đã cùng ghé');
+    expect(facts?.textContent).toContain('Miền Trung');
+    expect(facts?.textContent).toContain('Ngày ghé thăm: 15/06/2025');
   });
 
   it('triggers zoom and reset controls without crashing', () => {

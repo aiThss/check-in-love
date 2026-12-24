@@ -17,6 +17,7 @@ import { triggerHaptic } from '../ui/haptics';
 import { iconMarkup } from '../ui/icons/icons';
 import { createVnLineIcon } from '../ui/vn-icon';
 import { createVnLinePicker } from '../ui/vn-line-picker';
+import { loadMemoryImage } from '../utils/memory-image-loader';
 import {
   getActiveYearlyRecapWindow,
   getCachedSavedYearlyRecaps,
@@ -426,7 +427,7 @@ export function openAlbumPickerSheet(options: AlbumPickerSheetOptions): { close:
         row.disabled = busyAlbumId === album.id;
 
         const coverHtml = album.coverImageUrl
-          ? `<img class="p-album-sheet-row__cover" src="${escapeHtml(album.coverImageUrl)}" alt="Ảnh bìa ${escapeHtml(album.name)}" />`
+          ? `<img class="p-album-sheet-row__cover" alt="Ảnh bìa ${escapeHtml(album.name)}" />`
           : `<span class="p-album-sheet-row__cover" aria-hidden="true">${createVnLineIcon(album.iconId, { size: 20, fallbackIcon: 'polaroid' }).outerHTML}</span>`;
         const inlineLandmarkHtml =
           album.coverImageUrl && album.iconId
@@ -443,6 +444,9 @@ export function openAlbumPickerSheet(options: AlbumPickerSheetOptions): { close:
           </span>
           <span class="p-album-sheet-row__check" aria-hidden="true">${iconMarkup('check', { size: 16 })}</span>
         `;
+
+        const cover = row.querySelector<HTMLImageElement>('img.p-album-sheet-row__cover');
+        if (cover && album.coverImageUrl) loadMemoryImage(cover, album.coverImageUrl);
 
         row.addEventListener('click', async () => {
           if (busyAlbumId) return;
@@ -656,7 +660,7 @@ export function createMemoriesAlbumsController(
       chip.setAttribute('aria-pressed', active ? 'true' : 'false');
 
       const thumbHtml = album.coverImageUrl
-        ? `<img class="p-album-chip__thumb" src="${escapeHtml(album.coverImageUrl)}" alt="" />${
+        ? `<img class="p-album-chip__thumb" alt="" />${
             album.iconId
               ? createVnLineIcon(album.iconId, { size: 15, fallbackIcon: 'polaroid' }).outerHTML
               : ''
@@ -668,6 +672,8 @@ export function createMemoriesAlbumsController(
         <span class="p-album-chip__name">${escapeHtml(album.name)}</span>
         <span class="p-album-chip__count">${album.itemCount}</span>
       `;
+      const chipThumb = chip.querySelector<HTMLImageElement>('.p-album-chip__thumb');
+      if (chipThumb && album.coverImageUrl) loadMemoryImage(chipThumb, album.coverImageUrl);
       chip.addEventListener('click', () => {
         selectAlbum(active ? '' : album.id);
       });
@@ -678,7 +684,7 @@ export function createMemoriesAlbumsController(
     createBtn.type = 'button';
     createBtn.id = 'btn-create-album';
     createBtn.className = 'p-album-chip p-album-chip--create';
-    createBtn.textContent = '+ Tạo album';
+    createBtn.innerHTML = '<span><span aria-hidden="true">+ </span>Tạo album</span>';
     createBtn.addEventListener('click', () => {
       triggerHaptic('tap');
       openCreateAlbumSheet({
@@ -691,29 +697,39 @@ export function createMemoriesAlbumsController(
     });
     chipBar.appendChild(createBtn);
 
-    // Dedicated "Album Recap" chip beside "+ Tạo album" — navigates to /app/recap-album
-    // instead of expanding an inline shelf on top of Memories.
+    // Compact Recap chip beside "+ Tạo album":
+    // - During each year's scheduled window (19–31/12/2026; 15–31/12 from 2027+),
+    //   if that year hasn't been watched to the end yet -> show "Recap 20xx" and
+    //   open that yearly recap directly.
+    // - Once watched to the end (or outside the window with saved recaps) ->
+    //   shrink to just "Album Recap" (no extra year/count badge) and open /app/recap-album.
     const activeYearlyWindow = getActiveYearlyRecapWindow();
+    const isUnwatchedActiveYear = Boolean(
+      activeYearlyWindow && !savedRecaps.some((item) => item.year === activeYearlyWindow.year),
+    );
     if (savedRecaps.length > 0 || activeYearlyWindow) {
       const recapChip = document.createElement('button');
       recapChip.type = 'button';
       recapChip.id = 'btn-memories-recap';
       recapChip.className = 'p-album-chip p-album-chip--recap';
-      recapChip.setAttribute('aria-label', 'Mở Album Recap');
-      const badgeText =
-        savedRecaps.length > 0
-          ? savedRecaps.length === 1
-            ? savedRecaps[0]!.year
-            : String(savedRecaps.length)
-          : activeYearlyWindow!.year;
+      const chipLabel = isUnwatchedActiveYear
+        ? `Recap ${activeYearlyWindow!.year}`
+        : 'Album Recap';
+      recapChip.dataset.recapState = isUnwatchedActiveYear ? 'yearly-unwatched' : 'album';
+      recapChip.setAttribute('aria-label', `Mở ${chipLabel}`);
       recapChip.innerHTML = `
         ${iconMarkup('sparkle', { size: 16 })}
-        <span class="p-album-chip__name">Album Recap</span>
-        <span class="p-album-chip__count">${escapeHtml(badgeText)}</span>
+        <span class="p-album-chip__name">${escapeHtml(chipLabel)}</span>
       `;
       recapChip.addEventListener('click', () => {
         triggerHaptic('tap');
-        navigate('/app/recap-album');
+        if (isUnwatchedActiveYear) {
+          navigate(
+            `/app/recap?period=${encodeURIComponent(activeYearlyWindow!.year)}&from=memories`,
+          );
+        } else {
+          navigate('/app/recap-album');
+        }
       });
       chipBar.appendChild(recapChip);
     }

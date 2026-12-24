@@ -4,6 +4,7 @@ import { consumeRouteInvalidation, clearRouteInvalidations } from './route-inval
 import { store } from './store/index';
 import { createVnDishArt } from './ui/vn-icon';
 import { logger } from './utils/logger';
+import { THUMB_CACHE_NAME } from './utils/memory-image-loader';
 
 export interface RoutePage {
   element: HTMLElement;
@@ -77,7 +78,7 @@ async function recoverFromDynamicImportFailure(): Promise<boolean> {
     if ('caches' in window) {
       const cacheNames = await caches.keys();
       await Promise.all(cacheNames
-        .filter((name) => name.startsWith('lovecheck-'))
+        .filter((name) => name.startsWith('lovecheck-') && name !== THUMB_CACHE_NAME)
         .map((name) => caches.delete(name)));
     }
   } catch {
@@ -276,6 +277,17 @@ export function initRouter(nextRoutes: Routes): void {
     const previousState = currentHistoryState;
     let nextState = readAppHistoryState(event.state);
     currentHistoryState = nextState;
+
+    // Leaving the placeholder entry pushed while the native camera is open: the page on
+    // screen never changed, and rendering it again could rebuild it and drop the new photo.
+    if (
+      previousState?.kind === 'route'
+      && nextState?.kind === 'route'
+      && previousState.path === nextState.path
+      && nextState.path === currentPath
+    ) {
+      return;
+    }
 
     if (previousState?.kind === 'layer') {
       const layer = activeHistoryLayer;

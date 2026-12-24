@@ -274,13 +274,15 @@ export async function renderRecapPosterBlob(
     ctx.restore();
   }
 
-  // Primary Polaroid tilted gently
+  // Primary Polaroid tilted gently. The photo is square, like every memory photo outside chat.
   ctx.save();
-  ctx.translate(540, 725);
+  ctx.translate(540, 777);
   ctx.rotate(-0.024);
 
-  const polW = 796;
-  const polH = 716;
+  const photoPad = 28;
+  const photoSide = 700;
+  const polW = photoSide + photoPad * 2;
+  const polH = photoPad + photoSide + 122;
   const px = -polW / 2;
   const py = -polH / 2;
 
@@ -293,11 +295,10 @@ export async function renderRecapPosterBlob(
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
 
-  const photoPad = 28;
   const imgX = px + photoPad;
   const imgY = py + photoPad;
-  const imgW = polW - photoPad * 2;
-  const imgH = 544;
+  const imgW = photoSide;
+  const imgH = photoSide;
 
   ctx.save();
   drawRoundedRect(ctx, imgX, imgY, imgW, imgH, 18);
@@ -323,14 +324,14 @@ export async function renderRecapPosterBlob(
   ctx.fillStyle = p.polaroidInk;
   ctx.font = 'italic 600 32px "Fraunces Variable", Georgia, serif';
   const captionText = topPhoto?.caption?.trim() || `${data.award.emoji} ${data.award.title}`;
-  ctx.fillText(truncateText(ctx, `“${captionText}”`, imgW - 12), imgX + 6, imgY + imgH + 58);
+  ctx.fillText(truncateText(ctx, `“${captionText}”`, imgW - 12), imgX + 6, imgY + imgH + 50);
 
   ctx.fillStyle = p.polaroidSub;
   ctx.font = '600 22px "Be Vietnam Pro", system-ui, sans-serif';
   const subText = topPhoto
     ? `Khoảnh khắc của ${topPhoto.ownerName}  ·  ${topPhoto.reactionCount} cảm xúc  ·  ${topPhoto.replyCount} lời nhắn`
     : data.award.subtitle;
-  ctx.fillText(truncateText(ctx, subText, imgW - 12), imgX + 6, imgY + imgH + 98);
+  ctx.fillText(truncateText(ctx, subText, imgW - 12), imgX + 6, imgY + imgH + 88);
 
   // Translucent Washi Tape strip at top center of Polaroid
   ctx.save();
@@ -344,8 +345,8 @@ export async function renderRecapPosterBlob(
   ctx.restore();
 
   // 4. Editorial 2x2 Archival Metrics Block (Hairline grid — Kinfolk / Strava monograph vibe)
-  const gridY = 1138;
-  const gridH = 386;
+  const gridY = 1240;
+  const gridH = 326;
   ctx.fillStyle = p.paper;
   drawRoundedRect(ctx, margin, gridY, contentW, gridH, 30);
   ctx.fill();
@@ -357,8 +358,8 @@ export async function renderRecapPosterBlob(
   const midX = margin + contentW / 2;
   const midY = gridY + gridH / 2;
   ctx.beginPath();
-  ctx.moveTo(midX, gridY + 28);
-  ctx.lineTo(midX, gridY + gridH - 28);
+  ctx.moveTo(midX, gridY + 24);
+  ctx.lineTo(midX, gridY + gridH - 24);
   ctx.moveTo(margin + 28, midY);
   ctx.lineTo(margin + contentW - 28, midY);
   ctx.stroke();
@@ -403,7 +404,7 @@ export async function renderRecapPosterBlob(
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const cx = margin + col * cellW + 34;
-    const cy = gridY + row * cellH + 46;
+    const cy = gridY + row * cellH + 41;
 
     ctx.fillStyle = p.accent;
     ctx.font = '700 20px "Be Vietnam Pro", system-ui, sans-serif';
@@ -411,16 +412,16 @@ export async function renderRecapPosterBlob(
 
     ctx.fillStyle = p.ink;
     ctx.font = '700 46px "Fraunces Variable", Georgia, serif';
-    ctx.fillText(truncateText(ctx, stat.value, cellW - 64), cx, cy + 66);
+    ctx.fillText(truncateText(ctx, stat.value, cellW - 64), cx, cy + 59);
 
     ctx.fillStyle = p.inkSub;
     ctx.font = '500 22px "Be Vietnam Pro", system-ui, sans-serif';
-    ctx.fillText(truncateText(ctx, stat.hint, cellW - 64), cx, cy + 112);
+    ctx.fillText(truncateText(ctx, stat.hint, cellW - 64), cx, cy + 100);
   });
 
   // 5. Award Ribbon & Top Emojis Seal
-  const sealY = 1564;
-  const sealH = 196;
+  const sealY = 1596;
+  const sealH = 172;
   ctx.fillStyle = p.sealBg;
   drawRoundedRect(ctx, margin, sealY, contentW, sealH, 30);
   ctx.fill();
@@ -430,16 +431,16 @@ export async function renderRecapPosterBlob(
 
   ctx.fillStyle = p.sealInk;
   ctx.font = '700 20px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText('DANH HIỆU KỲ NÀY', margin + 36, sealY + 46);
+  ctx.fillText('DANH HIỆU KỲ NÀY', margin + 36, sealY + 42);
 
   ctx.font = '700 36px "Fraunces Variable", Georgia, serif';
-  ctx.fillText(truncateText(ctx, `${data.award.emoji}  ${data.award.title}`, contentW - 72), margin + 36, sealY + 100);
+  ctx.fillText(truncateText(ctx, `${data.award.emoji}  ${data.award.title}`, contentW - 72), margin + 36, sealY + 92);
 
   ctx.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';
   const emojiSummary = data.topEmojis.length > 0
     ? `Ngôn ngữ cảm xúc:   ${data.topEmojis.slice(0, 5).map((e) => `${e.emoji} ${e.count}`).join('   ')}`
     : data.award.subtitle;
-  ctx.fillText(truncateText(ctx, emojiSummary, contentW - 72), margin + 36, sealY + 154);
+  ctx.fillText(truncateText(ctx, emojiSummary, contentW - 72), margin + 36, sealY + 140);
 
   // 6. Editorial Colophon Footer
   ctx.strokeStyle = p.hairline;

@@ -13,6 +13,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -87,6 +88,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.doOnNextLayout
 import androidx.lifecycle.lifecycleScope
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -105,6 +107,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+
+private const val PENDING_CHECKIN_PHOTO = "pending_checkin_photo"
 
 class LoveCheckBridge(
     private val context: Context,
@@ -317,6 +321,26 @@ class LoveCheckBridge(
         val escapedToken = JSONObject.quote(token)
         val escapedError = JSONObject.quote(error)
         return "{\"token\":$escapedToken,\"error\":$escapedError}"
+    }
+
+    /** Photo taken for a check-in while Android had to destroy the page that asked for it. */
+    @JavascriptInterface
+    fun getPendingCheckinPhoto(): String {
+        if (!isTrustedPage()) return ""
+        val prefs = context.getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
+        val rawUri = prefs.getString(PENDING_CHECKIN_PHOTO, null) ?: return ""
+        prefs.edit().remove(PENDING_CHECKIN_PHOTO).apply()
+        return try {
+            val uri = Uri.parse(rawUri)
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return ""
+            JSONObject().apply {
+                put("base64", Base64.encodeToString(bytes, Base64.NO_WRAP))
+                put("type", context.contentResolver.getType(uri) ?: "image/jpeg")
+            }.toString()
+        } catch (error: Exception) {
+            Log.w("LoveCheckCamera", "Could not read the recovered check-in photo", error)
+            ""
+        }
     }
 
     @JavascriptInterface
@@ -573,6 +597,7 @@ class MainActivity : FragmentActivity() {
     private var cameraPhotoUri: Uri? = null
     private var cameraPhotoFile: File? = null
     private var webView: WebView? = null
+    private var restoredPageUrl: String? = null
     @Volatile private var currentPageUrl: String? = APP_URL
     private var pendingFcmToken: String? = null
     private var webPageLoaded = false
@@ -801,19 +826,17 @@ class MainActivity : FragmentActivity() {
         val callback = fileUploadCallback
         fileUploadCallback = null
 
-        if (callback == null) {
-            cameraPhotoUri = null
-            cameraPhotoFile = null
-            return@registerForActivityResult
-        }
-
         val uris = if (result.resultCode == Activity.RESULT_OK) {
             parseFileChooserResult(result.data)
         } else {
             null
         }
 
-        callback.onReceiveValue(uris)
+        if (callback != null) {
+            callback.onReceiveValue(uris)
+        } else {
+            uris?.firstOrNull()?.let(::keepPhotoForRestoredCheckin)
+        }
         cameraPhotoUri = null
         cameraPhotoFile = null
     }
@@ -864,6 +887,7 @@ class MainActivity : FragmentActivity() {
             pendingForceUpdateCheck = true
         }
         captureIncomingShare(intent)
+        restorePageState(savedInstanceState)
 
         val filter = IntentFilter("com.example.lovecheck.FCM_TOKEN_UPDATE")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -896,10 +920,7 @@ class MainActivity : FragmentActivity() {
                     factory = { context ->
                         StickerWebView(context).apply {
                         webView = this
-                        val nightBits = context.resources.configuration.uiMode and
-                            android.content.res.Configuration.UI_MODE_NIGHT_MASK
-                        val isNight = nightBits == android.content.res.Configuration.UI_MODE_NIGHT_YES
-                        setBackgroundColor(if (isNight) 0xFF261824.toInt() else 0xFFF8E2E7.toInt())
+                        setBackgroundColor(pageBackground(context.resources.configuration))
 
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
@@ -972,28 +993,8 @@ class MainActivity : FragmentActivity() {
                                 super.onPageFinished(view, url)
                                 webPageLoaded = true
                                 dispatchPendingShareToWeb()
-
-                                val insets = ViewCompat.getRootWindowInsets(window.decorView)
-                                val statusBarPx = insets
-                                    ?.getInsets(WindowInsetsCompat.Type.statusBars())
-                                    ?.top
-                                    ?: 0
-                                val navBarPx = insets
-                                    ?.getInsets(WindowInsetsCompat.Type.navigationBars())
-                                    ?.bottom
-                                    ?: 0
-                                val density = resources.displayMetrics.density
-                                val statusBarDp = (statusBarPx.toFloat() / density + 0.5f).toInt()
-                                val navBarDp = (navBarPx.toFloat() / density + 0.5f).toInt()
-
-                                view.evaluateJavascript(
-                                    """(function(){
-                                        var r=document.documentElement.style;
-                                        r.setProperty('--android-status-bar','${statusBarDp}px');
-                                        r.setProperty('--android-nav-bar','${navBarDp}px');
-                                    })();""".trimIndent(),
-                                    null,
-                                )
+                                dispatchPendingCheckinPhotoToWeb()
+                                injectSystemBarInsets(view)
 
                                 installAndroidCardLayoutGuard(view)
 
@@ -1094,7 +1095,7 @@ class MainActivity : FragmentActivity() {
                             }
                         }
 
-                            loadUrl(initialUrlFromIntent(intent))
+                            loadUrl(restoredPageUrl ?: initialUrlFromIntent(intent))
                         }
                     },
                     modifier = Modifier
@@ -1142,6 +1143,84 @@ class MainActivity : FragmentActivity() {
         } else if (!restorePendingUpdateDownload()) {
             checkUpdate()
         }
+    }
+
+    /** Rotating (often while the camera is open) or switching dark mode keeps the page alive. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val view = webView ?: return
+        view.setBackgroundColor(pageBackground(newConfig))
+        // System bars get their new size during the layout pass that follows a rotation.
+        view.doOnNextLayout { injectSystemBarInsets(view) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_PAGE_URL, currentPageUrl)
+        if (fileChooserActive) {
+            outState.putString(STATE_CAMERA_FILE, cameraPhotoFile?.absolutePath)
+        }
+    }
+
+    /**
+     * Android may destroy this Activity to free memory while the camera app is open. Go back to
+     * the same page afterwards instead of Home, and keep track of the photo being taken.
+     */
+    private fun restorePageState(savedInstanceState: Bundle?) {
+        if (savedInstanceState == null) {
+            getSharedPreferences("lovecheck", Context.MODE_PRIVATE).edit()
+                .remove(PENDING_CHECKIN_PHOTO)
+                .apply()
+            return
+        }
+        restoredPageUrl = savedInstanceState.getString(STATE_PAGE_URL)
+            ?.takeIf { isAllowedInWebView(Uri.parse(it), isDebuggableApp) }
+        savedInstanceState.getString(STATE_CAMERA_FILE)?.let { path ->
+            val file = File(path)
+            cameraPhotoFile = file
+            cameraPhotoUri = FileProvider.getUriForFile(this, "${packageName}.fileprovider", file)
+        }
+    }
+
+    private fun keepPhotoForRestoredCheckin(uri: Uri) {
+        if (restoredPageUrl?.let { Uri.parse(it).path } != CHECKIN_PATH) return
+        getSharedPreferences("lovecheck", Context.MODE_PRIVATE).edit()
+            .putString(PENDING_CHECKIN_PHOTO, uri.toString())
+            .apply()
+        dispatchPendingCheckinPhotoToWeb()
+    }
+
+    private fun dispatchPendingCheckinPhotoToWeb() {
+        if (!webPageLoaded) return
+        if (!getSharedPreferences("lovecheck", Context.MODE_PRIVATE).contains(PENDING_CHECKIN_PHOTO)) return
+        webView?.evaluateJavascript(
+            "window.dispatchEvent(new CustomEvent('lovecheck:android-checkin-photo'));",
+            null,
+        )
+    }
+
+    private fun pageBackground(configuration: Configuration): Int {
+        val isNight = configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+            Configuration.UI_MODE_NIGHT_YES
+        return if (isNight) 0xFF261824.toInt() else 0xFFF8E2E7.toInt()
+    }
+
+    private fun injectSystemBarInsets(view: WebView) {
+        val insets = ViewCompat.getRootWindowInsets(window.decorView)
+        val statusBarPx = insets?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        val navBarPx = insets?.getInsets(WindowInsetsCompat.Type.navigationBars())?.bottom ?: 0
+        val density = resources.displayMetrics.density
+        val statusBarDp = (statusBarPx.toFloat() / density + 0.5f).toInt()
+        val navBarDp = (navBarPx.toFloat() / density + 0.5f).toInt()
+
+        view.evaluateJavascript(
+            """(function(){
+                var r=document.documentElement.style;
+                r.setProperty('--android-status-bar','${statusBarDp}px');
+                r.setProperty('--android-nav-bar','${navBarDp}px');
+            })();""".trimIndent(),
+            null,
+        )
     }
 
     override fun onStop() {
@@ -2108,6 +2187,9 @@ class MainActivity : FragmentActivity() {
         private const val UPDATE_DOWNLOAD_URL = "download_url"
         private const val UPDATE_DOWNLOAD_SHA256 = "download_sha256"
         private const val FILE_CHOOSER_BACK_GUARD_MS = 1200L
+        private const val STATE_PAGE_URL = "lovecheck_page_url"
+        private const val STATE_CAMERA_FILE = "lovecheck_camera_file"
+        private const val CHECKIN_PATH = "/app/checkin"
         private const val APP_LOCK_TIMEOUT_MS = 30_000L
 
         private val releaseAllowedHosts = setOf(

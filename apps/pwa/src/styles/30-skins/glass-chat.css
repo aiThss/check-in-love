@@ -1,0 +1,153 @@
+/* ============================================================
+   30-skins/glass-chat.css — Tin nhắn: đầu trang và ô nhập bằng kính,
+   bong bóng nền đặc. Ảnh trong chat vẫn hiện đủ khổ.
+   ============================================================ */
+
+@layer skin {
+  :root[data-skin='glass'] .messages-page {
+    padding-top: 0;
+    --lq-chat-top: calc(var(--safe-top) + 10px);
+  }
+
+  :root[data-skin='glass'] .messages-page > .messages-header {
+    position: absolute;
+    top: var(--lq-chat-top);
+    left: 14px;
+    right: 14px;
+    min-height: 60px;
+    margin: 0;
+    padding: 0 8px 0 11px;
+    border: 1px solid var(--lq-line);
+    border-radius: var(--radius-pill);
+    background: var(--lq-tint-strong);
+    box-shadow: var(--lq-rim), var(--lq-lift);
+    -webkit-backdrop-filter: var(--lq-filter);
+    backdrop-filter: var(--lq-filter);
+  }
+
+  /* Trong thanh kính thì nút không cần thêm một lớp kính nữa */
+  :root[data-skin='glass'] .messages-header-action-btn {
+    width: 44px;
+    height: 44px;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-skin='glass'] .messages-header-action-btn[aria-expanded='true'] {
+    background: var(--accent-100);
+    color: var(--accent-700);
+  }
+
+  :root[data-skin='glass'] .messages-header-actions { gap: 0; }
+
+  :root[data-skin='glass'] .messages-search-bar { margin: calc(var(--lq-chat-top) + 68px) 0 0; }
+
+  :root[data-skin='glass'] .messages-page > .messages-thread {
+    padding-top: calc(var(--lq-chat-top) + 74px);
+    scroll-padding-top: calc(var(--lq-chat-top) + 74px);
+  }
+
+  :root[data-skin='glass'] .messages-search-bar:not([hidden]) ~ .messages-thread {
+    padding-top: 10px;
+    scroll-padding-top: 10px;
+  }
+
+  /* ── Bong bóng ─────────────────────────────────────────────── */
+  :root[data-skin='glass'] :is(.chat-text-bubble, .chat-bubble.has-photo, .messages-typing-bubble) {
+    --bubble-them-bg: var(--surface-paper);
+    border-color: var(--border-subtle);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :root[data-skin='glass'][data-theme='dark'] :is(.chat-text-bubble, .chat-bubble.has-photo, .messages-typing-bubble) {
+    --bubble-them-bg: #26262e;
+  }
+
+  :root[data-skin='glass'] .own :is(.chat-text-bubble, .chat-bubble.has-photo) {
+    border-color: transparent;
+    background: var(--bubble-me-bg);
+  }
+
+  :root[data-skin='glass'] .own :is(.message-quote, .message-referenced-checkin) { background-color: rgb(0 0 0 / 0.16); }
+
+  :root[data-skin='glass'] .own :is(.message-quote, .message-referenced-checkin) :is(strong, small, .message-quote-text) {
+    color: #ffffff;
+    opacity: 1;
+  }
+
+  :root[data-skin='glass'] :is(.messages-time-separator, .message-system-event) {
+    border: 1px solid var(--border-subtle);
+    background: var(--surface-paper);
+    color: var(--ink-2);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  :root[data-skin='glass'] .messages-page.has-chat-wallpaper .message-status-row {
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-paper);
+    color: var(--ink-2);
+  }
+
+  /* ── Ô nhập ────────────────────────────────────────────────── */
+  :root[data-skin='glass'] .messages-page > .messages-composer {
+    padding: 5px;
+    border: 1px solid var(--lq-line);
+    border-radius: 29px;
+    background: var(--lq-tint-strong);
+    box-shadow: var(--lq-rim), var(--lq-lift);
+    -webkit-backdrop-filter: var(--lq-filter);
+    backdrop-filter: var(--lq-filter);
+  }
+
+  :root[data-skin='glass'] .messages-page > .messages-composer:focus-within {
+    outline: 2px solid var(--accent-600);
+    outline-offset: -1px;
+  }
+
+  :root[data-skin='glass'] .messages-composer-row { gap: 2px; }
+
+  :root[data-skin='glass'] :is(.messages-photo-button, .messages-sticker-button, .messages-voice-button) {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    margin: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  :root[data-skin='glass'] .messages-sticker-button[aria-expanded='true'] { background: var(--accent-100); }
+
+  :root[data-skin='glass'] .messages-composer #message-input::placeholder { color: var(--ink-2); white-space: nowrap; }
+
+  /* Lời gợi ý dài hơn ô thì mờ dần, không bị cắt ngang chữ */
+  :root[data-skin='glass'] .messages-composer #message-input:placeholder-shown {
+    -webkit-mask-image: linear-gradient(to right, #000 80%, transparent);
+    mask-image: linear-gradient(to right, #000 80%, transparent);
+  }
+
+  /* Chưa gõ gì thì hiện micro, có chữ hoặc ảnh thì đổi thành nút Gửi */
+  :root[data-skin='glass'] .messages-composer:has(#message-input:placeholder-shown):not(:has(.messages-photo-preview:not([hidden]))) .messages-send,
+  :root[data-skin='glass'] .messages-composer:has(#message-input:not(:placeholder-shown)) .messages-voice-button,
+  :root[data-skin='glass'] .messages-composer:has(.messages-photo-preview:not([hidden])) .messages-voice-button {
+    display: none;
+  }
+
+  :root[data-skin='glass'] :is(.messages-attach-menu, .messages-sticker-popover, .messages-search-results) {
+    border-radius: 26px;
+    background: var(--surface-paper);
+  }
+
+  :root[data-skin='glass'] .messages-new-indicator { border-color: var(--border-subtle); }
+
+  :root[data-skin='glass'][data-reduced-motion='on'] :is(.messages-header, .messages-composer) {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -162,6 +162,14 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Prefetch `GET /api/app-update/latest` (ưu tiên mirror R2 `api.couple.io.vn`, fallback GitHub Releases & link trực tiếp `/api/app-update/download/latest/app-release.apk`) để hiển thị badge phiên bản (`v0.0.7`) và bấm 1 chạm tải thẳng tệp APK bản mới nhất.
   - Gắn nút `"Bạn sử dụng Android? Tải xuống App Native tại đây"` vào **Hồ sơ (`pages/profile.ts`)** (khi không ở trong APK native), **Đăng nhập (`pages/login.ts`)**, **Onboarding Bước 1 (`pages/onboarding.ts`)** và trang **Hướng dẫn cài đặt (`/install`, `pages/install.ts`)**.
   - Kiểm chứng: thêm `apps/pwa/src/ui/android-apk-cta.test.ts` & mở rộng `apps/pwa/src/pages/profile.test.ts`, pass 100% test liên quan + `p9-acceptance.test.ts` + `npm run build --workspace=apps/pwa`.
+- **Theme tùy chọn "Liquid Glass" + tối ưu ảnh 1:1, Recap, Bản đồ & Android Camera Restore (2026-12-25)**:
+  - Hồ sơ → Giao diện → "Kiểu giao diện": `Nguyên bản` (mặc định, giữ nguyên) | `Liquid Glass`. Lưu ở `lovecheck_ui_v2_skin`, gắn `<html data-skin="glass">`.
+  - `ui/theme/skin.ts` chọn/áp theme; `ui/theme/glass-skin.ts` + `styles/30-skins/*.css` là chunk tải lười (khoảng 7,5 KB gzip), chỉ tải khi người dùng chọn. Lỗi tải thì giữ Nguyên bản.
+  - CSS nằm trong `@layer skin` (đứng cuối, 0 `!important`), biến riêng tiền tố `--lq-*`. Đè `polaroid-cover.css` thì viết ngoài layer vì file đó ngoài layer. `p9-acceptance.test.ts` kiểm thêm giới hạn 400 dòng cho `30-skins`.
+  - Quy ước của user: mọi kỷ niệm là ảnh vuông 1:1, chỉ Chat hiện đủ khổ. Kính chỉ trên nút/thanh; ảnh, thẻ, bong bóng nền đặc. Trong theme kính, ô nhắn + cảm xúc của ô Kỷ niệm chuyển vào ảnh mở to (`lendSocialRowToDetail`), Check-in có nút gửi tròn trong ảnh (`.p-checkin-dock-send`).
+  - "Bớt hiệu ứng động" tắt toàn bộ `backdrop-filter` của theme.
+  - Chưa đo độ mượt trên máy thật. Lỗi có sẵn ở Nguyên bản, chưa sửa: `.c-nav` mang `view-transition-name` nên thanh dưới không làm mờ nền.
+  - Sửa ở cả hai theme theo yêu cầu user: ảnh kỷ niệm mở to (`polaroid-cover`, dùng ở Home/Kỷ niệm/Recap/ảnh kỷ niệm trích trong chat) luôn vuông 1:1, bỏ `fitStageToImage`; ảnh gửi trong Chat vẫn đủ khổ (`message-image-viewer`). Poster Recap 9:16 (`utils/recap-poster.ts`) và bản xem trước dùng ảnh vuông 700×700, khối số liệu và danh hiệu thu gọn. Thẻ địa điểm trên bản đồ: ảnh bìa vuông cạnh trạng thái/khu vực/ngày ghé, thẻ nằm trên ghim (`z-index: 35`), chạm địa điểm thì `easeToPlace` đưa ghim lên phần bản đồ phía trên thẻ. Home: bỏ class cũ `checkin-card-overlay` để chữ mô tả nằm dưới ảnh.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**

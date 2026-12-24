@@ -150,6 +150,23 @@ describe('persistent router behavior', () => {
     expectOnlyVisibleRoute('/app/messages');
   });
 
+  it('keeps the page as it is when the native camera placeholder entry is popped', async () => {
+    router.navigate('/app/messages');
+    await flush();
+    const messages = document.querySelector('#messages');
+    expect(messages).not.toBeNull();
+
+    const { invalidateRoutes } = await import('./route-invalidation');
+    invalidateRoutes('/app/messages');
+    history.pushState({ cameraOpen: true }, '');
+    history.back();
+    await new Promise((resolve) => window.addEventListener('popstate', resolve, { once: true }));
+    await flush();
+
+    expect(document.querySelector('#messages')).toBe(messages);
+    expectOnlyVisibleRoute('/app/messages');
+  });
+
   it('dismisses a UI layer before navigating away from the current tab', async () => {
     router.navigate('/app/home');
     await flush();

@@ -245,6 +245,9 @@ function readRecapReturnTarget(): { path: string; label: string } {
     if (from === 'home') {
       return { path: '/app/home', label: 'Quay lại Trang chủ' };
     }
+    if (from === 'memories') {
+      return { path: '/app/memories', label: 'Quay lại Kỷ niệm' };
+    }
     if (origin === 'profile' || from === 'profile') {
       return { path: '/app/recap-album?from=profile', label: 'Quay lại Album Recap' };
     }

@@ -251,11 +251,96 @@ describe('Monthly Polaroid Wrapped (/app/recap & Home early-month nudge)', () =>
     expect(createBtn).not.toBeNull();
     expect(recapBtn).not.toBeNull();
     expect(createBtn?.nextElementSibling).toBe(recapBtn);
+    expect(recapBtn?.querySelector('.p-album-chip__name')?.textContent).toBe('Album Recap');
+    expect(recapBtn?.querySelector('.p-album-chip__count')).toBeNull();
 
     recapBtn!.click();
     expect(navSpy).toHaveBeenCalledWith('/app/recap-album');
     expect(albumsCtrl.sectionEl.querySelector('.p-recap-archive-panel')).toBeNull();
     albumsCtrl.destroy();
+  });
+
+  it('shows compact "Recap 20xx" when scheduled yearly recap is unwatched and shrinks to "Album Recap" after watching all slides', async () => {
+    vi.useFakeTimers();
+    try {
+      const navSpy = vi.spyOn(routerModule, 'navigate').mockImplementation(() => {});
+      vi.spyOn(albumsApi, 'listAlbums').mockResolvedValue([]);
+      vi.spyOn(recapApi, 'saveYearlyRecap').mockResolvedValue({
+        isNew: true,
+        saved: [{ year: '2026', completedAt: new Date().toISOString() }],
+      });
+
+      // 19/12/2026 VN — active 2026 window, not yet watched
+      vi.setSystemTime(new Date('2026-12-19T03:00:00.000Z'));
+      const memRoot = document.createElement('div');
+      document.body.appendChild(memRoot);
+      const albumsCtrl = createMemoriesAlbumsController({
+        rootEl: memRoot,
+        onAlbumFilterChange: vi.fn(),
+        onMultiSelectChange: vi.fn(),
+      });
+      memRoot.appendChild(albumsCtrl.sectionEl);
+
+      let recapBtn = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('#btn-memories-recap');
+      expect(recapBtn).not.toBeNull();
+      expect(recapBtn?.querySelector('.p-album-chip__name')?.textContent).toBe('Recap 2026');
+      expect(recapBtn?.querySelector('.p-album-chip__count')).toBeNull();
+      expect(recapBtn?.dataset.recapState).toBe('yearly-unwatched');
+
+      recapBtn!.click();
+      expect(navSpy).toHaveBeenCalledWith('/app/recap?period=2026&from=memories');
+
+      // Mark 2026 as watched to the end -> chip shrinks immediately to "Album Recap"
+      const { markYearlyRecapCompleted } = await import('../utils/yearly-recap');
+      markYearlyRecapCompleted({
+        ...structuredClone(sampleRecap),
+        period: '2026',
+        kind: 'year',
+        label: 'Năm 2026',
+      });
+
+      recapBtn = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('#btn-memories-recap');
+      expect(recapBtn?.querySelector('.p-album-chip__name')?.textContent).toBe('Album Recap');
+      expect(recapBtn?.querySelector('.p-album-chip__count')).toBeNull();
+      expect(recapBtn?.dataset.recapState).toBe('album');
+
+      navSpy.mockClear();
+      recapBtn!.click();
+      expect(navSpy).toHaveBeenCalledWith('/app/recap-album');
+
+      // Next year on 15/12/2027 VN — 2026 is saved, 2027 is NOT watched yet -> shows "Recap 2027"
+      vi.setSystemTime(new Date('2027-12-15T03:00:00.000Z'));
+      vi.spyOn(recapApi, 'getSavedYearlyRecaps').mockResolvedValue([
+        { year: '2026', completedAt: '2026-12-19T05:00:00.000Z' },
+      ]);
+      await albumsCtrl.reloadSavedRecaps();
+
+      recapBtn = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('#btn-memories-recap');
+      expect(recapBtn?.querySelector('.p-album-chip__name')?.textContent).toBe('Recap 2027');
+      expect(recapBtn?.querySelector('.p-album-chip__count')).toBeNull();
+      expect(recapBtn?.dataset.recapState).toBe('yearly-unwatched');
+
+      navSpy.mockClear();
+      recapBtn!.click();
+      expect(navSpy).toHaveBeenCalledWith('/app/recap?period=2027&from=memories');
+
+      // Watch 2027 to the end -> shrinks back to "Album Recap"
+      markYearlyRecapCompleted({
+        ...structuredClone(sampleRecap),
+        period: '2027',
+        kind: 'year',
+        label: 'Năm 2027',
+      });
+
+      recapBtn = albumsCtrl.sectionEl.querySelector<HTMLButtonElement>('#btn-memories-recap');
+      expect(recapBtn?.querySelector('.p-album-chip__name')?.textContent).toBe('Album Recap');
+      expect(recapBtn?.querySelector('.p-album-chip__count')).toBeNull();
+      expect(recapBtn?.dataset.recapState).toBe('album');
+
+      albumsCtrl.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('renders dedicated Album Recap page listing yearly & monthly recaps with Back navigation', async () => {

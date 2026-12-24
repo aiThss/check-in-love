@@ -377,6 +377,7 @@
     align-items: center;
     gap: 6px;
     align-self: flex-start;
+    max-width: 100%;
     min-height: 32px;
     padding: 4px 11px;
     border-radius: var(--radius-pill);
