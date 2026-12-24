@@ -170,6 +170,7 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - "Bớt hiệu ứng động" tắt toàn bộ `backdrop-filter` của theme.
   - Chưa đo độ mượt trên máy thật. Lỗi có sẵn ở Nguyên bản, chưa sửa: `.c-nav` mang `view-transition-name` nên thanh dưới không làm mờ nền.
   - Sửa ở cả hai theme theo yêu cầu user: ảnh kỷ niệm mở to (`polaroid-cover`, dùng ở Home/Kỷ niệm/Recap/ảnh kỷ niệm trích trong chat) luôn vuông 1:1, bỏ `fitStageToImage`; ảnh gửi trong Chat vẫn đủ khổ (`message-image-viewer`). Poster Recap 9:16 (`utils/recap-poster.ts`) và bản xem trước dùng ảnh vuông 700×700, khối số liệu và danh hiệu thu gọn. Thẻ địa điểm trên bản đồ: ảnh bìa vuông cạnh trạng thái/khu vực/ngày ghé, thẻ nằm trên ghim (`z-index: 35`), chạm địa điểm thì `easeToPlace` đưa ghim lên phần bản đồ phía trên thẻ. Home: bỏ class cũ `checkin-card-overlay` để chữ mô tả nằm dưới ảnh.
+  - Android nâng lên `v0.0.8` (`versionCode = 8`) để `android-patch-release.yml` phát hành: lần chạy của `bf68a49` và `f5da260` bị bỏ qua vì release `v0.0.7` đã có. **Đổi `apps/android/app/src/**` thì phải tăng `versionCode` + `versionName` trong cùng commit.**
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**
