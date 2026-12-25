@@ -180,6 +180,9 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Tính là đã đọc khi xem bảng đủ 5 giây **và** đã lướt tới cuối, hoặc bấm "Đã hiểu" / nút trong mục. Đóng sớm thì chấm đỏ còn. Khoá: `lovecheck_ui_v2_whats_new_seen`, `lovecheck_ui_v2_whats_new_card_hidden` (theo từng máy). Tài khoản tạo sau ngày phát hành không thấy.
   - **Đợt cập nhật sau:** chỉ cần sửa `RELEASE_NOTES` (`id` mới, `dateLabel`, `publishedAt`, `teaser`, `items`). `androidOnly` ẩn mục trên iOS/máy tính.
   - Theme Liquid Glass: hàng đầu chỉ đủ hai nút nên khi còn tin mới, hộp quà thế chỗ nút Làm mới.
+- **Thiết kế lại Lớp cào ngày mới — Phương án `A+C` Sương kính & Dấu sáp (`components/polaroid-cover.ts`, `styles/polaroid-cover.css`, `styles/30-skins/glass-pages.css`, 2026-12-25, Antigravity)**:
+  - Thay nền nhũ tím đen `#17172f` + 6 tim đủ màu bằng **Nền sương kính bình minh (A)** (lấy mẫu màu ảnh mờ sương ấm chống tainted-canvas qua `tryBuildUntaintedMistLayer`, giọt sương đọng rìa kính cả Sáng/Tối) kết hợp **Dấu sáp trái tim đỏ hồng 3D & dấu bưu ấn ngày giờ (C)** niêm phong trên thẻ kính mờ kèm lời nhắn `Fraunces` nghiêng (không có dòng nhắc chạm che mặt ảnh).
+  - Giảm ngưỡng tự mở từ `80%` xuống `58%`, thêm hạt sương/hồng bay nhẹ theo ngón tay (tự tắt khi `reduced-motion`), hỗ trợ chạm đúp vào con dấu sáp hoặc nút `Mở ngay` trên thanh HUD `%`, thay 2 dấu `✦` đè nhau góc trái bằng thanh đầu thẻ (`Ảnh đầu ngày · HH:mm` + `↺ Cào lại` tại chỗ + nút `✕` Đóng) và nâng cấp `.polaroid-scratch-pill` trên thẻ Home thành viên kính `✦ Cào mở / Cào lại`.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**

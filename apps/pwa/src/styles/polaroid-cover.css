@@ -1,4 +1,4 @@
-/* Latest check-in Love Foil surprise — Light & Dark Theme Adaptive */
+/* Latest check-in Love Foil surprise (A+C: Frosted Morning Glass & Heart Wax Seal) */
 .polaroid-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -10,14 +10,14 @@
     calc(18px + env(safe-area-inset-top, 0px))
     14px
     calc(18px + env(safe-area-inset-bottom, 0px));
-  background: color-mix(in srgb, var(--bg-canvas, #f8e2e7) 88%, rgba(42, 16, 29, 0.14));
-  backdrop-filter: blur(22px) saturate(125%);
-  -webkit-backdrop-filter: blur(22px) saturate(125%);
+  background: color-mix(in srgb, var(--bg-canvas, #f8e2e7) 86%, rgba(42, 16, 29, 0.2));
+  backdrop-filter: blur(20px) saturate(125%);
+  -webkit-backdrop-filter: blur(20px) saturate(125%);
   animation: loveFoilBackdropIn 220ms ease-out both;
 }
 
 [data-theme='dark'] .polaroid-modal-backdrop {
-  background: color-mix(in srgb, var(--bg-canvas, #0F0F12) 92%, rgba(6, 6, 9, 0.45));
+  background: color-mix(in srgb, var(--bg-canvas, #0F0F12) 90%, rgba(4, 4, 8, 0.54));
 }
 
 .polaroid-modal-container {
@@ -28,47 +28,101 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 10px;
+  padding: 12px;
   overflow-y: auto;
-  border: 2px solid var(--ink-stroke-color, rgba(42, 16, 29, 0.35));
-  border-radius: 34px;
+  border: 1.5px solid var(--border-strong, rgba(42, 16, 29, 0.22));
+  border-radius: 32px;
   background: var(--surface-paper, #fff9fb);
   box-shadow: var(--sticker-shadow), var(--elev-4);
   isolation: isolate;
-  animation: loveFoilModalIn 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: loveFoilModalIn 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.polaroid-daily-card::before {
-  content: '✦';
-  position: absolute;
-  top: 17px;
-  left: 22px;
-  color: var(--accent-500, #ff3b7f);
-  font-size: 18px;
-  line-height: 1;
+.polaroid-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 0;
 }
 
-.polaroid-daily-card::after {
-  content: '';
-  position: absolute;
-  inset: 5px;
-  z-index: -1;
-  pointer-events: none;
-  border: 1px solid var(--border-subtle, rgba(42, 16, 29, 0.1));
-  border-radius: 29px;
+.polaroid-topbar.is-viewer-only {
+  justify-content: flex-end;
+}
+
+.polaroid-morning-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-500, #ff3b7f) 24%, transparent);
+  background: var(--accent-50, #fff2f6);
+  color: var(--accent-700, #b4124b);
+  font-size: 11.5px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.polaroid-morning-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-500, #ff3b7f);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-500, #ff3b7f) 22%, transparent);
+}
+
+.polaroid-top-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.polaroid-top-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle, rgba(120, 45, 72, 0.14));
+  background: color-mix(in srgb, var(--surface-elevated, #ffffff) 82%, transparent);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.72);
+  color: var(--text-primary, #1f0f15);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), background 160ms ease;
+}
+
+[data-theme='dark'] .polaroid-top-btn {
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.16);
+}
+
+.polaroid-top-btn:active {
+  transform: scale(1.07);
+}
+
+.polaroid-top-btn--icon {
+  width: 36px;
+  height: 36px;
+  padding: 0;
 }
 
 .polaroid-stage-view {
   position: relative;
   flex: 0 0 auto;
-  /* Memories are always square, opened or not; only chat shows a photo in its own ratio.
-     On short screens the square shrinks so the caption below stays in view. */
-  width: min(100%, max(180px, calc(var(--app-viewport-height, 100vh) - 170px)));
+  /* Memories are always square, opened or not; only chat shows a photo in its own ratio. */
+  width: min(100%, max(180px, calc(var(--app-viewport-height, 100vh) - 210px)));
   margin-inline: auto;
-  --polaroid-stage-radius: 28px;
+  --polaroid-stage-radius: 26px;
   aspect-ratio: 1 / 1;
   overflow: hidden;
-  border: 1.5px solid var(--border-strong, rgba(42, 16, 29, 0.18));
+  border: 1px solid var(--border-subtle, rgba(42, 16, 29, 0.14));
   border-radius: var(--polaroid-stage-radius);
   background: var(--bg-canvas, #f8e2e7);
   box-shadow: var(--elev-2);
@@ -83,6 +137,11 @@
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.polaroid-stage-view:not(.is-revealed) .polaroid-stage-photo {
+  transform: scale(1.02);
 }
 
 .polaroid-stage-canvas {
@@ -94,15 +153,28 @@
   display: block;
   border-radius: inherit;
   clip-path: inset(0 round var(--polaroid-stage-radius));
-  cursor: crosshair;
+  cursor: grab;
   touch-action: none;
-  transition: opacity 520ms ease, transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 480ms ease, transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.polaroid-stage-canvas:active {
+  cursor: grabbing;
 }
 
 .polaroid-stage-canvas.fading,
 .polaroid-stage-view.is-revealed .polaroid-stage-canvas {
   opacity: 0;
   transform: scale(1.025);
+  pointer-events: none;
+}
+
+.polaroid-sparkle-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
 }
 
@@ -113,101 +185,101 @@
   z-index: 2;
   pointer-events: none;
   background:
-    linear-gradient(180deg, rgba(17, 10, 31, 0.06), transparent 34%),
-    linear-gradient(180deg, transparent 58%, rgba(17, 7, 15, 0.3));
-}
-
-.polaroid-stage-view::before {
-  content: '✦';
-  position: absolute;
-  top: 15px;
-  left: 16px;
-  z-index: 21;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  border: 1px solid rgba(255, 244, 239, 0.42);
-  border-radius: 999px;
-  background: rgba(25, 18, 46, 0.42);
-  color: rgba(255, 250, 247, 0.9);
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1;
-  text-align: center;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+    linear-gradient(180deg, rgba(17, 10, 31, 0.04), transparent 28%),
+    linear-gradient(180deg, transparent 62%, rgba(17, 7, 15, 0.24));
 }
 
 .polaroid-hud {
   position: absolute;
-  right: 14px;
-  bottom: 14px;
-  left: 14px;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
   z-index: 20;
-  display: block;
-  padding: 7px 9px;
-  border: 1px solid rgba(255, 231, 235, 0.34);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px 6px 13px;
+  border: 1px solid rgba(255, 255, 255, 0.44);
   border-radius: 999px;
-  background: rgba(35, 20, 53, 0.72);
+  background: rgba(24, 10, 18, 0.58);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.38), 0 8px 22px rgba(14, 4, 10, 0.28);
   color: #fff;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(6px) saturate(1.45);
+  -webkit-backdrop-filter: blur(6px) saturate(1.45);
   transition: opacity 240ms ease, transform 240ms ease;
 }
 
 .polaroid-hud.hidden {
   opacity: 0;
-  transform: translateY(12px);
+  transform: translateY(10px);
   pointer-events: none;
 }
 
-.polaroid-hud-text {
-  display: none;
-  color: rgba(255, 242, 239, 0.92);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
 .polaroid-hud-progress {
+  flex: 1;
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
 }
 
 .polaroid-hud-bar {
   width: 0;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #ffc7d8, #fff2cf, #cfc2ff);
-  transition: width 130ms linear;
+  background: linear-gradient(90deg, #ff9ebb, #ffe9b8, #ffffff);
+  transition: width 110ms linear;
+}
+
+.polaroid-hud-pct {
+  min-width: 32px;
+  text-align: right;
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.94);
+}
+
+.polaroid-hud-quick {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.polaroid-hud-quick:hover {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .polaroid-success {
   position: absolute;
-  top: 16px;
+  top: 14px;
   left: 50%;
   z-index: 30;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border: 1px solid rgba(255, 221, 225, 0.64);
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.56);
   border-radius: 999px;
-  background: rgba(41, 24, 58, 0.86);
+  background: rgba(34, 14, 26, 0.78);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 24px rgba(16, 4, 12, 0.32);
   color: #fff;
   transform: translateX(-50%);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  animation: loveFoilSuccessIn 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  backdrop-filter: blur(8px) saturate(1.45);
+  -webkit-backdrop-filter: blur(8px) saturate(1.45);
+  animation: loveFoilSuccessIn 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .polaroid-success > span {
-  color: #ffc2d5;
+  color: #ff9ebb;
 }
 
 .polaroid-success strong {
@@ -220,12 +292,12 @@
 }
 
 .polaroid-love-foil-footer {
-  min-height: 68px;
+  min-height: 64px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 11px 14px;
   border: 1.5px solid var(--border-subtle, rgba(42, 16, 29, 0.12));
   border-radius: 22px;
   background: var(--bg-canvas, #f8e2e7);
@@ -236,16 +308,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-}
-
-.polaroid-love-foil-kicker {
-  color: var(--accent-600, #d9205f);
-  font-size: 9px;
-  font-weight: 850;
-  letter-spacing: 0.16em;
-  line-height: 1.2;
-  text-transform: uppercase;
+  gap: 3px;
 }
 
 .polaroid-love-foil-footer strong {
@@ -261,9 +324,9 @@
 
 .polaroid-love-foil-footer strong.polaroid-custom-caption {
   font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.35;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.34;
   white-space: normal;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -273,20 +336,19 @@
 .polaroid-love-foil-footer span {
   color: var(--text-secondary, #6f4b5b);
   font-family: var(--font-sans);
-  font-size: 11px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 
 .polaroid-love-foil-footer span.polaroid-love-foil-status {
   flex: 0 0 auto;
-  padding: 7px 10px;
-  border: 1px solid var(--border-strong, rgba(255, 59, 127, 0.3));
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent-500, #ff3b7f) 32%, transparent);
   border-radius: 999px;
   background: var(--accent-100, rgba(255, 59, 127, 0.14));
   color: var(--accent-700, #b4124b);
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 750;
-  letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
@@ -296,7 +358,7 @@
   color: var(--text-secondary, #6f4b5b);
 }
 
-/* star+ belongs only to the latest visible check-in */
+/* Pill nút mở/cào lại ở góc phải trên ảnh mới nhất */
 .checkin-card {
   position: relative;
 }
@@ -304,34 +366,41 @@
 .polaroid-scratch-pill {
   appearance: none;
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 11px;
+  right: 11px;
   z-index: 15;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  overflow: visible;
-  border: 1px solid rgba(255, 255, 255, 0.66);
-  border-radius: 50%;
-  background: linear-gradient(135deg, rgba(255, 47, 125, 0.94), rgba(111, 92, 255, 0.94));
-  color: #fff;
-  box-shadow: 0 6px 18px rgba(177, 55, 139, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.42);
-  font-size: 0;
+  min-height: 34px;
+  padding: 0 11px 0 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 59, 127, 0.9), rgba(217, 32, 95, 0.9));
+  color: #ffffff;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.48), 0 8px 20px rgba(80, 12, 38, 0.3);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 750;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   pointer-events: auto;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: transform 180ms ease, opacity 180ms ease, filter 180ms ease;
+  backdrop-filter: blur(6px) saturate(1.45);
+  -webkit-backdrop-filter: blur(6px) saturate(1.45);
+  transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms ease, background 180ms ease;
 }
 
 .polaroid-scratch-pill:hover {
-  transform: scale(1.07) rotate(4deg);
+  transform: scale(1.05);
+}
+
+.polaroid-scratch-pill:active {
+  transform: scale(1.08);
 }
 
 .polaroid-scratch-pill:focus-visible {
-  outline: 3px solid rgba(255, 210, 229, 0.7);
+  outline: 3px solid rgba(255, 210, 229, 0.78);
   outline-offset: 2px;
 }
 
@@ -339,37 +408,14 @@
   display: none;
 }
 
-.polaroid-scratch-pill::before {
-  content: '';
-  width: 20px;
-  height: 20px;
-  transform: translate(-1px, 1px);
-  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='m12 1.5 2.45 8.05L22.5 12l-8.05 2.45L12 22.5l-2.45-8.05L1.5 12l8.05-2.45z'/%3E%3C/svg%3E");
-  filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.66));
-}
-
-.polaroid-scratch-pill::after {
-  content: '+';
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 14px;
-  height: 14px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.86);
-  border-radius: 50%;
-  background: #fff;
-  color: #9b397f;
-  box-shadow: 0 2px 6px rgba(41, 15, 37, 0.34);
-  font-size: 10px;
-  font-weight: 900;
+.polaroid-scratch-pill__star {
+  font-size: 13px;
   line-height: 1;
 }
 
 .polaroid-scratch-pill.is-opened {
-  opacity: 0.74;
-  filter: saturate(0.7);
+  border-color: rgba(255, 255, 255, 0.42);
+  background: rgba(26, 10, 18, 0.56);
 }
 
 /* Fallback before the DOM observer finishes syncing. */
@@ -385,7 +431,7 @@
   padding: 11px 14px;
   border: 1px solid rgba(255, 59, 127, 0.26);
   border-radius: 14px;
-  background: linear-gradient(135deg, rgba(255, 47, 125, 0.14), rgba(111, 92, 255, 0.14));
+  background: linear-gradient(135deg, rgba(255, 59, 127, 0.14), rgba(217, 32, 95, 0.08));
   color: var(--accent, #ff3b7f);
   font-size: 13px;
   font-weight: 680;
@@ -412,7 +458,7 @@ html.android-wrapper .polaroid-modal-container {
 }
 
 @keyframes loveFoilModalIn {
-  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
@@ -429,14 +475,8 @@ html.android-wrapper .polaroid-modal-container {
 
   .polaroid-modal-container {
     width: calc(100vw - 20px);
-    padding: 9px;
+    padding: 10px;
     border-radius: 28px;
-  }
-
-  .polaroid-daily-card::before {
-    top: 15px;
-    left: 18px;
-    font-size: 16px;
   }
 
   .polaroid-stage-view {
@@ -444,14 +484,14 @@ html.android-wrapper .polaroid-modal-container {
   }
 
   .polaroid-love-foil-footer {
-    min-height: 64px;
-    padding: 13px;
+    min-height: 60px;
+    padding: 11px 12px;
   }
 
   .polaroid-hud {
-    right: 12px;
-    bottom: 12px;
-    left: 12px;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
   }
 }
 
@@ -460,6 +500,7 @@ html.android-wrapper .polaroid-modal-container {
   .polaroid-modal-container,
   .polaroid-success,
   .polaroid-stage-canvas,
+  .polaroid-stage-photo,
   .polaroid-scratch-pill {
     animation: none;
     transition: none;

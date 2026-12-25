@@ -552,3 +552,12 @@ Mẫu mỗi mục:
 - Làm: nút hộp quà + chấm số, thẻ nhỏ, bảng 4 mục (mục camera chỉ hiện trên Android); "Bật thử" mở Hồ sơ và làm nổi ô Kiểu giao diện; theme Liquid Glass có luật riêng trong `styles/30-skins/glass-whats-new.css`.
 - Kiểm: `whats-new.test.ts` 8/8; `npm test` 327/328 (chỉ test CSP fail do CRLF có sẵn trên Windows); lint 0 lỗi; build PWA; xem ở 375px (sáng, tối, Liquid Glass).
 - Dở: chưa thử trên điện thoại thật.
+
+
+## 2026-12-25 11:40 — Thiết kế lại Lớp cào ngày mới (A+C: Sương kính bình minh & Dấu sáp trái tim) (Antigravity)
+- Làm:
+  - **Canvas & tương tác (`apps/pwa/src/components/polaroid-cover.ts`)**: chuyển `drawLoveFoil` sang bản kết hợp `A+C` đã được user chốt trên demo — nền sương kính bình minh lấy mẫu màu ảnh thật không dính tainted-canvas (`tryBuildUntaintedMistLayer`), giọt sương rìa kính, đường khâu bưu thiếp + dấu bưu ấn ngày/giờ, thẻ kính mờ và con dấu sáp trái tim đỏ hồng 3D; giảm ngưỡng mở từ `0.8` xuống `0.58`, thêm hạt sương bay nhẹ (tôn trọng `reduced-motion`), hỗ trợ chạm đúp dấu sáp, nút `↺ Cào lại` ngay trong modal, thanh tiến độ `%` + `Mở ngay`, không có dòng nhắc chạm thừa.
+  - **CSS & Theme (`apps/pwa/src/styles/polaroid-cover.css`, `styles/30-skins/glass-pages.css`)**: gỡ 2 pseudo-element `✦` trùng góc trái, thêm `.polaroid-topbar` (`Ảnh đầu ngày · HH:mm` + `↺ Cào lại` + `✕` Đóng), đồng bộ `.polaroid-scratch-pill` trên thẻ Home sang viên kính `✦ Cào mở / Cào lại` cho cả 2 theme Sáng/Tối (`0 !important`).
+  - **Test (`apps/pwa/src/components/polaroid-cover.test.ts`)**: bổ sung test xác minh thanh đầu thẻ, không có dòng chữ nhắc chạm và nhãn tiếp cận đầy đủ.
+- Kiểm: `npm run lint` ✅ · `polaroid-cover/home/memories/albums/skin/p9-acceptance` ✅ · `npm run build --workspace=apps/pwa` ✅.
+- Dở: không có.

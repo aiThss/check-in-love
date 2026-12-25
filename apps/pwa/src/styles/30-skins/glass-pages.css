@@ -364,12 +364,11 @@
 }
 
 /* Không đặt trong layer: polaroid-cover.css cũng nằm ngoài layer */
-:root[data-skin='glass'] .polaroid-modal-container { padding: 0 0 14px; border: 0; border-radius: 32px; }
-:root[data-skin='glass'] .polaroid-daily-card::after { display: none; }
-:root[data-skin='glass'] .polaroid-stage-view { --polaroid-stage-radius: 32px; border: 0; box-shadow: none; }
-:root[data-skin='glass'] .polaroid-love-foil-footer { min-height: 0; padding: 2px 18px; border: 0; background: none; box-shadow: none; }
-:root[data-skin='glass'] .polaroid-love-foil-footer strong.polaroid-custom-caption { font-size: 20px; font-weight: 600; }
-:root[data-skin='glass'] .polaroid-love-foil-footer span { font-size: 13px; }
-:root[data-skin='glass'] .polaroid-love-foil-footer span.polaroid-love-foil-status { font-size: 12px; }
-:root[data-skin='glass'] .polaroid-modal-container .p-detail-album-btn { min-height: 44px; margin-inline: 12px; padding: 0 16px; border: 0; font-size: 13.5px; }
-:root[data-skin='glass'] .p-home-polaroid > .polaroid-scratch-pill { top: 11px; right: 11px; width: 44px; height: 44px; }
+:root[data-skin='glass'] .polaroid-modal-container { padding: 12px 12px 14px; border: 1px solid var(--border-subtle); border-radius: 32px; }
+:root[data-skin='glass'] .polaroid-stage-view { --polaroid-stage-radius: 26px; border: 1px solid var(--border-subtle); box-shadow: var(--elev-2); }
+:root[data-skin='glass'] .polaroid-love-foil-footer { min-height: 0; padding: 2px 6px; border: 0; background: none; box-shadow: none; }
+:root[data-skin='glass'] .polaroid-love-foil-footer strong.polaroid-custom-caption { font-size: 19px; font-weight: 600; }
+:root[data-skin='glass'] .polaroid-love-foil-footer span { font-size: 12.5px; }
+:root[data-skin='glass'] .polaroid-love-foil-footer span.polaroid-love-foil-status { font-size: 11.5px; }
+:root[data-skin='glass'] .polaroid-modal-container .p-detail-album-btn { min-height: 44px; margin-inline: 4px; padding: 0 16px; border: 0; font-size: 13.5px; }
+:root[data-skin='glass'] .p-home-polaroid > .polaroid-scratch-pill { top: 14px; right: 14px; min-height: 38px; }
