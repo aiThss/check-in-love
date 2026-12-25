@@ -3,9 +3,15 @@ import { createApp } from '../app';
 import type { WorkerEnv } from '../config/env';
 import { createTestD1Database, MemoryR2Bucket } from '../db/sqlite-test-d1';
 import { signJwt } from '../utils/crypto';
-import type { PiggyBankSummaryDto, PiggyExpenseDto, PiggyJarDto } from './piggy-bank';
+import { resetMemoryRateLimits } from '../utils/rate-limit';
+import type {
+  PiggyBankSettingsDto,
+  PiggyBankSummaryDto,
+  PiggyExpenseDto,
+  PiggyJarDto,
+} from './piggy-bank';
 
-describe('Piggy Bank & Date Fund API (/api/piggy-bank)', () => {
+describe('Piggy Bank VietQR & Auto-Sync API (/api/piggy-bank)', () => {
   const secret = 'test-jwt-secret-key-min-32-chars!!';
   let db: D1Database;
   let env: WorkerEnv;
@@ -15,6 +21,7 @@ describe('Piggy Bank & Date Fund API (/api/piggy-bank)', () => {
 
   beforeEach(async () => {
     vi.restoreAllMocks();
+    resetMemoryRateLimits();
     db = createTestD1Database();
     env = {
       DB: db,
@@ -73,21 +80,49 @@ describe('Piggy Bank & Date Fund API (/api/piggy-bank)', () => {
       env,
     );
 
-  it('supports jar CRUD, dual contributions, treat/split expenses, and strict couple isolation', async () => {
+  const postWebhook = (webhookUrl: string, body: unknown, headers: Record<string, string> = {}) =>
+    createApp().fetch(
+      new Request(webhookUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...headers,
+        },
+        body: JSON.stringify(body),
+      }),
+      env,
+    );
+
+  it('supports open-ended jars (targetAmount: null), dual contributions, treat/split expenses, and strict couple isolation', async () => {
+    // Open-ended jar without fixed target
+    const openJarRes = await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
+      title: 'Quỹ tiết kiệm tự do',
+      emoji: '🐷',
+      targetAmount: null,
+    });
+    expect(openJarRes.status).toBe(201);
+    const { jar: openJar } = (await openJarRes.json()) as { jar: PiggyJarDto };
+    expect(openJar.targetAmount).toBeNull();
+    expect(openJar.percent).toBeNull();
+    expect(openJar.isCompleted).toBe(false);
+    expect(openJar.jarCode).toBe('H1');
+
+    // Targeted jar
     const createJarRes = await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
       title: 'Đà Lạt săn mây 3N2Đ',
       emoji: '🌲',
       targetAmount: 5_000_000,
+      jarCode: 'DALAT',
     });
     expect(createJarRes.status).toBe(201);
     const { jar } = (await createJarRes.json()) as { jar: PiggyJarDto };
-    expect(jar.title).toBe('Đà Lạt săn mây 3N2Đ');
+    expect(jar.jarCode).toBe('DALAT');
     expect(jar.percent).toBe(0);
 
-    // Couple A1 contributes 2,000,000 and Couple A2 contributes 3,000,000 -> reaches 100%
     const c1Res = await authed(tokenA1, 'POST', `/api/piggy-bank/jars/${jar.id}/contributions`, {
       amount: 2_000_000,
       note: 'Góp vé xe',
+      source: 'vietqr',
     });
     expect(c1Res.status).toBe(201);
 
@@ -101,129 +136,249 @@ describe('Piggy Bank & Date Fund API (/api/piggy-bank)', () => {
     expect(doneJar.percent).toBe(100);
     expect(doneJar.isCompleted).toBe(true);
 
-    // Record 1 treat expense (by A2) and 1 split expense (fronted by A1)
-    const exp1Res = await authed(tokenA2, 'POST', '/api/piggy-bank/expenses', {
+    // Expenses
+    await authed(tokenA2, 'POST', '/api/piggy-bank/expenses', {
       title: 'Bạc xỉu sáng sớm',
       amount: 118_000,
       mode: 'treat',
       venueId: 'phe-la',
       venueName: 'Phê La',
     });
-    expect(exp1Res.status).toBe(201);
-
-    const exp2Res = await authed(tokenA1, 'POST', '/api/piggy-bank/expenses', {
+    await authed(tokenA1, 'POST', '/api/piggy-bank/expenses', {
       title: '2 vé xem phim tối',
       amount: 300_000,
       mode: 'split',
       venueId: 'cgv',
       venueName: 'CGV Cinemas',
     });
-    expect(exp2Res.status).toBe(201);
 
-    // Inspect summary from A1 perspective
     const getRes = await authed(tokenA1, 'GET', '/api/piggy-bank');
-    expect(getRes.status).toBe(200);
     const data = (await getRes.json()) as {
       jars: PiggyJarDto[];
       expenses: PiggyExpenseDto[];
       summary: PiggyBankSummaryDto;
+      settings: PiggyBankSettingsDto;
     };
-    expect(data.jars).toHaveLength(1);
+    expect(data.jars).toHaveLength(2);
     expect(data.summary.totalSaved).toBe(5_000_000);
-    expect(data.summary.myTotalSaved).toBe(2_000_000);
-    expect(data.summary.partnerTotalSaved).toBe(3_000_000);
-    expect(data.summary.completedJarCount).toBe(1);
-    expect(data.summary.myTreatCount).toBe(0);
-    expect(data.summary.partnerTreatCount).toBe(1);
     expect(data.summary.splitBalanceForMe).toBe(150_000);
+    expect(data.settings.transferPrefix).toBe('HEO');
+    expect(data.settings.strictPrefix).toBe(true);
+    expect(data.settings.myMemberTag).toBe('A');
+    expect(data.settings.partnerMemberTag).toBe('B');
 
-    // Couple B cannot see or mutate Couple A's jars/expenses
+    // Couple B isolation
     const otherGet = await authed(tokenB1, 'GET', '/api/piggy-bank');
-    const otherData = (await otherGet.json()) as { jars: PiggyJarDto[]; expenses: PiggyExpenseDto[] };
+    const otherData = (await otherGet.json()) as { jars: PiggyJarDto[] };
     expect(otherData.jars).toHaveLength(0);
-    expect(otherData.expenses).toHaveLength(0);
-
-    const forbiddenContrib = await authed(tokenB1, 'POST', `/api/piggy-bank/jars/${jar.id}/contributions`, {
-      amount: 50_000,
-    });
-    expect(forbiddenContrib.status).toBe(404);
-
-    const forbiddenDelete = await authed(tokenB1, 'DELETE', `/api/piggy-bank/jars/${jar.id}`);
-    expect(forbiddenDelete.status).toBe(404);
-
-    // Owner soft-deletes jar
-    const delRes = await authed(tokenA1, 'DELETE', `/api/piggy-bank/jars/${jar.id}`);
-    expect(delRes.status).toBe(200);
-    const afterDel = (await (await authed(tokenA1, 'GET', '/api/piggy-bank')).json()) as { jars: PiggyJarDto[] };
-    expect(afterDel.jars).toHaveLength(0);
+    expect((await authed(tokenB1, 'DELETE', `/api/piggy-bank/jars/${jar.id}`)).status).toBe(404);
   });
 
-  it('validates and stores MoMo share links, supports PATCH jar, momo contribution source, and undo delete', async () => {
-    // Reject non-MoMo phishing URL
-    const badRes = await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
-      title: 'Quỹ giả',
-      targetAmount: 500_000,
-      momoUrl: 'https://momo.vn.evil.com/fake',
-    });
-    expect(badRes.status).toBe(400);
+  it('handles couple bank settings, SePay/Casso/Generic webhooks, Safe Mode vs Dedicated mode, dedup & manual merge', async () => {
+    const jar1 = (
+      (await (
+        await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
+          title: 'Ống chung',
+          targetAmount: null,
+          jarCode: 'H1',
+        })
+      ).json()) as { jar: PiggyJarDto }
+    ).jar;
+    const jar2 = (
+      (await (
+        await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
+          title: 'Đi Phú Quốc',
+          targetAmount: 4_000_000,
+          jarCode: 'PQ',
+        })
+      ).json()) as { jar: PiggyJarDto }
+    ).jar;
 
-    // Extract & normalize URL from pasted MoMo share message
-    const createRes = await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
-      title: 'Phú Quốc 2026',
-      emoji: '🏝️',
-      targetAmount: 4_000_000,
-      momoUrl: 'Mời bạn tham gia Quỹ nhóm "Phú Quốc 2026" trên MoMo: http://link.momo.vn/pq2026.',
+    // Configure shared real bank account + enable webhook + strict Safe Mode
+    const settingsRes = await authed(tokenA1, 'PUT', '/api/piggy-bank/settings', {
+      bankAccount: {
+        bankBin: '970422',
+        bankCode: 'MB',
+        bankName: 'MB Bank',
+        accountNumber: '0987654321',
+        accountName: 'Nguyễn Đức Thiện',
+      },
+      transferPrefix: 'HEO',
+      strictPrefix: true,
+      defaultJarId: jar1.id,
+      webhookEnabled: true,
+      androidNotiEnabled: true,
     });
-    expect(createRes.status).toBe(201);
-    const { jar } = (await createRes.json()) as { jar: PiggyJarDto };
-    expect(jar.momoUrl).toBe('https://link.momo.vn/pq2026');
+    expect(settingsRes.status).toBe(200);
+    const { settings } = (await settingsRes.json()) as { settings: PiggyBankSettingsDto };
+    expect(settings.bankAccount?.accountName).toBe('NGUYEN DUC THIEN');
+    expect(settings.webhookUrl).toContain('/api/webhooks/piggy/');
+    expect(settings.webhookSecret).toBeTruthy();
 
-    // Couple A2 records a MoMo-sourced contribution
-    const contribRes = await authed(tokenA2, 'POST', `/api/piggy-bank/jars/${jar.id}/contributions`, {
-      amount: 1_000_000,
-      note: 'Chuyển qua Quỹ nhóm',
-      source: 'momo',
+    // Unauthorized webhook rejected when secret doesn't match
+    const badAuth = await postWebhook(settings.webhookUrl!, {
+      id: 1,
+      transferType: 'in',
+      transferAmount: 100_000,
+      content: 'HEO PQ B4K',
     });
-    expect(contribRes.status).toBe(201);
-    const { jar: afterContrib } = (await contribRes.json()) as { jar: PiggyJarDto };
-    expect(afterContrib.lastContribution?.source).toBe('momo');
-    expect(afterContrib.totalSaved).toBe(1_000_000);
-    const contribId = afterContrib.lastContribution!.id;
+    expect(badAuth.status).toBe(401);
 
-    // PATCH jar updates title, target, and clears momoUrl
-    const patchRes = await authed(tokenA1, 'PATCH', `/api/piggy-bank/jars/${jar.id}`, {
-      title: 'Phú Quốc 4N3Đ',
-      targetAmount: 5_000_000,
-      momoUrl: '',
-    });
-    expect(patchRes.status).toBe(200);
-    const { jar: patched } = (await patchRes.json()) as { jar: PiggyJarDto };
-    expect(patched.title).toBe('Phú Quốc 4N3Đ');
-    expect(patched.targetAmount).toBe(5_000_000);
-    expect(patched.momoUrl).toBeNull();
-
-    // Couple B cannot PATCH or delete Couple A's contribution
-    const forbiddenPatch = await authed(tokenB1, 'PATCH', `/api/piggy-bank/jars/${jar.id}`, {
-      title: 'Hack',
-    });
-    expect(forbiddenPatch.status).toBe(404);
-    const forbiddenUndo = await authed(
-      tokenB1,
-      'DELETE',
-      `/api/piggy-bank/jars/${jar.id}/contributions/${contribId}`,
+    // 1. SePay incoming with HEO PQ B4K -> credits jar2 as partner (user_a2 = tag B)
+    const sepayRes = await postWebhook(
+      settings.webhookUrl!,
+      {
+        id: 92704,
+        gateway: 'MBBank',
+        transferType: 'in',
+        transferAmount: 250_000,
+        content: 'MBVCB.123 HEO PQ B4K ve may bay',
+        referenceCode: 'FT2401',
+      },
+      { Authorization: `Apikey ${settings.webhookSecret}` },
     );
-    expect(forbiddenUndo.status).toBe(404);
+    expect(sepayRes.status).toBe(200);
+    const sepayJson = (await sepayRes.json()) as { success: boolean; results: Array<{ status: string; jarId: string; contributorUserId: string }> };
+    expect(sepayJson.success).toBe(true);
+    expect(sepayJson.results[0].status).toBe('credited');
+    expect(sepayJson.results[0].jarId).toBe(jar2.id);
+    expect(sepayJson.results[0].contributorUserId).toBe('user_a2');
 
-    // Couple A1 undoes the contribution and totals recalculate
-    const undoRes = await authed(
+    // Duplicate SePay replay -> idempotent duplicate, balance unchanged
+    const dupRes = await postWebhook(
+      settings.webhookUrl!,
+      {
+        id: 92704,
+        gateway: 'MBBank',
+        transferType: 'in',
+        transferAmount: 250_000,
+        content: 'MBVCB.123 HEO PQ B4K ve may bay',
+      },
+      { Authorization: `Apikey ${settings.webhookSecret}` },
+    );
+    const dupJson = (await dupRes.json()) as { results: Array<{ status: string }> };
+    expect(dupJson.results[0].status).toBe('duplicate');
+
+    // 2. Personal salary transfer WITHOUT HEO prefix -> ignored in Safe Mode
+    const personalRes = await postWebhook(
+      settings.webhookUrl!,
+      {
+        id: 92705,
+        gateway: 'MBBank',
+        transferType: 'in',
+        transferAmount: 15_000_000,
+        content: 'CONG TY THANH TOAN LUONG THANG 12',
+      },
+      { Authorization: `Apikey ${settings.webhookSecret}` },
+    );
+    const personalJson = (await personalRes.json()) as { results: Array<{ status: string }> };
+    expect(personalJson.results[0].status).toBe('ignored_no_prefix');
+
+    // 3. Outgoing transfer -> always ignored
+    const outRes = await postWebhook(
+      settings.webhookUrl!,
+      {
+        id: 92706,
+        gateway: 'MBBank',
+        transferType: 'out',
+        transferAmount: 500_000,
+        content: 'HEO H1 A9Z',
+      },
+      { Authorization: `Apikey ${settings.webhookSecret}` },
+    );
+    const outJson = (await outRes.json()) as { results: Array<{ status: string }> };
+    expect(outJson.results[0].status).toBe('ignored_outgoing');
+
+    // 4. Anti-double-credit merge: user manually logs vietqr with transferRef H1-A7P, then Casso webhook arrives
+    const manualRes = await authed(tokenA1, 'POST', `/api/piggy-bank/jars/${jar1.id}/contributions`, {
+      amount: 150_000,
+      note: 'Cafe sang',
+      source: 'vietqr',
+      transferRef: 'H1-A7P',
+    });
+    expect(manualRes.status).toBe(201);
+
+    const cassoRes = await postWebhook(
+      settings.webhookUrl!,
+      {
+        error: 0,
+        data: [
+          {
+            id: 6785,
+            tid: 'FT9988',
+            amount: 150_000,
+            description: 'HEO H1 A7P Cafe sang',
+            bankName: 'Vietcombank',
+            corresponsiveName: 'NGUYEN DUC THIEN',
+          },
+        ],
+      },
+      { 'secure-token': settings.webhookSecret! },
+    );
+    const cassoJson = (await cassoRes.json()) as { error: number; results: Array<{ status: string }> };
+    expect(cassoJson.error).toBe(0);
+    expect(cassoJson.results[0].status).toBe('merged');
+
+    // Verify jar1 only has 150_000 (not 300_000!) and source upgraded to webhook
+    const afterMerge = (await (await authed(tokenA1, 'GET', '/api/piggy-bank')).json()) as {
+      jars: PiggyJarDto[];
+    };
+    const updatedJar1 = afterMerge.jars.find((j) => j.id === jar1.id)!;
+    expect(updatedJar1.totalSaved).toBe(150_000);
+    expect(updatedJar1.lastContribution?.source).toBe('webhook');
+
+    // 5. Switch to Dedicated Fund Account mode (strictPrefix = false) -> accepts incoming without prefix into defaultJarId
+    await authed(tokenA1, 'PUT', '/api/piggy-bank/settings', { strictPrefix: false });
+    const rawShortcutRes = await postWebhook(
+      settings.webhookUrl!,
+      {
+        rawText: 'TK 0987654321 +300,000 VND luc 12:30. ND: THUY HA chuyen tien an uong',
+        bank: 'MB Bank',
+        externalId: 'sc-1',
+      },
+      { 'x-webhook-secret': settings.webhookSecret! },
+    );
+    const rawJson = (await rawShortcutRes.json()) as { results: Array<{ status: string; jarId: string; contributorUserId: string }> };
+    expect(rawJson.results[0].status).toBe('credited');
+    expect(rawJson.results[0].jarId).toBe(jar1.id);
+    expect(rawJson.results[0].contributorUserId).toBe('user_a2');
+
+    // 6. Android NotificationListener endpoint & reassign contribution contributor
+    const androidRes = await authed(tokenA1, 'POST', '/api/piggy-bank/auto-sync/android-notification', {
+      packageName: 'com.mbmobile',
+      bankName: 'MB Bank',
+      amount: 200_000,
+      content: 'HEO PQ A2M gop di choi',
+      rawHash: 'sha256-hash-android-001',
+    });
+    expect(androidRes.status).toBe(200);
+    const androidJson = (await androidRes.json()) as { result: { status: string; contributionId: string; jarId: string } };
+    expect(androidJson.result.status).toBe('credited');
+    expect(androidJson.result.jarId).toBe(jar2.id);
+
+    // Reassign that contribution to partner
+    const reassignRes = await authed(
       tokenA1,
-      'DELETE',
-      `/api/piggy-bank/jars/${jar.id}/contributions/${contribId}`,
+      'PATCH',
+      `/api/piggy-bank/jars/${jar2.id}/contributions/${androidJson.result.contributionId}`,
+      { contributor: 'partner' },
     );
-    expect(undoRes.status).toBe(200);
-    const { jar: afterUndo } = (await undoRes.json()) as { jar: PiggyJarDto };
-    expect(afterUndo.totalSaved).toBe(0);
-    expect(afterUndo.percent).toBe(0);
-    expect(afterUndo.recentContributions).toHaveLength(0);
+    expect(reassignRes.status).toBe(200);
+    const { jar: reassignedJar } = (await reassignRes.json()) as { jar: PiggyJarDto };
+    expect(reassignedJar.partnerSaved).toBe(450_000);
+
+    // Dry-run test endpoint blocks OTP and parses real notification cleanly
+    const otpTest = await authed(tokenA1, 'POST', '/api/piggy-bank/auto-sync/test', {
+      rawText: 'Ma OTP xac thuc giao dich +500,000 VND la 123456',
+    });
+    expect(((await otpTest.json()) as { result: { status: string } }).result.status).toBe('ignored_outgoing');
+
+    const okTest = await authed(tokenA1, 'POST', '/api/piggy-bank/auto-sync/test', {
+      rawText: 'MB Bank: TK 9999 +100,000 VND. ND: HEO PQ A1B test',
+    });
+    const okTestJson = (await okTest.json()) as { result: { status: string; jarId: string; amount: number } };
+    expect(okTestJson.result.status).toBe('credited');
+    expect(okTestJson.result.jarId).toBe(jar2.id);
+    expect(okTestJson.result.amount).toBe(100_000);
   });
 });

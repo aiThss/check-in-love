@@ -15,6 +15,7 @@ export function createPrivacyPolicySections(): HTMLElement {
         <li><strong>Thông tin bắt buộc để tạo tài khoản:</strong> Tên hiển thị, địa chỉ email, mật khẩu (hoặc xác thực qua Google Sign-In) và mã ghép đôi (Couple Code).</li>
         <li><strong>Thông tin cá nhân hoá (tự nguyện):</strong> Ảnh đại diện, ngày sinh nhật và ngày bắt đầu yêu để hiển thị hồ sơ và nhắc các cột mốc kỷ niệm của hai bạn.</li>
         <li><strong>Dữ liệu thông báo &amp; kết nối:</strong> Mã thiết bị nhận thông báo đẩy (Web Push / Firebase Cloud Messaging) và trạng thái kết nối thời gian thực để báo tin nhắn và hoạt động mới tức thì.</li>
+        <li><strong>Ống heo chung &amp; Tự động cộng quỹ (tự nguyện):</strong> Thông tin tài khoản ngân hàng nhận quỹ (nếu hai bạn tự gắn) chỉ dùng để tự sinh mã <strong>VietQR cục bộ ngay trên thiết bị</strong> (không gửi số tài khoản qua dịch vụ ảnh bên thứ ba). Tính năng đọc thông báo ngân hàng trên Android APK mặc định <strong>tắt</strong>; khi bạn chủ động bật, ứng dụng chỉ lọc cục bộ đúng các app ngân hàng bạn chọn cho giao dịch tiền vào có mã quỹ, tuyệt đối không đọc hoặc gửi mã OTP hay tin nhắn cá nhân lên máy chủ.</li>
         <li><strong>Mục đích xử lý:</strong> Chỉ dùng để tạo và duy trì không gian cặp đôi, xác thực đăng nhập/OTP, gửi thông báo và hỗ trợ kỹ thuật khi bạn yêu cầu — <strong>không dùng cho quảng cáo và không bán dữ liệu cho bên thứ ba</strong>.</li>
       </ul>
     </article>

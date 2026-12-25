@@ -1,6 +1,48 @@
 import { apiFetch } from './client';
 import { isMockPreviewMode } from '../dev/mock-data';
 
+export type PiggyContributionSource = 'manual' | 'vietqr' | 'webhook' | 'android_noti' | 'momo';
+
+export interface PiggyBankAccountDto {
+  bankBin: string;
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+  accountName: string;
+}
+
+export interface PiggyBankSettingsDto {
+  bankAccount: PiggyBankAccountDto | null;
+  transferPrefix: string;
+  strictPrefix: boolean;
+  defaultJarId: string | null;
+  myMemberTag: 'A' | 'B';
+  partnerMemberTag: 'A' | 'B';
+  mySenderHints: string[];
+  partnerSenderHints: string[];
+  webhookEnabled: boolean;
+  webhookUrl: string | null;
+  webhookSecret: string | null;
+  androidNotiEnabled: boolean;
+}
+
+export interface PiggySyncEventDto {
+  id: string;
+  provider: 'sepay' | 'casso' | 'generic' | 'android_noti';
+  amount: number | null;
+  memoPreview: string | null;
+  status:
+    | 'credited'
+    | 'merged'
+    | 'duplicate'
+    | 'ignored_no_prefix'
+    | 'ignored_outgoing'
+    | 'ignored_no_jar';
+  jarId: string | null;
+  contributionId: string | null;
+  createdAt: string;
+}
+
 export interface PiggyContributionDto {
   id: string;
   jarId: string;
@@ -9,7 +51,9 @@ export interface PiggyContributionDto {
   contributorName: string;
   amount: number;
   note: string | null;
-  source?: 'manual' | 'momo';
+  source?: PiggyContributionSource;
+  transferRef?: string | null;
+  gateway?: string | null;
   createdAt: string;
 }
 
@@ -19,14 +63,15 @@ export interface PiggyJarDto {
   createdBy: string;
   title: string;
   emoji: string;
-  targetAmount: number;
+  jarCode: string;
+  targetAmount: number | null;
   countdownId: string | null;
   note: string | null;
-  momoUrl?: string | null;
+  bankAccountOverride?: PiggyBankAccountDto | null;
   mySaved: number;
   partnerSaved: number;
   totalSaved: number;
-  percent: number;
+  percent: number | null;
   isCompleted: boolean;
   lastContribution: PiggyContributionDto | null;
   recentContributions: PiggyContributionDto[];
@@ -67,30 +112,74 @@ export interface PiggyBankResponse {
   jars: PiggyJarDto[];
   expenses: PiggyExpenseDto[];
   summary: PiggyBankSummaryDto;
+  settings?: PiggyBankSettingsDto;
+  recentSyncEvents?: PiggySyncEventDto[];
 }
 
 export interface CreatePiggyJarPayload {
   title: string;
   emoji?: string;
-  targetAmount: number;
+  targetAmount: number | null;
   countdownId?: string | null;
   note?: string | null;
-  momoUrl?: string | null;
+  jarCode?: string | null;
+  bankAccountOverride?: PiggyBankAccountDto | null;
 }
 
 export interface UpdatePiggyJarPayload {
   title?: string;
   emoji?: string;
-  targetAmount?: number;
+  targetAmount?: number | null;
   note?: string | null;
-  momoUrl?: string | null;
+  jarCode?: string | null;
+  bankAccountOverride?: PiggyBankAccountDto | null;
+}
+
+export interface UpdatePiggySettingsPayload {
+  bankAccount?: PiggyBankAccountDto | null;
+  transferPrefix?: string;
+  strictPrefix?: boolean;
+  defaultJarId?: string | null;
+  mySenderHints?: string[];
+  partnerSenderHints?: string[];
+  webhookEnabled?: boolean;
+  webhookSecret?: string | null;
+  androidNotiEnabled?: boolean;
 }
 
 export interface CreatePiggyContributionPayload {
   amount: number;
   contributor?: 'me' | 'partner';
   note?: string | null;
-  source?: 'manual' | 'momo';
+  source?: PiggyContributionSource;
+  transferRef?: string | null;
+}
+
+export interface UpdatePiggyContributionPayload {
+  contributor?: 'me' | 'partner';
+  targetJarId?: string;
+  note?: string | null;
+}
+
+export interface TestPiggyAutoSyncResponse {
+  parsed: {
+    isIncoming: boolean;
+    isOtpOrNoise: boolean;
+    amount: number | null;
+    memo: string;
+    senderName: string | null;
+  };
+  result: {
+    status: PiggySyncEventDto['status'];
+    amount: number | null;
+    jarId: string | null;
+    jarTitle: string | null;
+    contributionId: string | null;
+    contributorUserId: string | null;
+    contributorName: string | null;
+    transferRef: string | null;
+    reason: string;
+  };
 }
 
 export interface CreatePiggyExpensePayload {
@@ -104,8 +193,28 @@ export interface CreatePiggyExpensePayload {
   note?: string | null;
 }
 
+export const DEFAULT_PIGGY_SETTINGS: PiggyBankSettingsDto = {
+  bankAccount: null,
+  transferPrefix: 'HEO',
+  strictPrefix: true,
+  defaultJarId: null,
+  myMemberTag: 'A',
+  partnerMemberTag: 'B',
+  mySenderHints: [],
+  partnerSenderHints: [],
+  webhookEnabled: false,
+  webhookUrl: null,
+  webhookSecret: null,
+  androidNotiEnabled: false,
+};
+
 let mockJars: PiggyJarDto[] = [];
 let mockExpenses: PiggyExpenseDto[] = [];
+let mockSettings: PiggyBankSettingsDto = {
+  ...DEFAULT_PIGGY_SETTINGS,
+  webhookUrl: 'https://api.couple.io.vn/api/webhooks/piggy/mocktoken1234567890',
+  webhookSecret: 'mocksecret1234',
+};
 
 function buildMockSummary(): PiggyBankSummaryDto {
   const myTotalSaved = mockJars.reduce((s, j) => s + j.mySaved, 0);
@@ -136,9 +245,80 @@ function buildMockSummary(): PiggyBankSummaryDto {
 
 export async function getPiggyBank(): Promise<PiggyBankResponse> {
   if (isMockPreviewMode()) {
-    return { jars: [...mockJars], expenses: [...mockExpenses], summary: buildMockSummary() };
+    return {
+      jars: [...mockJars],
+      expenses: [...mockExpenses],
+      summary: buildMockSummary(),
+      settings: { ...mockSettings },
+      recentSyncEvents: [],
+    };
   }
   return apiFetch<PiggyBankResponse>('/piggy-bank');
+}
+
+export async function updatePiggySettings(payload: UpdatePiggySettingsPayload): Promise<PiggyBankSettingsDto> {
+  if (isMockPreviewMode()) {
+    mockSettings = {
+      ...mockSettings,
+      ...(payload.bankAccount !== undefined ? { bankAccount: payload.bankAccount } : {}),
+      ...(payload.transferPrefix !== undefined ? { transferPrefix: payload.transferPrefix || 'HEO' } : {}),
+      ...(payload.strictPrefix !== undefined ? { strictPrefix: payload.strictPrefix } : {}),
+      ...(payload.defaultJarId !== undefined ? { defaultJarId: payload.defaultJarId } : {}),
+      ...(payload.mySenderHints !== undefined ? { mySenderHints: payload.mySenderHints } : {}),
+      ...(payload.partnerSenderHints !== undefined ? { partnerSenderHints: payload.partnerSenderHints } : {}),
+      ...(payload.webhookEnabled !== undefined ? { webhookEnabled: payload.webhookEnabled } : {}),
+      ...(payload.webhookSecret !== undefined ? { webhookSecret: payload.webhookSecret } : {}),
+      ...(payload.androidNotiEnabled !== undefined ? { androidNotiEnabled: payload.androidNotiEnabled } : {}),
+    };
+    return { ...mockSettings };
+  }
+  const res = await apiFetch<{ settings: PiggyBankSettingsDto }>('/piggy-bank/settings', {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+  return res.settings;
+}
+
+export async function rotatePiggyWebhook(): Promise<PiggyBankSettingsDto> {
+  if (isMockPreviewMode()) {
+    mockSettings = {
+      ...mockSettings,
+      webhookUrl: `https://api.couple.io.vn/api/webhooks/piggy/mock-${Date.now()}`,
+      webhookSecret: `sec-${Date.now().toString(36)}`,
+    };
+    return { ...mockSettings };
+  }
+  const res = await apiFetch<{ settings: PiggyBankSettingsDto }>('/piggy-bank/settings/rotate-webhook', {
+    method: 'POST',
+  });
+  return res.settings;
+}
+
+export async function testPiggyAutoSync(payload: {
+  rawText: string;
+  gateway?: string;
+  apply?: boolean;
+}): Promise<TestPiggyAutoSyncResponse> {
+  if (isMockPreviewMode()) {
+    return {
+      parsed: { isIncoming: true, isOtpOrNoise: false, amount: 100_000, memo: payload.rawText, senderName: null },
+      result: {
+        status: 'credited',
+        amount: 100_000,
+        jarId: mockJars[0]?.id ?? null,
+        jarTitle: mockJars[0]?.title ?? 'Ống heo mẫu',
+        contributionId: null,
+        contributorUserId: 'me',
+        contributorName: 'Bạn',
+        transferRef: null,
+        reason: 'Bản xem trước mẫu (mock)',
+      },
+    };
+  }
+  return apiFetch<TestPiggyAutoSyncResponse>('/piggy-bank/auto-sync/test', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }
 
 export async function createPiggyJar(payload: CreatePiggyJarPayload): Promise<PiggyJarDto> {
@@ -150,14 +330,15 @@ export async function createPiggyJar(payload: CreatePiggyJarPayload): Promise<Pi
       createdBy: 'me',
       title: payload.title,
       emoji: payload.emoji || '🐷',
+      jarCode: payload.jarCode || `H${mockJars.length + 1}`,
       targetAmount: payload.targetAmount,
       countdownId: payload.countdownId ?? null,
       note: payload.note ?? null,
-      momoUrl: payload.momoUrl ?? null,
+      bankAccountOverride: payload.bankAccountOverride ?? null,
       mySaved: 0,
       partnerSaved: 0,
       totalSaved: 0,
-      percent: 0,
+      percent: payload.targetAmount ? 0 : null,
       isCompleted: false,
       lastContribution: null,
       recentContributions: [],
@@ -185,9 +366,13 @@ export async function updatePiggyJar(
     if (payload.emoji !== undefined) target.emoji = payload.emoji;
     if (payload.targetAmount !== undefined) target.targetAmount = payload.targetAmount;
     if (payload.note !== undefined) target.note = payload.note;
-    if (payload.momoUrl !== undefined) target.momoUrl = payload.momoUrl;
-    target.percent = Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100));
-    target.isCompleted = target.totalSaved >= target.targetAmount;
+    if (payload.jarCode !== undefined && payload.jarCode) target.jarCode = payload.jarCode;
+    if (payload.bankAccountOverride !== undefined) target.bankAccountOverride = payload.bankAccountOverride;
+    target.percent =
+      target.targetAmount !== null
+        ? Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100))
+        : null;
+    target.isCompleted = target.targetAmount !== null && target.totalSaved >= target.targetAmount;
     target.updatedAt = new Date().toISOString();
     return { ...target };
   }
@@ -215,22 +400,55 @@ export async function addPiggyContribution(
       contributorName: role === 'me' ? 'Bạn' : 'Người ấy',
       amount: payload.amount,
       note: payload.note ?? null,
-      source: payload.source === 'momo' ? 'momo' : 'manual',
+      source: payload.source ?? 'manual',
+      transferRef: payload.transferRef ?? null,
       createdAt: now,
     };
     if (role === 'me') target.mySaved += payload.amount;
     else target.partnerSaved += payload.amount;
     target.totalSaved = target.mySaved + target.partnerSaved;
-    target.percent = Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100));
-    target.isCompleted = target.totalSaved >= target.targetAmount;
+    target.percent =
+      target.targetAmount !== null
+        ? Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100))
+        : null;
+    target.isCompleted = target.targetAmount !== null && target.totalSaved >= target.targetAmount;
     target.lastContribution = contrib;
-    target.recentContributions = [contrib, ...target.recentContributions].slice(0, 8);
+    target.recentContributions = [contrib, ...target.recentContributions].slice(0, 10);
     target.updatedAt = now;
     return { ...target };
   }
   const res = await apiFetch<{ jar: PiggyJarDto }>(
     `/piggy-bank/jars/${encodeURIComponent(jarId)}/contributions`,
     { method: 'POST', body: JSON.stringify(payload) },
+  );
+  return res.jar;
+}
+
+export async function updatePiggyContribution(
+  jarId: string,
+  contributionId: string,
+  payload: UpdatePiggyContributionPayload,
+): Promise<PiggyJarDto> {
+  if (isMockPreviewMode()) {
+    const target = mockJars.find((j) => j.id === jarId);
+    if (!target) throw new Error('Không tìm thấy ống heo');
+    const item = target.recentContributions.find((c) => c.id === contributionId);
+    if (item && payload.contributor && payload.contributor !== item.contributorRole) {
+      if (item.contributorRole === 'me') {
+        target.mySaved = Math.max(0, target.mySaved - item.amount);
+        target.partnerSaved += item.amount;
+      } else {
+        target.partnerSaved = Math.max(0, target.partnerSaved - item.amount);
+        target.mySaved += item.amount;
+      }
+      item.contributorRole = payload.contributor;
+      item.contributorName = payload.contributor === 'me' ? 'Bạn' : 'Người ấy';
+    }
+    return { ...target };
+  }
+  const res = await apiFetch<{ jar: PiggyJarDto }>(
+    `/piggy-bank/jars/${encodeURIComponent(jarId)}/contributions/${encodeURIComponent(contributionId)}`,
+    { method: 'PATCH', body: JSON.stringify(payload) },
   );
   return res.jar;
 }
@@ -249,8 +467,11 @@ export async function deletePiggyContribution(
       else target.partnerSaved = Math.max(0, target.partnerSaved - removed.amount);
     }
     target.totalSaved = target.mySaved + target.partnerSaved;
-    target.percent = Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100));
-    target.isCompleted = target.totalSaved >= target.targetAmount;
+    target.percent =
+      target.targetAmount !== null
+        ? Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100))
+        : null;
+    target.isCompleted = target.targetAmount !== null && target.totalSaved >= target.targetAmount;
     target.lastContribution = target.recentContributions[0] ?? null;
     target.updatedAt = new Date().toISOString();
     return { ...target };

@@ -61,7 +61,7 @@
     overflow-x: clip;
   }
 
-  .p-piggy-header { display: flex; align-items: center; gap: 10px; }
+  .p-piggy-header { display: flex; align-items: center; gap: 8px; }
   .p-piggy-header__title {
     flex: 1; min-width: 0; margin: 0;
     font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600;
@@ -130,26 +130,10 @@
     color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation;
   }
   .p-piggy-hero-btn--solid { background: #ffffff; color: #8f1040; border-color: #ffffff; }
-  .p-piggy-hero-btn--momo {
-    position: relative; width: 100%; min-height: 42px; padding: 0 14px; border-radius: var(--radius-pill);
-    border: 1px solid rgba(255, 255, 255, 0.56); background: #a50064; color: #ffffff;
-    font-size: 13px; font-weight: 700; cursor: pointer; touch-action: manipulation;
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  }
-  .p-piggy-hero-btn--momo:hover { background: #b80f74; }
-
-  /* ── Banner xác nhận khi quay về từ MoMo ── */
-  .p-piggy-pending-momo {
-    padding: 13px 14px; border-radius: var(--radius-xl);
-    border: 2px solid #a50064; background-color: rgba(165, 0, 100, 0.08);
-    box-shadow: var(--sticker-shadow-sm); display: flex; flex-direction: column; gap: 10px;
-  }
-  [data-theme='dark'] .p-piggy-pending-momo { background-color: rgba(216, 45, 139, 0.16); border-color: #e061a6; }
-  .p-piggy-pending-momo__text { margin: 0; font-size: 13px; line-height: 1.45; font-weight: 600; color: var(--ink-1); }
-  .p-piggy-pending-momo__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
   /* ── Danh sách Ống heo ── */
   .p-piggy-list { display: flex; flex-direction: column; gap: 11px; }
+  .p-piggy-empty-actions { display: flex; flex-direction: column; gap: 8px; }
 
   .p-jar-card {
     padding: 14px; border-radius: var(--radius-xl);
@@ -173,22 +157,25 @@
     font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
   }
   .p-jar-pct.is-done { background-color: var(--color-success-soft); color: var(--color-success); }
+  .p-jar-pct.is-open { background-color: var(--surface-sunken); color: var(--ink-2); }
   [data-theme='dark'] .p-jar-pct.is-done { background-color: rgba(34, 197, 94, 0.18); color: #86efac; }
 
-  .p-jar-progress { height: 9px; border-radius: var(--radius-pill); background-color: var(--surface-sunken); overflow: hidden; }
+  .p-jar-progress { height: 9px; border-radius: var(--radius-pill); background-color: var(--surface-sunken); overflow: hidden; display: flex; }
   .p-jar-progress__fill {
     height: 100%; border-radius: inherit;
     background: linear-gradient(90deg, var(--accent-500), #ff8f70);
     transition: width 360ms var(--ease-standard);
   }
   .p-jar-progress__fill.is-done { background: linear-gradient(90deg, #16a34a, #22c55e); }
+  .p-jar-progress__me { height: 100%; background: var(--accent-500); transition: width 360ms var(--ease-standard); }
+  .p-jar-progress__partner { height: 100%; flex: 1; background: #f59e0b; }
 
   .p-jar-amounts {
-    display: flex; align-items: center; justify-content: space-between;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     font-size: 12.5px; font-variant-numeric: tabular-nums;
   }
-  .p-jar-amounts strong { color: var(--ink-1); font-size: 14px; }
-  .p-jar-amounts span { color: var(--ink-3); }
+  .p-jar-amounts strong { color: var(--ink-1); font-size: 14.5px; }
+  .p-jar-amounts span { color: var(--ink-3); font-size: 11.5px; }
 
   .p-jar-footer {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -201,6 +188,21 @@
     background: transparent; color: var(--ink-3); display: grid; place-items: center; cursor: pointer;
   }
   .p-jar-del-btn:hover { color: var(--color-danger); }
+
+  .p-jar-history-toggle {
+    align-self: flex-start; padding: 4px 0; border: 0; background: none;
+    color: var(--ink-3); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .p-jar-history { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
+  .p-jar-history[hidden] { display: none; }
+  .p-jar-history__row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 9px; border-radius: 12px; background-color: var(--surface-sunken); font-size: 12px;
+  }
+  .p-jar-history__copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; flex: 1; }
+  .p-jar-history__copy strong { color: var(--ink-1); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .p-jar-history__copy span { color: var(--ink-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-jar-history__actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
 
   /* ── Sổ đi chơi (Khao nhau & Góp đôi) ── */
   .p-dates-summary {
@@ -271,79 +273,5 @@
   .p-piggy-choice[aria-pressed='true'] {
     border-color: var(--accent-600); background-color: var(--accent-50); color: var(--accent-700);
   }
-
-  /* ── Quỹ MoMo real-money share link & lịch sử bỏ ống ── */
-  .p-piggy-empty-actions { display: flex; flex-direction: column; gap: 8px; }
-  .p-jar-momo-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 8px 10px; border-radius: 14px;
-    background-color: rgba(165, 0, 100, 0.08);
-    border: 1px solid rgba(165, 0, 100, 0.22);
-  }
-  [data-theme='dark'] .p-jar-momo-bar { background-color: rgba(216, 45, 139, 0.14); border-color: rgba(224, 97, 166, 0.34); }
-  .p-jar-momo-bar__info { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink-1); }
-  .p-jar-momo-bar__host { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .p-jar-momo-bar__actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
-  .p-jar-momo-link-btn {
-    width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(165, 0, 100, 0.28);
-    background-color: var(--surface-elevated); color: #a50064; display: grid; place-items: center; cursor: pointer;
-  }
-  [data-theme='dark'] .p-jar-momo-link-btn { color: #ff8bc9; border-color: rgba(255, 139, 201, 0.36); }
-  .p-jar-momo-open {
-    min-height: 32px; padding: 0 11px; border-radius: var(--radius-pill); border: 0;
-    background-color: #a50064; color: #ffffff; font-size: 11.5px; font-weight: 700;
-    cursor: pointer; white-space: nowrap;
-  }
-  .p-jar-momo-attach {
-    align-self: flex-start; min-height: 34px; padding: 0 12px; border-radius: var(--radius-pill);
-    border: 1px dashed rgba(165, 0, 100, 0.42); background-color: transparent;
-    color: #a50064; font-size: 12px; font-weight: 700; cursor: pointer;
-  }
-  [data-theme='dark'] .p-jar-momo-attach { color: #ff8bc9; border-color: rgba(255, 139, 201, 0.45); }
-  .p-momo-tag {
-    display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-pill);
-    background-color: #a50064; color: #ffffff; font-size: 10px; font-weight: 700; vertical-align: middle;
-  }
-  .p-jar-history-toggle {
-    align-self: flex-start; padding: 4px 0; border: 0; background: none;
-    color: var(--ink-3); font-size: 12px; font-weight: 700; cursor: pointer;
-  }
-  .p-jar-history { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border-subtle); }
-  .p-jar-history[hidden] { display: none; }
-  .p-jar-history__row {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 6px 8px; border-radius: 12px; background-color: var(--surface-sunken); font-size: 12px;
-  }
-  .p-jar-history__copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-  .p-jar-history__copy strong { color: var(--ink-1); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .p-jar-history__copy span { color: var(--ink-3); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .p-momo-guide {
-    margin: 0; padding: 9px 11px; border-radius: 12px;
-    background-color: rgba(165, 0, 100, 0.08); color: var(--ink-2); font-size: 12px; line-height: 1.45;
-  }
-  [data-theme='dark'] .p-momo-guide { background-color: rgba(216, 45, 139, 0.14); }
-  .p-momo-field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .p-momo-paste-btn {
-    min-height: 30px; padding: 0 10px; border-radius: var(--radius-pill);
-    border: 1px solid rgba(165, 0, 100, 0.35); background-color: var(--surface-elevated);
-    color: #a50064; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
-  }
-  [data-theme='dark'] .p-momo-paste-btn { color: #ff8bc9; border-color: rgba(255, 139, 201, 0.4); }
-  .p-momo-status { margin: 0; font-size: 11.5px; font-weight: 600; color: var(--ink-3); }
-  .p-momo-status.is-valid { color: var(--color-success); }
-  .p-momo-status.is-invalid { color: var(--color-danger); }
-  [data-theme='dark'] .p-momo-status.is-valid { color: #86efac; }
   .p-piggy-amt-preview { margin: -4px 0 0; font-size: 11.5px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .p-momo-transfer-box {
-    padding: 11px; border-radius: 16px; border: 1.5px solid rgba(165, 0, 100, 0.32);
-    background-color: rgba(165, 0, 100, 0.07); display: flex; flex-direction: column; gap: 8px;
-  }
-  [data-theme='dark'] .p-momo-transfer-box { background-color: rgba(216, 45, 139, 0.14); border-color: rgba(224, 97, 166, 0.44); }
-  .p-momo-transfer-box p { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
-  .p-momo-cta {
-    width: 100%; min-height: 44px; padding: 0 14px; border-radius: var(--radius-pill); border: 0;
-    background-color: #a50064; color: #ffffff; font-size: 13.5px; font-weight: 700;
-    cursor: pointer; touch-action: manipulation;
-  }
-  .p-momo-cta:hover { background-color: #b80f74; }
 }

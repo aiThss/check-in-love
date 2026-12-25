@@ -11,6 +11,12 @@
 -keep class com.example.lovecheck.LatestWidgetImageWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+-keep class com.example.lovecheck.BankSyncWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
+# Keep NotificationListenerService
+-keep class com.example.lovecheck.BankNotificationListenerService { *; }
 
 # Keep Credential Manager / Google ID / Play Services Auth Parcelables used reflectively
 -keep class androidx.credentials.** { *; }

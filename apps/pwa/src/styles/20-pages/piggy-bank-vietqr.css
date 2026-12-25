@@ -1,0 +1,229 @@
+/* ============================================================
+   20-pages/piggy-bank-vietqr.css — VietQR Offline, Mở Bank Nhanh & Auto-Sync
+   (<= 400 lines, đồng bộ Sáng/Tối & Nguyên bản/Liquid Glass)
+   ============================================================ */
+
+@layer components {
+  /* ── Thẻ tài khoản nhận quỹ chung ── */
+  .p-piggy-bank-strip {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: var(--radius-xl);
+    border: 2px solid var(--ink-stroke-color);
+    background-color: var(--surface-paper);
+    box-shadow: var(--sticker-shadow-sm);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--ink-1);
+    touch-action: manipulation;
+  }
+  .p-piggy-bank-strip__lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .p-bank-mono {
+    width: 38px; height: 38px; border-radius: 13px;
+    background-color: var(--bank-accent, var(--accent-600));
+    color: #ffffff;
+    font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .p-bank-mono--sm { width: 28px; height: 28px; border-radius: 9px; font-size: 9.5px; }
+  .p-piggy-bank-strip__copy { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
+  .p-piggy-bank-strip__title {
+    font-size: 13.5px; font-weight: 700; color: var(--ink-1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .p-piggy-bank-strip__sub {
+    font-size: 11.5px; color: var(--ink-3);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-piggy-bank-strip__badges { display: flex; align-items: center; gap: 5px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .p-sync-pill {
+    padding: 3px 8px; border-radius: var(--radius-pill);
+    background-color: var(--accent-100); color: var(--accent-700);
+    font-size: 10.5px; font-weight: 700; white-space: nowrap;
+  }
+  .p-sync-pill--live { background-color: var(--color-success-soft); color: var(--color-success); }
+  [data-theme='dark'] .p-sync-pill--live { background-color: rgba(34, 197, 94, 0.18); color: #86efac; }
+
+  /* ── Tag mã chuyển khoản & nhãn nguồn ── */
+  .p-jar-code-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding: 7px 10px; border-radius: 12px;
+    background-color: var(--surface-sunken); font-size: 11.5px; color: var(--ink-2);
+  }
+  .p-jar-code-row code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; font-weight: 700; color: var(--ink-1);
+  }
+  .p-source-tag {
+    display: inline-flex; align-items: center; padding: 1px 6px; border-radius: var(--radius-pill);
+    background-color: var(--accent-100); color: var(--accent-700);
+    font-size: 10px; font-weight: 700;
+  }
+  .p-source-tag--auto { background-color: var(--color-success-soft); color: var(--color-success); }
+  [data-theme='dark'] .p-source-tag--auto { background-color: rgba(34, 197, 94, 0.18); color: #86efac; }
+  .p-swap-btn {
+    min-height: 28px; padding: 0 8px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle); background-color: var(--surface-elevated);
+    color: var(--ink-2); font-size: 10.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+
+  /* ── Banner chờ tự động / xác nhận khi quay về app ── */
+  .p-piggy-pending-transfer {
+    padding: 13px 14px; border-radius: var(--radius-xl);
+    border: 2px solid var(--accent-600);
+    background-color: color-mix(in srgb, var(--accent-50) 78%, var(--surface-paper));
+    box-shadow: var(--sticker-shadow-sm);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  [data-theme='dark'] .p-piggy-pending-transfer {
+    background-color: color-mix(in srgb, var(--accent-600) 16%, var(--surface-paper));
+  }
+  .p-piggy-pending-transfer__head {
+    display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink-1);
+  }
+  .p-piggy-pulse-dot {
+    width: 9px; height: 9px; border-radius: 50%; background-color: var(--color-success); flex-shrink: 0;
+    animation: piggyPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes piggyPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.35); opacity: 0.45; }
+  }
+  .p-piggy-pending-transfer__sub { margin: 0; font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+  .p-piggy-pending-transfer__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ── Sheet bước 2: VietQR offline & Mở app ngân hàng ── */
+  .p-vietqr-step { display: flex; flex-direction: column; gap: 11px; }
+  .p-vietqr-top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .p-vietqr-back {
+    min-height: 32px; padding: 0 10px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle); background-color: var(--surface-elevated);
+    color: var(--ink-2); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .p-vietqr-amount-pill {
+    font-family: var(--font-display); font-size: 17px; font-weight: 700;
+    color: var(--accent-700); font-variant-numeric: tabular-nums;
+  }
+
+  .p-vietqr-bank-launch {
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px; border-radius: 18px;
+    border: 1.5px solid color-mix(in srgb, var(--accent-600) 34%, var(--border-subtle));
+    background-color: color-mix(in srgb, var(--accent-50) 56%, var(--surface-elevated));
+  }
+  [data-theme='dark'] .p-vietqr-bank-launch {
+    background-color: color-mix(in srgb, var(--accent-600) 14%, var(--surface-elevated));
+  }
+  .p-vietqr-open-btn {
+    width: 100%; min-height: 46px; padding: 0 14px; border-radius: var(--radius-pill); border: 0;
+    background-color: var(--bank-accent, var(--accent-600)); color: #ffffff;
+    font-size: 14px; font-weight: 700; cursor: pointer; touch-action: manipulation;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .p-vietqr-app-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+  .p-vietqr-app-switch {
+    min-height: 28px; padding: 0 10px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong); background-color: var(--surface-paper);
+    color: var(--ink-1); font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .p-vietqr-app-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px;
+    max-height: 176px; overflow-y: auto; padding-top: 4px;
+  }
+  .p-vietqr-app-grid[hidden] { display: none; }
+  .p-vietqr-app-tile {
+    padding: 7px 6px; border-radius: 12px;
+    border: 1.5px solid var(--border-subtle); background-color: var(--surface-paper);
+    color: var(--ink-1); font-size: 11px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 6px; text-align: left; min-width: 0;
+  }
+  .p-vietqr-app-tile span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-vietqr-app-tile.is-active { border-color: var(--accent-600); background-color: var(--accent-50); }
+
+  .p-vietqr-card {
+    padding: 12px; border-radius: 18px;
+    border: 1.5px solid var(--border-subtle); background-color: var(--surface-elevated);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .p-vietqr-svg {
+    width: 196px; height: 196px; padding: 8px; border-radius: 14px;
+    background-color: #ffffff; border: 1px solid var(--border-subtle);
+    display: grid; place-items: center;
+  }
+  .p-vietqr-svg svg { width: 100%; height: 100%; display: block; }
+  .p-vietqr-meta { width: 100%; display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-2); }
+  .p-vietqr-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .p-vietqr-meta-row strong { color: var(--ink-1); font-variant-numeric: tabular-nums; text-align: right; }
+  .p-vietqr-tools { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+  /* ── Sheet Cài đặt tài khoản, Webhook & Noti Android ── */
+  .p-bank-picker-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+    max-height: 170px; overflow-y: auto; padding: 2px;
+  }
+  .p-bank-option {
+    padding: 7px 8px; border-radius: 12px;
+    border: 1.5px solid var(--border-subtle); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-size: 12px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; gap: 7px; text-align: left; min-width: 0;
+  }
+  .p-bank-option span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-bank-option.is-active { border-color: var(--accent-600); background-color: var(--accent-50); color: var(--accent-700); }
+
+  .p-piggy-toggle-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 14px;
+    border: 1px solid var(--border-subtle); background-color: var(--surface-sunken);
+  }
+  .p-piggy-toggle-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .p-piggy-toggle-copy strong { font-size: 13px; color: var(--ink-1); }
+  .p-piggy-toggle-copy small { font-size: 11.5px; color: var(--ink-3); line-height: 1.35; }
+  .p-piggy-check { width: 20px; height: 20px; accent-color: var(--accent-600); flex-shrink: 0; cursor: pointer; }
+
+  .p-piggy-code-box {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px; border-radius: 12px;
+    border: 1px solid var(--border-subtle); background-color: var(--surface-sunken);
+  }
+  .p-piggy-code-box code {
+    flex: 1; min-width: 0; font-size: 11px; color: var(--ink-1);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .p-piggy-guide {
+    margin: 0; padding: 9px 11px; border-radius: 12px;
+    background-color: var(--surface-sunken); color: var(--ink-2); font-size: 11.5px; line-height: 1.45;
+  }
+  .p-piggy-details {
+    border: 1px dashed var(--border-strong); border-radius: 14px; padding: 9px 11px;
+  }
+  .p-piggy-details summary { font-size: 12.5px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+  .p-piggy-details[open] summary { margin-bottom: 8px; }
+
+  .p-sync-log-list { display: flex; flex-direction: column; gap: 5px; }
+  .p-sync-log-row {
+    padding: 7px 9px; border-radius: 10px; background-color: var(--surface-sunken);
+    font-size: 11.5px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 8px;
+  }
+  .p-sync-test-result {
+    margin: 0; padding: 9px 11px; border-radius: 12px; font-size: 12px; line-height: 1.4;
+    background-color: var(--surface-sunken); color: var(--ink-1);
+  }
+  .p-sync-test-result.is-ok { background-color: var(--color-success-soft); color: var(--color-success); }
+  [data-theme='dark'] .p-sync-test-result.is-ok { background-color: rgba(34, 197, 94, 0.18); color: #86efac; }
+  .p-noti-pkg-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+    max-height: 184px; overflow-y: auto;
+  }
+  .p-noti-pkg-item {
+    display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 11px;
+    border: 1px solid var(--border-subtle); background-color: var(--surface-elevated);
+    font-size: 11.5px; font-weight: 600; color: var(--ink-1); cursor: pointer;
+  }
+  .p-noti-pkg-item input { accent-color: var(--accent-600); flex-shrink: 0; }
+}

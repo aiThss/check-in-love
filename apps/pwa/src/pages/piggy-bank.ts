@@ -1,16 +1,18 @@
 import '../styles/20-pages/piggy-bank.css';
-import { listCountdowns } from '../api/countdowns';
+import '../styles/20-pages/piggy-bank-vietqr.css';
 import type { RealtimeEventData } from '../api/events';
 import {
+  DEFAULT_PIGGY_SETTINGS,
   addPiggyContribution,
   createPiggyExpense,
-  createPiggyJar,
   deletePiggyContribution,
   deletePiggyExpense,
   deletePiggyJar,
   getPiggyBank,
-  updatePiggyJar,
+  updatePiggyContribution,
   type PiggyBankResponse,
+  type PiggyBankSettingsDto,
+  type PiggyContributionSource,
   type PiggyJarDto,
 } from '../api/piggy-bank';
 import { showToast } from '../components/toast';
@@ -23,22 +25,31 @@ import { iconMarkup } from '../ui/icons/icons';
 import { openDialog, openSheet } from '../ui/overlays';
 import { createButton } from '../ui/primitives';
 import {
-  clearPendingMomoTransfer,
-  openExternalMomoLink,
-  parseMomoShareInput,
-  readPendingMomoTransfer,
-  savePendingMomoTransfer,
-  type PendingMomoTransfer,
-} from '../utils/momo-link';
-
-function formatVnd(amount: number): string {
-  return `${Math.round(amount).toLocaleString('vi-VN')} ₫`;
-}
+  clearPendingBankTransfer,
+  findBankOption,
+  readPendingBankTransfer,
+  type PendingBankTransfer,
+} from '../utils/vietqr';
+import {
+  formatVnd,
+  openBankSettingsSheet,
+  openJarEditorSheet,
+  openTopupVietQrSheet,
+  resolveEffectiveBankAccount,
+} from './piggy-bank-sheets';
 
 function formatExpenseDate(iso: string): string {
   const parts = iso.slice(0, 10).split('-');
   if (parts.length !== 3) return iso;
   return `${parts[2]}/${parts[1]}`;
+}
+
+function sourceTagLabel(source: PiggyContributionSource | undefined): { text: string; auto: boolean } | null {
+  if (source === 'webhook') return { text: 'Webhook', auto: true };
+  if (source === 'android_noti') return { text: 'Tự động', auto: true };
+  if (source === 'vietqr') return { text: 'VietQR', auto: false };
+  if (source === 'momo') return { text: 'MoMo', auto: false };
+  return null;
 }
 
 const QUICK_VENUES: ReadonlyArray<{ id: string; name: string; label: string }> = [
@@ -47,129 +58,6 @@ const QUICK_VENUES: ReadonlyArray<{ id: string; name: string; label: string }> =
   { id: 'haidilao', name: 'Haidilao', label: '🍲 Haidilao' },
   { id: 'pizza-4ps', name: "Pizza 4P's", label: "🍕 Pizza 4P's" },
 ];
-
-const TARGET_PRESETS = [1_000_000, 2_000_000, 3_000_000, 5_000_000, 10_000_000];
-const JAR_EMOJIS = ['🐷', '🌲', '🏝️', '🕯️', '🎫', '💍'];
-
-async function copyTextSafe(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fallback below
-  }
-  return false;
-}
-
-function attachAmountPreview(input: HTMLInputElement, onUpdate?: (value: number) => void): HTMLParagraphElement {
-  const preview = document.createElement('p');
-  preview.className = 'p-piggy-amt-preview';
-  const sync = (): void => {
-    const val = Number.parseInt(input.value, 10);
-    if (Number.isFinite(val) && val > 0) {
-      preview.textContent = `= ${formatVnd(val)}`;
-      onUpdate?.(val);
-    } else {
-      preview.textContent = '';
-      onUpdate?.(0);
-    }
-  };
-  input.addEventListener('input', sync);
-  sync();
-  return preview;
-}
-
-interface MomoFieldControl {
-  wrapper: HTMLDivElement;
-  input: HTMLTextAreaElement;
-  getState: () => ReturnType<typeof parseMomoShareInput>;
-  setValue: (val: string) => void;
-}
-
-function createMomoFieldSection(options: {
-  initialUrl?: string | null;
-  required?: boolean;
-  onValidParse?: (result: Extract<ReturnType<typeof parseMomoShareInput>, { ok: true }>) => void;
-}): MomoFieldControl {
-  const wrapper = document.createElement('div');
-  wrapper.className = 'p-piggy-form';
-
-  const head = document.createElement('div');
-  head.className = 'p-momo-field-head';
-  const label = document.createElement('label');
-  label.className = 'c-field__label';
-  label.textContent = options.required ? 'Link chia sẻ Quỹ MoMo' : 'Link Quỹ MoMo (tuỳ chọn)';
-
-  const pasteBtn = document.createElement('button');
-  pasteBtn.type = 'button';
-  pasteBtn.className = 'p-momo-paste-btn';
-  pasteBtn.textContent = 'Dán link từ bộ nhớ tạm';
-
-  head.append(label, pasteBtn);
-
-  const input = document.createElement('textarea');
-  input.className = 'c-input';
-  input.rows = 2;
-  input.maxLength = 1000;
-  input.placeholder = 'Dán link hoặc tin nhắn chia sẻ từ MoMo (me.momo.vn, link.momo.vn, fund.momo.vn...)';
-  input.value = options.initialUrl || '';
-  const fieldId = `momo-link-${Math.random().toString(36).slice(2, 8)}`;
-  input.id = fieldId;
-  label.htmlFor = fieldId;
-
-  const status = document.createElement('p');
-  status.className = 'p-momo-status';
-
-  const sync = (): void => {
-    const res = parseMomoShareInput(input.value);
-    status.classList.remove('is-valid', 'is-invalid');
-    if (res.ok) {
-      status.classList.add('is-valid');
-      status.textContent = `✓ ${res.kindLabel} (${res.host})`;
-      options.onValidParse?.(res);
-    } else if (res.empty) {
-      status.textContent = options.required
-        ? 'Chưa có link MoMo — dán liên kết Quỹ nhóm hoặc ví nhận tiền nhé.'
-        : 'Gắn link Quỹ MoMo để mở app chuyển tiền thật ngay trong ống heo.';
-    } else {
-      status.classList.add('is-invalid');
-      status.textContent = res.error || 'Link MoMo chưa hợp lệ';
-    }
-  };
-
-  pasteBtn.addEventListener('click', async () => {
-    try {
-      const text = await navigator.clipboard?.readText?.();
-      if (!text?.trim()) {
-        input.focus();
-        showToast('Bộ nhớ tạm đang trống — bạn dán tay nhé', 'info');
-        return;
-      }
-      input.value = text.trim();
-      sync();
-      triggerHaptic('select');
-    } catch {
-      input.focus();
-      showToast('Chưa đọc được bộ nhớ tạm — bạn chạm giữ để dán nhé', 'info');
-    }
-  });
-
-  input.addEventListener('input', sync);
-  wrapper.append(head, input, status);
-  sync();
-
-  return {
-    wrapper,
-    input,
-    getState: () => parseMomoShareInput(input.value),
-    setValue: (val: string) => {
-      input.value = val;
-      sync();
-    },
-  };
-}
 
 /**
  * Compact 1-row Home shortcut showing live progress of the couple's active Piggy Jar.
@@ -211,15 +99,20 @@ export function renderHomePiggyBanner(): HTMLElement {
 
     if (topJar) {
       titleEl.textContent = `Ống heo: ${topJar.title}`;
-      subEl.textContent = `${formatVnd(topJar.totalSaved)} / ${formatVnd(topJar.targetAmount)}`;
-      badge.textContent = topJar.isCompleted ? 'Đủ 100%' : `${topJar.percent}%`;
+      if (topJar.targetAmount !== null) {
+        subEl.textContent = `${formatVnd(topJar.totalSaved)} / ${formatVnd(topJar.targetAmount)}`;
+        badge.textContent = topJar.isCompleted ? 'Đủ 100%' : `${topJar.percent ?? 0}%`;
+      } else {
+        subEl.textContent = `Đã góp ${formatVnd(topJar.totalSaved)} · Góp tự do`;
+        badge.textContent = 'VietQR';
+      }
     } else if (data && data.summary.expenseCount > 0) {
       titleEl.textContent = 'Ống heo & Quỹ hẹn hò';
-      subEl.textContent = `${data.summary.expenseCount} buổi hẹn đã ghi · Tạo ống heo chuyến đi`;
+      subEl.textContent = `${data.summary.expenseCount} buổi hẹn đã ghi · Tạo ống heo VietQR`;
       badge.textContent = 'Mở';
     } else {
       titleEl.textContent = 'Ống heo & Quỹ hẹn hò';
-      subEl.textContent = 'Cùng góp quỹ MoMo & ghi nhanh buổi hẹn';
+      subEl.textContent = 'Góp quỹ nhanh bằng VietQR & ghi buổi hẹn';
       badge.textContent = '+ Tạo';
     }
 
@@ -272,7 +165,7 @@ export function renderPiggyBankPage(): RoutePage {
   let loading = true;
   let loadError: string | null = null;
   let celebrateMsg: string | null = null;
-  let pendingMomo: PendingMomoTransfer | null = readPendingMomoTransfer();
+  let pendingTransfer: PendingBankTransfer | null = readPendingBankTransfer();
   const expandedHistoryIds = new Set<string>();
 
   const header = document.createElement('header');
@@ -293,15 +186,22 @@ export function renderPiggyBankPage(): RoutePage {
   heading.className = 'p-piggy-header__title';
   heading.textContent = 'Ống heo hai đứa';
 
+  const settingsBtn = document.createElement('button');
+  settingsBtn.type = 'button';
+  settingsBtn.className = 'c-icon-btn';
+  settingsBtn.setAttribute('aria-label', 'Cài đặt tài khoản nhận quỹ và tự động cộng');
+  settingsBtn.innerHTML = iconMarkup('settings', { size: 20 });
+  settingsBtn.addEventListener('click', () => openSettings('account'));
+
   const addJarBtn = createButton({
     label: '+ Ống mới',
     variant: 'primary',
     size: 'sm',
     pill: true,
-    onClick: () => void openCreateJarSheet(),
+    onClick: () => void openJarEditorSheet({ onSaved: reload }),
   });
 
-  header.append(backBtn, heading, addJarBtn.element);
+  header.append(backBtn, heading, settingsBtn, addJarBtn.element);
 
   const celebrateEl = document.createElement('div');
   celebrateEl.className = 'p-piggy-celebrate';
@@ -311,6 +211,10 @@ export function renderPiggyBankPage(): RoutePage {
   body.className = 'p-piggy-body';
 
   page.append(header, celebrateEl, body);
+
+  function getSettings(): PiggyBankSettingsDto {
+    return data?.settings ?? DEFAULT_PIGGY_SETTINGS;
+  }
 
   function setCelebrate(msg: string | null): void {
     celebrateMsg = msg;
@@ -322,32 +226,132 @@ export function renderPiggyBankPage(): RoutePage {
     }
   }
 
-  function syncPendingMomo(): void {
-    const next = readPendingMomoTransfer();
-    const changed = JSON.stringify(next) !== JSON.stringify(pendingMomo);
-    pendingMomo = next;
+  function openSettings(initialTab: 'account' | 'webhook' | 'android' = 'account'): void {
+    openBankSettingsSheet({
+      settings: getSettings(),
+      jars: data?.jars ?? [],
+      syncEvents: data?.recentSyncEvents ?? [],
+      myName,
+      partnerName,
+      initialTab,
+      onUpdated: reload,
+    });
+  }
+
+  function syncPendingTransfer(): void {
+    const next = readPendingBankTransfer();
+    const changed = JSON.stringify(next) !== JSON.stringify(pendingTransfer);
+    pendingTransfer = next;
     if (changed && !loading && data) renderView();
   }
 
-  function renderPendingMomoBanner(jars: PiggyJarDto[]): HTMLElement | null {
-    if (!pendingMomo) return null;
-    const match = jars.find((j) => j.id === pendingMomo?.jarId);
+  function renderBankStrip(settings: PiggyBankSettingsDto): HTMLElement {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'p-piggy-bank-strip';
+    btn.setAttribute('aria-label', 'Mở cài đặt tài khoản ngân hàng nhận quỹ và tự động cộng');
+    btn.addEventListener('click', () => openSettings('account'));
+
+    const lead = document.createElement('span');
+    lead.className = 'p-piggy-bank-strip__lead';
+
+    const mono = document.createElement('span');
+    mono.className = 'p-bank-mono';
+    const bankMeta = findBankOption(settings.bankAccount?.bankBin);
+    if (settings.bankAccount) {
+      mono.style.setProperty('--bank-accent', bankMeta?.accent || '#e11d5d');
+      mono.textContent = settings.bankAccount.bankCode.slice(0, 4);
+    } else {
+      mono.textContent = 'QR';
+    }
+
+    const copy = document.createElement('span');
+    copy.className = 'p-piggy-bank-strip__copy';
+    const title = document.createElement('strong');
+    title.className = 'p-piggy-bank-strip__title';
+    const sub = document.createElement('span');
+    sub.className = 'p-piggy-bank-strip__sub';
+
+    if (settings.bankAccount) {
+      title.textContent = `${settings.bankAccount.bankName} · ${settings.bankAccount.accountNumber}`;
+      sub.textContent = settings.bankAccount.accountName
+        ? `${settings.bankAccount.accountName} · Tiền tố ${settings.transferPrefix}`
+        : `Tài khoản nhận quỹ chung · Tiền tố ${settings.transferPrefix}`;
+    } else {
+      title.textContent = 'Gắn tài khoản ngân hàng (VietQR)';
+      sub.textContent = 'Nhập tiền mở app bank nhanh & tự động cộng quỹ heo';
+    }
+
+    copy.append(title, sub);
+    lead.append(mono, copy);
+
+    const badges = document.createElement('span');
+    badges.className = 'p-piggy-bank-strip__badges';
+    if (settings.webhookEnabled || settings.androidNotiEnabled) {
+      const livePill = document.createElement('span');
+      livePill.className = 'p-sync-pill p-sync-pill--live';
+      livePill.textContent =
+        settings.webhookEnabled && settings.androidNotiEnabled
+          ? 'Auto: Webhook + Noti'
+          : settings.webhookEnabled
+            ? 'Auto: Webhook'
+            : 'Auto: Noti';
+      badges.appendChild(livePill);
+    } else {
+      const pill = document.createElement('span');
+      pill.className = 'p-sync-pill';
+      pill.textContent = settings.bankAccount ? 'VietQR' : 'Cài đặt';
+      badges.appendChild(pill);
+    }
+
+    btn.append(lead, badges);
+    return btn;
+  }
+
+  function renderPendingTransferBanner(jars: PiggyJarDto[]): HTMLElement | null {
+    if (!pendingTransfer) return null;
+    const match = jars.find((j) => j.id === pendingTransfer?.jarId);
     if (!match) return null;
 
-    const current = pendingMomo;
-    const banner = document.createElement('section');
-    banner.className = 'p-piggy-pending-momo';
+    // If the auto-synced contribution already landed in the jar, auto-resolve the banner!
+    if (match.recentContributions.some((c) => c.transferRef === pendingTransfer?.transferRef)) {
+      const resolved = pendingTransfer;
+      clearPendingBankTransfer();
+      pendingTransfer = null;
+      setCelebrate(`Đã tự động nhận +${formatVnd(resolved.amount)} vào "${resolved.jarTitle}"!`);
+      return null;
+    }
 
-    const text = document.createElement('p');
-    text.className = 'p-piggy-pending-momo__text';
-    text.textContent = `💜 Vừa chuyển ${formatVnd(current.amount)} qua Quỹ MoMo cho "${current.jarTitle}"?`;
+    const current = pendingTransfer;
+    const banner = document.createElement('section');
+    banner.className = 'p-piggy-pending-transfer';
+
+    const head = document.createElement('div');
+    head.className = 'p-piggy-pending-transfer__head';
+    if (current.autoSyncActive) {
+      const dot = document.createElement('span');
+      dot.className = 'p-piggy-pulse-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      head.appendChild(dot);
+    }
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = current.autoSyncActive
+      ? `Đang chờ ngân hàng báo về +${formatVnd(current.amount)} cho "${current.jarTitle}"...`
+      : `Vừa chuyển ${formatVnd(current.amount)} qua ${current.bankName} cho "${current.jarTitle}"?`;
+    head.appendChild(titleSpan);
+
+    const sub = document.createElement('p');
+    sub.className = 'p-piggy-pending-transfer__sub';
+    sub.textContent = current.autoSyncActive
+      ? `Mã đối chiếu: ${current.memo}. Quỹ sẽ tự cập nhật ngay khi Webhook / Noti về (bấm Ghi tay bên dưới cũng không bị cộng đúp).`
+      : `Mã đối chiếu: ${current.memo}. Bấm Xác nhận để cộng ngay vào ống heo ảo.`;
 
     const actions = document.createElement('div');
-    actions.className = 'p-piggy-pending-momo__actions';
+    actions.className = 'p-piggy-pending-transfer__actions';
 
     const confirmCtrl = createButton({
-      label: '✓ Xác nhận đã góp',
-      variant: 'primary',
+      label: current.autoSyncActive ? 'Ghi tay ngay' : '✓ Xác nhận đã góp',
+      variant: current.autoSyncActive ? 'secondary' : 'primary',
       size: 'sm',
       pill: true,
       onClick: async () => {
@@ -357,20 +361,21 @@ export function renderPiggyBankPage(): RoutePage {
             amount: current.amount,
             contributor: current.contributor,
             note: current.note,
-            source: 'momo',
+            source: 'vietqr',
+            transferRef: current.transferRef,
           });
-          clearPendingMomoTransfer();
-          pendingMomo = null;
+          clearPendingBankTransfer();
+          pendingTransfer = null;
           triggerHaptic('confirm');
           setCelebrate(
             updated.isCompleted
               ? `"${updated.title}" đã cán mốc 100% quỹ (${formatVnd(updated.totalSaved)})!`
-              : `Đã ghi nhận +${formatVnd(current.amount)} chuyển qua MoMo vào "${updated.title}"!`,
+              : `Đã ghi nhận +${formatVnd(current.amount)} vào "${updated.title}"!`,
           );
           await reload();
         } catch (err) {
           confirmCtrl.setLoading(false);
-          showToast((err as Error).message || 'Không ghi nhận được lượt chuyển MoMo', 'error');
+          showToast((err as Error).message || 'Không ghi nhận được giao dịch', 'error');
         }
       },
     });
@@ -381,14 +386,14 @@ export function renderPiggyBankPage(): RoutePage {
       size: 'sm',
       pill: true,
       onClick: () => {
-        clearPendingMomoTransfer();
-        pendingMomo = null;
+        clearPendingBankTransfer();
+        pendingTransfer = null;
         renderView();
       },
     });
 
     actions.append(confirmCtrl.element, dismissCtrl.element);
-    banner.append(text, actions);
+    banner.append(head, sub, actions);
     return banner;
   }
 
@@ -397,6 +402,7 @@ export function renderPiggyBankPage(): RoutePage {
     if (loading) {
       body.append(
         createSkeleton({ height: '164px' }),
+        createSkeleton({ height: '64px' }),
         createSkeleton({ height: '46px' }),
         createSkeleton({ height: '132px' }),
       );
@@ -416,7 +422,9 @@ export function renderPiggyBankPage(): RoutePage {
     }
 
     const { jars, expenses, summary } = data;
-    const pendingBanner = renderPendingMomoBanner(jars);
+    const settings = getSettings();
+
+    const pendingBanner = renderPendingTransferBanner(jars);
     if (pendingBanner) body.appendChild(pendingBanner);
 
     const myPct = summary.totalSaved > 0 ? Math.round((summary.myTotalSaved / summary.totalSaved) * 100) : 50;
@@ -429,7 +437,7 @@ export function renderPiggyBankPage(): RoutePage {
       <i class="p-piggy-hero__orb p-piggy-hero__orb--b" aria-hidden="true"></i>
       <div class="p-piggy-hero__eyebrow">
         <span>🐷 Tổng quỹ tiết kiệm chung</span>
-        <span>${summary.jarCount} mục tiêu</span>
+        <span>${summary.jarCount} ống heo</span>
       </div>
       <div class="p-piggy-hero__amount">${formatVnd(summary.totalSaved)}</div>
       <div class="p-piggy-split">
@@ -450,10 +458,10 @@ export function renderPiggyBankPage(): RoutePage {
     const quickTopup = document.createElement('button');
     quickTopup.type = 'button';
     quickTopup.className = 'p-piggy-hero-btn p-piggy-hero-btn--solid';
-    quickTopup.textContent = activeJar ? '+ Bỏ ống' : '+ Tạo ống heo';
+    quickTopup.textContent = activeJar ? '+ Bỏ ống nhanh' : '+ Tạo ống heo';
     quickTopup.addEventListener('click', () => {
-      if (activeJar) openTopupSheet(activeJar);
-      else void openCreateJarSheet();
+      if (activeJar) openTopup(activeJar);
+      else void openJarEditorSheet({ onSaved: reload });
     });
 
     const quickDate = document.createElement('button');
@@ -462,17 +470,14 @@ export function renderPiggyBankPage(): RoutePage {
     quickDate.textContent = '+ Ghi buổi hẹn';
     quickDate.addEventListener('click', () => openAddExpenseSheet());
 
-    const quickMomoBtn = document.createElement('button');
-    quickMomoBtn.type = 'button';
-    quickMomoBtn.className = 'p-piggy-hero-btn--momo';
-    quickMomoBtn.textContent = '💜 + Thêm nhanh từ Quỹ MoMo';
-    quickMomoBtn.addEventListener('click', () => void openQuickMomoJarSheet());
-
     heroActions.append(quickTopup, quickDate);
-    hero.append(heroActions, quickMomoBtn);
+    hero.appendChild(heroActions);
     body.appendChild(hero);
 
-    // 2. Thanh 2 tab trượt
+    // 2. Thẻ Tài khoản nhận quỹ thật & Tự động cộng
+    body.appendChild(renderBankStrip(settings));
+
+    // 3. Thanh 2 tab trượt
     const tabCtrl = createSegmentedControl<'jars' | 'dates'>({
       ariaLabel: 'Chế độ xem Quỹ hẹn hò',
       value: activeTab,
@@ -489,29 +494,17 @@ export function renderPiggyBankPage(): RoutePage {
     });
     body.appendChild(tabCtrl.element);
 
-    // 3. Nội dung từng tab
+    // 4. Nội dung từng tab
     if (activeTab === 'jars') {
       if (jars.length === 0) {
         body.appendChild(
           createEmptyState({
             illustration: 'journey',
             title: 'Chưa có ống heo chung nào',
-            description: 'Tạo nhanh từ link Quỹ MoMo để hai đứa chuyển tiền thật, hoặc tạo ống heo ghi sổ thủ công.',
-            action: { label: '💜 Thêm nhanh từ Quỹ MoMo', onClick: () => void openQuickMomoJarSheet() },
+            description: 'Tạo ống góp tự do hoặc đặt mục tiêu chuyến đi, sau đó góp nhanh bằng VietQR và tự động cộng khi tiền về tài khoản thật.',
+            action: { label: '+ Tạo ống heo đầu tiên', onClick: () => void openJarEditorSheet({ onSaved: reload }) },
           }),
         );
-        const manualWrap = document.createElement('div');
-        manualWrap.className = 'p-piggy-empty-actions';
-        manualWrap.appendChild(
-          createButton({
-            label: '+ Tạo ống heo thường',
-            variant: 'secondary',
-            pill: true,
-            block: true,
-            onClick: () => void openCreateJarSheet(),
-          }).element,
-        );
-        body.appendChild(manualWrap);
         return;
       }
 
@@ -546,85 +539,62 @@ export function renderPiggyBankPage(): RoutePage {
         lead.append(emojiBox, copy);
 
         const pctPill = document.createElement('span');
-        pctPill.className = `p-jar-pct${jar.isCompleted ? ' is-done' : ''}`;
-        pctPill.textContent = jar.isCompleted ? '✓ 100%' : `${jar.percent}%`;
+        if (jar.targetAmount === null) {
+          pctPill.className = 'p-jar-pct is-open';
+          pctPill.textContent = 'Góp tự do';
+        } else {
+          pctPill.className = `p-jar-pct${jar.isCompleted ? ' is-done' : ''}`;
+          pctPill.textContent = jar.isCompleted ? '✓ 100%' : `${jar.percent ?? 0}%`;
+        }
         head.append(lead, pctPill);
 
         const track = document.createElement('div');
         track.className = 'p-jar-progress';
-        track.setAttribute('role', 'progressbar');
-        track.setAttribute('aria-label', `Tiến độ ${jar.title}`);
-        track.setAttribute('aria-valuemin', '0');
-        track.setAttribute('aria-valuemax', '100');
-        track.setAttribute('aria-valuenow', String(jar.percent));
-        const fill = document.createElement('div');
-        fill.className = `p-jar-progress__fill${jar.isCompleted ? ' is-done' : ''}`;
-        fill.style.width = `${jar.percent}%`;
-        track.appendChild(fill);
+        if (jar.targetAmount !== null) {
+          track.setAttribute('role', 'progressbar');
+          track.setAttribute('aria-label', `Tiến độ ${jar.title}`);
+          track.setAttribute('aria-valuemin', '0');
+          track.setAttribute('aria-valuemax', '100');
+          track.setAttribute('aria-valuenow', String(jar.percent ?? 0));
+          const fill = document.createElement('div');
+          fill.className = `p-jar-progress__fill${jar.isCompleted ? ' is-done' : ''}`;
+          fill.style.width = `${jar.percent ?? 0}%`;
+          track.appendChild(fill);
+        } else {
+          const jarMyPct = jar.totalSaved > 0 ? Math.round((jar.mySaved / jar.totalSaved) * 100) : 50;
+          const meBar = document.createElement('div');
+          meBar.className = 'p-jar-progress__me';
+          meBar.style.width = `${jarMyPct}%`;
+          const partnerBar = document.createElement('div');
+          partnerBar.className = 'p-jar-progress__partner';
+          track.append(meBar, partnerBar);
+        }
 
         const amounts = document.createElement('div');
         amounts.className = 'p-jar-amounts';
         const savedStrong = document.createElement('strong');
         savedStrong.textContent = formatVnd(jar.totalSaved);
         const targetSpan = document.createElement('span');
-        targetSpan.textContent = `Mục tiêu ${formatVnd(jar.targetAmount)}`;
+        targetSpan.textContent =
+          jar.targetAmount !== null ? `Mục tiêu ${formatVnd(jar.targetAmount)}` : 'Không giới hạn mục tiêu';
         amounts.append(savedStrong, targetSpan);
 
         card.append(head, track, amounts);
 
-        // Quỹ MoMo bar hoặc nút gắn nhanh
-        const parsedMomo = parseMomoShareInput(jar.momoUrl);
-        if (parsedMomo.ok) {
-          const momoBar = document.createElement('div');
-          momoBar.className = 'p-jar-momo-bar';
-
-          const info = document.createElement('div');
-          info.className = 'p-jar-momo-bar__info';
-          const tag = document.createElement('span');
-          tag.className = 'p-momo-tag';
-          tag.textContent = 'MoMo';
-          const host = document.createElement('span');
-          host.className = 'p-jar-momo-bar__host';
-          host.textContent = `${parsedMomo.kindLabel} · ${parsedMomo.host}`;
-          info.append(tag, host);
-
-          const barActions = document.createElement('div');
-          barActions.className = 'p-jar-momo-bar__actions';
-
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button';
-          copyBtn.className = 'p-jar-momo-link-btn';
-          copyBtn.setAttribute('aria-label', 'Sao chép link Quỹ MoMo');
-          copyBtn.innerHTML = iconMarkup('copy', { size: 16 });
-          copyBtn.addEventListener('click', async () => {
-            const ok = await copyTextSafe(parsedMomo.url);
-            showToast(ok ? 'Đã sao chép link Quỹ MoMo' : parsedMomo.url, ok ? 'success' : 'info');
-          });
-
-          const openBtn = document.createElement('button');
-          openBtn.type = 'button';
-          openBtn.className = 'p-jar-momo-open';
-          openBtn.textContent = 'Mở Quỹ ↗';
-          openBtn.addEventListener('click', () => {
-            triggerHaptic('tap');
-            if (openExternalMomoLink(parsedMomo.url)) {
-              showToast('Đã mở Quỹ MoMo!', 'info');
-            } else {
-              showToast('Link Quỹ MoMo không hợp lệ', 'error');
-            }
-          });
-
-          barActions.append(copyBtn, openBtn);
-          momoBar.append(info, barActions);
-          card.appendChild(momoBar);
-        } else {
-          const attachBtn = document.createElement('button');
-          attachBtn.type = 'button';
-          attachBtn.className = 'p-jar-momo-attach';
-          attachBtn.textContent = '+ Gắn link Quỹ MoMo để chuyển tiền thật';
-          attachBtn.addEventListener('click', () => openEditJarSheet(jar, true));
-          card.appendChild(attachBtn);
-        }
+        // Compact VietQR code / bank override row
+        const effBank = resolveEffectiveBankAccount(jar, settings);
+        const codeRow = document.createElement('div');
+        codeRow.className = 'p-jar-code-row';
+        const codeText = document.createElement('span');
+        codeText.innerHTML = `Mã CK: <code>${settings.transferPrefix} ${jar.jarCode}</code>`;
+        const bankHint = document.createElement('span');
+        bankHint.textContent = jar.bankAccountOverride
+          ? `TK riêng: ${jar.bankAccountOverride.bankCode} · ${jar.bankAccountOverride.accountNumber.slice(-4)}`
+          : effBank
+            ? `${effBank.bankName} · VietQR sẵn sàng`
+            : 'Chưa gắn TK ngân hàng';
+        codeRow.append(codeText, bankHint);
+        card.appendChild(codeRow);
 
         const footer = document.createElement('div');
         footer.className = 'p-jar-footer';
@@ -632,12 +602,13 @@ export function renderPiggyBankPage(): RoutePage {
         lastNote.className = 'p-jar-footer__note';
         if (jar.lastContribution) {
           const lc = jar.lastContribution;
-          const momoPrefix = lc.source === 'momo' ? 'MoMo · ' : '';
+          const badge = sourceTagLabel(lc.source);
+          const prefix = badge ? `${badge.text} · ` : '';
           lastNote.textContent = lc.note
-            ? `${momoPrefix}${lc.contributorName}: "${lc.note}" (+${formatVnd(lc.amount)})`
-            : `${momoPrefix}${lc.contributorName} bỏ ống +${formatVnd(lc.amount)}`;
+            ? `${prefix}${lc.contributorName}: "${lc.note}" (+${formatVnd(lc.amount)})`
+            : `${prefix}${lc.contributorName} góp +${formatVnd(lc.amount)}`;
         } else {
-          lastNote.textContent = 'Chưa có lượt bỏ ống nào — mở hàng ngay nhé!';
+          lastNote.textContent = 'Chưa có lượt góp nào — mở hàng ngay nhé!';
         }
 
         const actions = document.createElement('div');
@@ -648,7 +619,7 @@ export function renderPiggyBankPage(): RoutePage {
         editBtn.className = 'p-jar-del-btn';
         editBtn.setAttribute('aria-label', `Chỉnh sửa ống heo ${jar.title}`);
         editBtn.innerHTML = iconMarkup('edit', { size: 16 });
-        editBtn.addEventListener('click', () => openEditJarSheet(jar, false));
+        editBtn.addEventListener('click', () => void openJarEditorSheet({ jar, onSaved: reload }));
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -674,14 +645,14 @@ export function renderPiggyBankPage(): RoutePage {
           variant: 'primary',
           size: 'sm',
           pill: true,
-          onClick: () => openTopupSheet(jar),
+          onClick: () => openTopup(jar),
         });
 
         actions.append(editBtn, delBtn, topupBtn.element);
         footer.append(lastNote, actions);
         card.appendChild(footer);
 
-        // Lịch sử bỏ ống có nút hoàn tác
+        // Lịch sử bỏ ống có nút đổi người góp & hoàn tác
         if (jar.recentContributions.length > 0) {
           const isOpen = expandedHistoryIds.has(jar.id);
           const toggleBtn = document.createElement('button');
@@ -704,10 +675,11 @@ export function renderPiggyBankPage(): RoutePage {
             hCopy.className = 'p-jar-history__copy';
             const hStrong = document.createElement('strong');
             hStrong.textContent = `${item.contributorName} +${formatVnd(item.amount)}`;
-            if (item.source === 'momo') {
+            const srcBadge = sourceTagLabel(item.source);
+            if (srcBadge) {
               const pill = document.createElement('span');
-              pill.className = 'p-momo-tag';
-              pill.textContent = 'MoMo';
+              pill.className = `p-source-tag${srcBadge.auto ? ' p-source-tag--auto' : ''}`;
+              pill.textContent = srcBadge.text;
               hStrong.appendChild(pill);
             }
             hCopy.appendChild(hStrong);
@@ -716,6 +688,26 @@ export function renderPiggyBankPage(): RoutePage {
               noteSpan.textContent = item.note;
               hCopy.appendChild(noteSpan);
             }
+
+            const hActions = document.createElement('div');
+            hActions.className = 'p-jar-history__actions';
+
+            const nextRole: 'me' | 'partner' = item.contributorRole === 'me' ? 'partner' : 'me';
+            const nextName = nextRole === 'me' ? myName : partnerName;
+            const swapBtn = document.createElement('button');
+            swapBtn.type = 'button';
+            swapBtn.className = 'p-swap-btn';
+            swapBtn.setAttribute('aria-label', `Đổi người góp sang ${nextName}`);
+            swapBtn.textContent = `⇄ ${nextName}`;
+            swapBtn.addEventListener('click', async () => {
+              try {
+                await updatePiggyContribution(jar.id, item.id, { contributor: nextRole });
+                showToast(`Đã đổi người góp sang ${nextName}`, 'info');
+                await reload();
+              } catch (err) {
+                showToast((err as Error).message || 'Không đổi được người góp', 'error');
+              }
+            });
 
             const undoBtn = document.createElement('button');
             undoBtn.type = 'button';
@@ -736,7 +728,8 @@ export function renderPiggyBankPage(): RoutePage {
               });
             });
 
-            hRow.append(hCopy, undoBtn);
+            hActions.append(swapBtn, undoBtn);
+            hRow.append(hCopy, hActions);
             historyEl.appendChild(hRow);
           }
 
@@ -861,568 +854,22 @@ export function renderPiggyBankPage(): RoutePage {
     body.appendChild(expCard);
   }
 
-  function openTopupSheet(jar: PiggyJarDto): void {
-    const form = document.createElement('form');
-    form.className = 'p-piggy-form';
-
-    const remaining = Math.max(0, jar.targetAmount - jar.totalSaved);
-    const presets = [100_000, 200_000, 500_000];
-    if (remaining >= 10_000 && !presets.includes(remaining)) presets.push(remaining);
-
-    const chips = document.createElement('div');
-    chips.className = 'p-piggy-chips';
-    const amtInput = document.createElement('input');
-    amtInput.type = 'number';
-    amtInput.inputMode = 'numeric';
-    amtInput.className = 'c-input';
-    amtInput.min = '1000';
-    amtInput.step = '1000';
-    amtInput.required = true;
-    amtInput.value = '200000';
-
-    presets.forEach((val) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = `p-piggy-chip${val === 200_000 ? ' is-active' : ''}`;
-      chip.textContent = val === remaining && remaining > 0 ? `+${formatVnd(val)} (Đủ 100%)` : `+${formatVnd(val)}`;
-      chip.addEventListener('click', () => {
-        chips.querySelectorAll('.p-piggy-chip').forEach((c) => c.classList.remove('is-active'));
-        chip.classList.add('is-active');
-        amtInput.value = String(val);
-        amtInput.dispatchEvent(new Event('input'));
-      });
-      chips.appendChild(chip);
-    });
-
-    const amtLabel = document.createElement('label');
-    amtLabel.className = 'c-field__label';
-    amtLabel.textContent = 'Số tiền bỏ ống (₫)';
-
-    let contributor: 'me' | 'partner' = 'me';
-    const whoLabel = document.createElement('span');
-    whoLabel.className = 'c-field__label';
-    whoLabel.textContent = 'Ai vừa bỏ ống?';
-    const whoGrid = document.createElement('div');
-    whoGrid.className = 'p-piggy-choice-grid';
-
-    const meBtn = document.createElement('button');
-    meBtn.type = 'button';
-    meBtn.className = 'p-piggy-choice';
-    meBtn.setAttribute('aria-pressed', 'true');
-    meBtn.textContent = myName;
-
-    const partnerBtn = document.createElement('button');
-    partnerBtn.type = 'button';
-    partnerBtn.className = 'p-piggy-choice';
-    partnerBtn.setAttribute('aria-pressed', 'false');
-    partnerBtn.textContent = partnerName;
-
-    meBtn.addEventListener('click', () => {
-      contributor = 'me';
-      meBtn.setAttribute('aria-pressed', 'true');
-      partnerBtn.setAttribute('aria-pressed', 'false');
-    });
-    partnerBtn.addEventListener('click', () => {
-      contributor = 'partner';
-      meBtn.setAttribute('aria-pressed', 'false');
-      partnerBtn.setAttribute('aria-pressed', 'true');
-    });
-    whoGrid.append(meBtn, partnerBtn);
-
-    const noteLabel = document.createElement('label');
-    noteLabel.className = 'c-field__label';
-    noteLabel.textContent = 'Lời nhắn nhỏ (tuỳ chọn)';
-    const noteInput = document.createElement('input');
-    noteInput.type = 'text';
-    noteInput.className = 'c-input';
-    noteInput.maxLength = 140;
-    noteInput.placeholder = 'VD: Để dành ăn lẩu gà lá é Đà Lạt...';
-
-    const parsedMomo = parseMomoShareInput(jar.momoUrl);
-    let submitSource: 'manual' | 'momo' = 'manual';
-    let momoCtaBtn: HTMLButtonElement | null = null;
-
-    const submitCtrl = createButton({
-      label: parsedMomo.ok ? 'Chỉ ghi sổ (không mở MoMo)' : '🐷 Thả vào ống heo',
-      variant: parsedMomo.ok ? 'secondary' : 'primary',
-      pill: true,
-      block: true,
-      type: 'submit',
-    });
-
-    const amtPreview = attachAmountPreview(amtInput, (val) => {
-      if (momoCtaBtn) {
-        momoCtaBtn.textContent =
-          val >= 1000 ? `Mở MoMo chuyển ${formatVnd(val)} ↗` : 'Mở Quỹ MoMo chuyển tiền ↗';
-      }
-    });
-
-    form.append(chips, amtLabel, amtInput, amtPreview, whoLabel, whoGrid, noteLabel, noteInput);
-
-    if (parsedMomo.ok) {
-      const box = document.createElement('div');
-      box.className = 'p-momo-transfer-box';
-      const boxHint = document.createElement('p');
-      boxHint.textContent = `Chuyển tiền thật qua ${parsedMomo.kindLabel} (${parsedMomo.host}), sau đó quay lại xác nhận để cộng vào ống heo.`;
-
-      momoCtaBtn = document.createElement('button');
-      momoCtaBtn.type = 'button';
-      momoCtaBtn.className = 'p-momo-cta';
-      momoCtaBtn.textContent = 'Mở MoMo chuyển 200.000 ₫ ↗';
-      momoCtaBtn.addEventListener('click', () => {
-        const amount = Number.parseInt(amtInput.value, 10);
-        if (!Number.isFinite(amount) || amount < 1000) {
-          showToast('Nhập số tiền tối thiểu 1.000 ₫ trước khi mở MoMo nhé', 'error');
-          return;
-        }
-        const pending: PendingMomoTransfer = {
-          jarId: jar.id,
-          jarTitle: jar.title,
-          amount,
-          contributor,
-          note: noteInput.value.trim() || null,
-          momoUrl: parsedMomo.url,
-          openedAt: Date.now(),
-        };
-        savePendingMomoTransfer(pending);
-        pendingMomo = pending;
-        openExternalMomoLink(parsedMomo.url);
-        submitSource = 'momo';
-        submitCtrl.element.classList.remove('c-btn--secondary');
-        submitCtrl.element.classList.add('c-btn--primary');
-        submitCtrl.setLabel('✓ Đã chuyển MoMo — Ghi vào ống heo');
-        showToast('Đã mở Quỹ MoMo — chuyển xong quay lại bấm Xác nhận nhé!', 'info');
-      });
-
-      box.append(boxHint, momoCtaBtn);
-      form.appendChild(box);
-      form.appendChild(submitCtrl.element);
-    } else {
-      form.appendChild(submitCtrl.element);
-      const attachInTopup = document.createElement('button');
-      attachInTopup.type = 'button';
-      attachInTopup.className = 'p-jar-momo-attach';
-      attachInTopup.textContent = 'Gắn link Quỹ MoMo cho ống này';
-      attachInTopup.addEventListener('click', () => {
-        sheet.close();
-        openEditJarSheet(jar, true);
-      });
-      form.appendChild(attachInTopup);
-    }
-
-    const sheet = openSheet({ title: `Bỏ ống: ${jar.title}`, content: form });
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const amount = Number.parseInt(amtInput.value, 10);
-      if (!Number.isFinite(amount) || amount < 1000) {
-        showToast('Nhập số tiền tối thiểu 1.000 ₫ nhé', 'error');
-        return;
-      }
-      submitCtrl.setLoading(true, 'Đang thả vào ống...');
-      try {
-        const updated = await addPiggyContribution(jar.id, {
-          amount,
-          contributor,
-          note: noteInput.value.trim() || null,
-          source: submitSource,
-        });
-        if (submitSource === 'momo') {
-          clearPendingMomoTransfer();
-          pendingMomo = null;
-        }
-        triggerHaptic('confirm');
-        const actor = contributor === 'me' ? myName : partnerName;
-        setCelebrate(
-          updated.isCompleted
-            ? `"${updated.title}" đã cán mốc 100% quỹ (${formatVnd(updated.totalSaved)})!`
-            : submitSource === 'momo'
-              ? `${actor} vừa chuyển MoMo +${formatVnd(amount)} vào "${updated.title}"!`
-              : `${actor} vừa bỏ ống +${formatVnd(amount)} vào "${updated.title}"!`,
-        );
-        sheet.close();
-        await reload();
-      } catch (err) {
-        submitCtrl.setLoading(false);
-        showToast((err as Error).message || 'Không lưu được lượt bỏ ống', 'error');
-      }
-    });
-  }
-
-  function createEmojiSelector(initialEmoji: string): { row: HTMLDivElement; getEmoji: () => string; setEmoji: (em: string) => void } {
-    let chosenEmoji = initialEmoji;
-    const row = document.createElement('div');
-    row.className = 'p-piggy-chips';
-    const buttons: HTMLButtonElement[] = [];
-
-    const setEmoji = (em: string): void => {
-      chosenEmoji = em;
-      buttons.forEach((b) => b.classList.toggle('is-active', b.dataset.emoji === em));
-    };
-
-    JAR_EMOJIS.forEach((em) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.dataset.emoji = em;
-      btn.className = `p-piggy-chip${em === chosenEmoji ? ' is-active' : ''}`;
-      btn.textContent = em;
-      btn.setAttribute('aria-label', `Chọn biểu tượng ${em}`);
-      btn.addEventListener('click', () => setEmoji(em));
-      buttons.push(btn);
-      row.appendChild(btn);
-    });
-
-    return { row, getEmoji: () => chosenEmoji, setEmoji };
-  }
-
-  function createTargetPresetChips(targetInput: HTMLInputElement): HTMLDivElement {
-    const row = document.createElement('div');
-    row.className = 'p-piggy-chips';
-    TARGET_PRESETS.forEach((val) => {
-      const chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = `p-piggy-chip${String(val) === targetInput.value ? ' is-active' : ''}`;
-      chip.textContent = formatVnd(val);
-      chip.addEventListener('click', () => {
-        row.querySelectorAll('.p-piggy-chip').forEach((c) => c.classList.remove('is-active'));
-        chip.classList.add('is-active');
-        targetInput.value = String(val);
-        targetInput.dispatchEvent(new Event('input'));
-      });
-      row.appendChild(chip);
-    });
-    return row;
-  }
-
-  async function openQuickMomoJarSheet(): Promise<void> {
-    const form = document.createElement('form');
-    form.className = 'p-piggy-form';
-
-    const guide = document.createElement('p');
-    guide.className = 'p-momo-guide';
-    guide.textContent = 'Mở MoMo → Quỹ nhóm → bấm Chia sẻ / Sao chép liên kết → dán vào đây.';
-
-    let userEditedTitle = false;
-    let linkedCountdownId: string | null = null;
-
-    const titleLabel = document.createElement('label');
-    titleLabel.className = 'c-field__label';
-    titleLabel.textContent = 'Tên mục tiêu ống heo';
-    const titleInput = document.createElement('input');
-    titleInput.type = 'text';
-    titleInput.className = 'c-input';
-    titleInput.maxLength = 80;
-    titleInput.required = true;
-    titleInput.placeholder = 'VD: Đi Phú Quốc, Quỹ cà phê cuối tuần...';
-    titleInput.addEventListener('input', () => {
-      userEditedTitle = titleInput.value.trim().length > 0;
-    });
-
-    const momoField = createMomoFieldSection({
-      required: true,
-      onValidParse: (res) => {
-        if (!userEditedTitle && res.suggestedTitle) {
-          titleInput.value = res.suggestedTitle;
-        }
+  function openTopup(jar: PiggyJarDto): void {
+    openTopupVietQrSheet({
+      jar,
+      settings: getSettings(),
+      myName,
+      partnerName,
+      onPendingCreated: (transfer) => {
+        pendingTransfer = transfer;
+        renderView();
       },
-    });
-
-    const sugWrap = document.createElement('div');
-    sugWrap.className = 'p-piggy-chips';
-
-    const targetLabel = document.createElement('label');
-    targetLabel.className = 'c-field__label';
-    targetLabel.textContent = 'Số tiền mục tiêu (₫)';
-    const targetInput = document.createElement('input');
-    targetInput.type = 'number';
-    targetInput.inputMode = 'numeric';
-    targetInput.className = 'c-input';
-    targetInput.min = '10000';
-    targetInput.step = '50000';
-    targetInput.required = true;
-    targetInput.value = '3000000';
-    const targetPresets = createTargetPresetChips(targetInput);
-    const targetPreview = attachAmountPreview(targetInput);
-
-    const emojiCtrl = createEmojiSelector('🐷');
-    const submitCtrl = createButton({
-      label: 'Tạo ống & gắn Quỹ MoMo',
-      variant: 'primary',
-      pill: true,
-      block: true,
-      type: 'submit',
-    });
-
-    form.append(
-      guide,
-      momoField.wrapper,
-      sugWrap,
-      titleLabel,
-      titleInput,
-      targetLabel,
-      targetPresets,
-      targetInput,
-      targetPreview,
-      emojiCtrl.row,
-      submitCtrl.element,
-    );
-    const sheet = openSheet({ title: 'Thêm nhanh từ Quỹ MoMo', content: form });
-
-    void listCountdowns()
-      .then((res) => {
-        res.countdowns
-          .filter((c) => !c.isPast)
-          .slice(0, 3)
-          .forEach((cd) => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'p-piggy-chip';
-            chip.textContent = `${cd.iconEmoji || '🗓️'} ${cd.title}`;
-            chip.addEventListener('click', () => {
-              titleInput.value = cd.title;
-              userEditedTitle = true;
-              emojiCtrl.setEmoji(cd.iconEmoji || '🐷');
-              linkedCountdownId = cd.id;
-            });
-            sugWrap.appendChild(chip);
-          });
-      })
-      .catch(() => {});
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const momoRes = momoField.getState();
-      if (!momoRes.ok) {
-        showToast(momoRes.error || 'Dán link Quỹ MoMo hợp lệ trước nhé', 'error');
-        momoField.input.focus();
-        return;
-      }
-      const title = titleInput.value.trim();
-      const targetAmount = Number.parseInt(targetInput.value, 10);
-      if (!title) {
-        showToast('Nhập tên mục tiêu ống heo nhé', 'error');
-        return;
-      }
-      if (!Number.isFinite(targetAmount) || targetAmount < 10_000) {
-        showToast('Mục tiêu tối thiểu 10.000 ₫ nhé', 'error');
-        return;
-      }
-      submitCtrl.setLoading(true, 'Đang tạo...');
-      try {
-        await createPiggyJar({
-          title,
-          emoji: emojiCtrl.getEmoji(),
-          targetAmount,
-          countdownId: linkedCountdownId,
-          momoUrl: momoRes.url,
-        });
-        triggerHaptic('confirm');
-        showToast(`Đã tạo ống heo "${title}" & gắn Quỹ MoMo`, 'success');
-        activeTab = 'jars';
-        sheet.close();
+      onOpenBankSettings: () => openSettings('account'),
+      onSuccess: async (msg) => {
+        pendingTransfer = null;
+        setCelebrate(msg);
         await reload();
-      } catch (err) {
-        submitCtrl.setLoading(false);
-        showToast((err as Error).message || 'Không tạo được ống heo', 'error');
-      }
-    });
-  }
-
-  async function openCreateJarSheet(): Promise<void> {
-    const form = document.createElement('form');
-    form.className = 'p-piggy-form';
-
-    const sugWrap = document.createElement('div');
-    sugWrap.className = 'p-piggy-chips';
-
-    const titleLabel = document.createElement('label');
-    titleLabel.className = 'c-field__label';
-    titleLabel.textContent = 'Tên mục tiêu ống heo';
-    const titleInput = document.createElement('input');
-    titleInput.type = 'text';
-    titleInput.className = 'c-input';
-    titleInput.maxLength = 80;
-    titleInput.required = true;
-    titleInput.placeholder = 'VD: Đi Đà Lạt 3N2Đ, Ăn tối kỷ niệm...';
-
-    const targetLabel = document.createElement('label');
-    targetLabel.className = 'c-field__label';
-    targetLabel.textContent = 'Số tiền mục tiêu (₫)';
-    const targetInput = document.createElement('input');
-    targetInput.type = 'number';
-    targetInput.inputMode = 'numeric';
-    targetInput.className = 'c-input';
-    targetInput.min = '10000';
-    targetInput.step = '50000';
-    targetInput.required = true;
-    targetInput.value = '3000000';
-    const targetPreview = attachAmountPreview(targetInput);
-
-    let linkedCountdownId: string | null = null;
-    const emojiCtrl = createEmojiSelector('🐷');
-    const momoField = createMomoFieldSection({ required: false });
-
-    const submitCtrl = createButton({
-      label: '+ Tạo ống heo chung',
-      variant: 'primary',
-      pill: true,
-      block: true,
-      type: 'submit',
-    });
-
-    form.append(
-      sugWrap,
-      titleLabel,
-      titleInput,
-      targetLabel,
-      targetInput,
-      targetPreview,
-      emojiCtrl.row,
-      momoField.wrapper,
-      submitCtrl.element,
-    );
-    const sheet = openSheet({ title: 'Tạo ống heo chuyến đi mới', content: form });
-
-    void listCountdowns()
-      .then((res) => {
-        res.countdowns
-          .filter((c) => !c.isPast)
-          .slice(0, 3)
-          .forEach((cd) => {
-            const chip = document.createElement('button');
-            chip.type = 'button';
-            chip.className = 'p-piggy-chip';
-            chip.textContent = `${cd.iconEmoji || '🗓️'} ${cd.title}`;
-            chip.addEventListener('click', () => {
-              titleInput.value = cd.title;
-              emojiCtrl.setEmoji(cd.iconEmoji || '🐷');
-              linkedCountdownId = cd.id;
-            });
-            sugWrap.appendChild(chip);
-          });
-      })
-      .catch(() => {});
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const title = titleInput.value.trim();
-      const targetAmount = Number.parseInt(targetInput.value, 10);
-      if (!title) {
-        showToast('Nhập tên mục tiêu ống heo nhé', 'error');
-        return;
-      }
-      if (!Number.isFinite(targetAmount) || targetAmount < 10_000) {
-        showToast('Mục tiêu tối thiểu 10.000 ₫ nhé', 'error');
-        return;
-      }
-      const momoRes = momoField.getState();
-      if (!momoRes.ok && !momoRes.empty) {
-        showToast(momoRes.error || 'Link Quỹ MoMo chưa hợp lệ', 'error');
-        return;
-      }
-      submitCtrl.setLoading(true, 'Đang tạo...');
-      try {
-        await createPiggyJar({
-          title,
-          emoji: emojiCtrl.getEmoji(),
-          targetAmount,
-          countdownId: linkedCountdownId,
-          momoUrl: momoRes.ok ? momoRes.url : null,
-        });
-        triggerHaptic('confirm');
-        showToast(`Đã tạo ống heo "${title}"`, 'success');
-        activeTab = 'jars';
-        sheet.close();
-        await reload();
-      } catch (err) {
-        submitCtrl.setLoading(false);
-        showToast((err as Error).message || 'Không tạo được ống heo', 'error');
-      }
-    });
-  }
-
-  function openEditJarSheet(jar: PiggyJarDto, focusMomo: boolean): void {
-    const form = document.createElement('form');
-    form.className = 'p-piggy-form';
-
-    const titleLabel = document.createElement('label');
-    titleLabel.className = 'c-field__label';
-    titleLabel.textContent = 'Tên mục tiêu ống heo';
-    const titleInput = document.createElement('input');
-    titleInput.type = 'text';
-    titleInput.className = 'c-input';
-    titleInput.maxLength = 80;
-    titleInput.required = true;
-    titleInput.value = jar.title;
-
-    const targetLabel = document.createElement('label');
-    targetLabel.className = 'c-field__label';
-    targetLabel.textContent = 'Số tiền mục tiêu (₫)';
-    const targetInput = document.createElement('input');
-    targetInput.type = 'number';
-    targetInput.inputMode = 'numeric';
-    targetInput.className = 'c-input';
-    targetInput.min = '10000';
-    targetInput.step = '50000';
-    targetInput.required = true;
-    targetInput.value = String(jar.targetAmount);
-    const targetPreview = attachAmountPreview(targetInput);
-
-    const emojiCtrl = createEmojiSelector(jar.emoji || '🐷');
-    const momoField = createMomoFieldSection({ initialUrl: jar.momoUrl, required: false });
-
-    const submitCtrl = createButton({
-      label: 'Lưu thay đổi',
-      variant: 'primary',
-      pill: true,
-      block: true,
-      type: 'submit',
-    });
-
-    form.append(
-      titleLabel,
-      titleInput,
-      targetLabel,
-      targetInput,
-      targetPreview,
-      emojiCtrl.row,
-      momoField.wrapper,
-      submitCtrl.element,
-    );
-    const sheet = openSheet({ title: `Sửa ống heo: ${jar.title}`, content: form });
-    if (focusMomo) {
-      window.setTimeout(() => momoField.input.focus(), 80);
-    }
-
-    form.addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const title = titleInput.value.trim();
-      const targetAmount = Number.parseInt(targetInput.value, 10);
-      if (!title || !Number.isFinite(targetAmount) || targetAmount < 10_000) {
-        showToast('Kiểm tra lại tên và mục tiêu (tối thiểu 10.000 ₫)', 'error');
-        return;
-      }
-      const momoRes = momoField.getState();
-      if (!momoRes.ok && !momoRes.empty) {
-        showToast(momoRes.error || 'Link Quỹ MoMo chưa hợp lệ', 'error');
-        return;
-      }
-      submitCtrl.setLoading(true, 'Đang lưu...');
-      try {
-        await updatePiggyJar(jar.id, {
-          title,
-          emoji: emojiCtrl.getEmoji(),
-          targetAmount,
-          momoUrl: momoRes.ok ? momoRes.url : null,
-        });
-        triggerHaptic('confirm');
-        showToast('Đã cập nhật ống heo', 'success');
-        sheet.close();
-        await reload();
-      } catch (err) {
-        submitCtrl.setLoading(false);
-        showToast((err as Error).message || 'Không cập nhật được ống heo', 'error');
-      }
+      },
     });
   }
 
@@ -1598,45 +1045,53 @@ export function renderPiggyBankPage(): RoutePage {
     if (loading) renderView();
     try {
       data = await getPiggyBank();
-      pendingMomo = readPendingMomoTransfer();
-      loading = false;
-      renderView();
     } catch (err) {
+      loadError = (err as Error).message || 'Lỗi tải dữ liệu';
+    } finally {
       loading = false;
-      loadError = (err as Error).message || 'Không tải được dữ liệu ống heo';
       renderView();
     }
   }
 
   const onRealtime = (event: Event): void => {
-    const detail = (event as CustomEvent<RealtimeEventData>).detail;
-    if (detail?.type === 'piggy.updated') {
-      void reload();
+    const detail = (event as CustomEvent<RealtimeEventData & { autoSynced?: boolean; amount?: number; transferRef?: string; jarId?: string }>).detail;
+    if (detail?.type !== 'piggy.updated') return;
+
+    if (
+      pendingTransfer &&
+      detail.autoSynced &&
+      ((detail.transferRef && detail.transferRef === pendingTransfer.transferRef) ||
+        (detail.jarId === pendingTransfer.jarId && detail.amount === pendingTransfer.amount))
+    ) {
+      const resolved = pendingTransfer;
+      clearPendingBankTransfer();
+      pendingTransfer = null;
+      triggerHaptic('confirm');
+      setCelebrate(`Đã tự động nhận +${formatVnd(resolved.amount)} từ ngân hàng vào "${resolved.jarTitle}"!`);
     }
+    void reload();
   };
-  const onFocus = (): void => syncPendingMomo();
-  const onVisibilityChange = (): void => {
-    if (!document.hidden) syncPendingMomo();
+  const onFocusOrVisible = (): void => {
+    if (document.visibilityState === 'hidden') return;
+    syncPendingTransfer();
+    if (pendingTransfer?.autoSyncActive) void reload();
   };
 
   window.addEventListener('lovecheck:realtime-event', onRealtime);
-  window.addEventListener('focus', onFocus);
-  document.addEventListener('visibilitychange', onVisibilityChange);
-
-  renderView();
+  window.addEventListener('focus', onFocusOrVisible);
+  document.addEventListener('visibilitychange', onFocusOrVisible);
   void reload();
 
   return {
     element: page,
     activate: () => {
-      if (celebrateMsg) setCelebrate(null);
-      syncPendingMomo();
-      void reload();
+      if (celebrateMsg) setCelebrate(celebrateMsg);
+      syncPendingTransfer();
     },
     destroy: () => {
       window.removeEventListener('lovecheck:realtime-event', onRealtime);
-      window.removeEventListener('focus', onFocus);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onFocusOrVisible);
+      document.removeEventListener('visibilitychange', onFocusOrVisible);
     },
   };
 }

@@ -313,6 +313,52 @@ class LoveCheckBridge(
     }
 
     @JavascriptInterface
+    fun getBankNotiStatus(): String {
+        if (!isTrustedPage()) return "{\"supported\":false}"
+        return BankNotiPrefs.buildStatusJson(context)
+    }
+
+    @JavascriptInterface
+    fun openNotificationListenerSettings() {
+        if (!isTrustedPage()) return
+        mainHandler.post {
+            try {
+                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            } catch (err: Exception) {
+                Log.w("LoveCheckBridge", "Unable to open notification listener settings", err)
+            }
+        }
+    }
+
+    @JavascriptInterface
+    fun configureBankNoti(configJson: String): Boolean {
+        if (!isTrustedPage()) return false
+        return BankNotiPrefs.configureFromJson(context, configJson)
+    }
+
+    @JavascriptInterface
+    fun testParseBankNoti(packageName: String, title: String, text: String): String {
+        if (!isTrustedPage()) return "{\"matched\":false}"
+        val parsed = BankNotificationParser.parse(
+            packageName = packageName,
+            title = title,
+            text = text,
+            prefix = BankNotiPrefs.getPrefix(context),
+            strictPrefix = BankNotiPrefs.isStrictPrefix(context),
+        )
+        return JSONObject().apply {
+            put("matched", parsed.matched)
+            put("bankName", parsed.bankName)
+            parsed.amount?.let { put("amount", it) }
+            put("content", parsed.content)
+            put("reason", parsed.reason)
+        }.toString()
+    }
+
+    @JavascriptInterface
     fun getFcmDebugInfo(): String {
         if (!isTrustedPage()) return "{}"
         val prefs = context.getSharedPreferences("lovecheck", Context.MODE_PRIVATE)
