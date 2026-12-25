@@ -162,14 +162,23 @@ jobs:
             echo "RELEASE_PUBLISH_SECRET not configured; skipping R2 mirror."
             exit 0
           fi
+
+          # GitHub Release webhook usually mirrors the APK to R2 within 1-3s of release creation.
+          sleep 3
+          LATEST_JSON="$(curl -fsS -A "CheckInLove-CI/1.0" "https://api.couple.io.vn/api/app-update/latest" || true)"
+          if echo "$LATEST_JSON" | grep -q "\"version\":\"${VERSION_NAME}\"" && echo "$LATEST_JSON" | grep -q '"source":"r2"'; then
+            echo "v${VERSION_NAME} already mirrored to Cloudflare R2 by GitHub Release webhook."
+            exit 0
+          fi
+
           GITHUB_APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/app-release.apk"
+          PAYLOAD="$(printf '{"version":"%s","versionCode":%s,"sha256":"%s","githubApkUrl":"%s"}' \
+            "$VERSION_NAME" "$VERSION_CODE" "$APK_SHA256" "$GITHUB_APK_URL")"
           curl -fsS -X POST "https://api.couple.io.vn/api/app-update/publish" \
+            -A "CheckInLove-CI/1.0" \
             -H "Authorization: Bearer ${RELEASE_PUBLISH_SECRET}" \
-            -F "version=${VERSION_NAME}" \
-            -F "versionCode=${VERSION_CODE}" \
-            -F "sha256=${APK_SHA256}" \
-            -F "githubApkUrl=${GITHUB_APK_URL}" \
-            -F "file=@app-release.apk;type=application/vnd.android.package-archive"
+            -H "Content-Type: application/json" \
+            -d "$PAYLOAD"
 
       - name: Clean up signing secrets
         if: always()
