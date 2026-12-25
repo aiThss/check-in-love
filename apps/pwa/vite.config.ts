@@ -4,6 +4,17 @@ import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { syncReleaseNotes } from '../../scripts/sync-release-notes.mjs';
+
+/** Automatically syncs "Có gì mới" from feature/UI git commits on dev start and build. */
+function syncReleaseNotesPlugin(): Plugin {
+  return {
+    name: 'sync-release-notes',
+    buildStart() {
+      syncReleaseNotes({ quiet: true });
+    },
+  };
+}
 
 /** Recomputes SHA-256 CSP script hashes from the emitted HTML so dist/_headers never drifts. */
 function syncCspScriptHashes(): Plugin {
@@ -44,7 +55,7 @@ export default defineConfig(({ mode }) => {
   const googleClientId = process.env.VITE_GOOGLE_CLIENT_ID || env.VITE_GOOGLE_CLIENT_ID || '';
 
   return {
-    plugins: [react(), tailwindcss(), syncCspScriptHashes()],
+    plugins: [syncReleaseNotesPlugin(), react(), tailwindcss(), syncCspScriptHashes()],
     server: {
       host: true,
       port: 5173,

@@ -9,6 +9,7 @@ export interface PiggyContributionDto {
   contributorName: string;
   amount: number;
   note: string | null;
+  source?: 'manual' | 'momo';
   createdAt: string;
 }
 
@@ -21,6 +22,7 @@ export interface PiggyJarDto {
   targetAmount: number;
   countdownId: string | null;
   note: string | null;
+  momoUrl?: string | null;
   mySaved: number;
   partnerSaved: number;
   totalSaved: number;
@@ -73,12 +75,22 @@ export interface CreatePiggyJarPayload {
   targetAmount: number;
   countdownId?: string | null;
   note?: string | null;
+  momoUrl?: string | null;
+}
+
+export interface UpdatePiggyJarPayload {
+  title?: string;
+  emoji?: string;
+  targetAmount?: number;
+  note?: string | null;
+  momoUrl?: string | null;
 }
 
 export interface CreatePiggyContributionPayload {
   amount: number;
   contributor?: 'me' | 'partner';
   note?: string | null;
+  source?: 'manual' | 'momo';
 }
 
 export interface CreatePiggyExpensePayload {
@@ -141,6 +153,7 @@ export async function createPiggyJar(payload: CreatePiggyJarPayload): Promise<Pi
       targetAmount: payload.targetAmount,
       countdownId: payload.countdownId ?? null,
       note: payload.note ?? null,
+      momoUrl: payload.momoUrl ?? null,
       mySaved: 0,
       partnerSaved: 0,
       totalSaved: 0,
@@ -156,6 +169,30 @@ export async function createPiggyJar(payload: CreatePiggyJarPayload): Promise<Pi
   }
   const res = await apiFetch<{ jar: PiggyJarDto }>('/piggy-bank/jars', {
     method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res.jar;
+}
+
+export async function updatePiggyJar(
+  jarId: string,
+  payload: UpdatePiggyJarPayload,
+): Promise<PiggyJarDto> {
+  if (isMockPreviewMode()) {
+    const target = mockJars.find((j) => j.id === jarId);
+    if (!target) throw new Error('Không tìm thấy ống heo');
+    if (payload.title !== undefined) target.title = payload.title;
+    if (payload.emoji !== undefined) target.emoji = payload.emoji;
+    if (payload.targetAmount !== undefined) target.targetAmount = payload.targetAmount;
+    if (payload.note !== undefined) target.note = payload.note;
+    if (payload.momoUrl !== undefined) target.momoUrl = payload.momoUrl;
+    target.percent = Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100));
+    target.isCompleted = target.totalSaved >= target.targetAmount;
+    target.updatedAt = new Date().toISOString();
+    return { ...target };
+  }
+  const res = await apiFetch<{ jar: PiggyJarDto }>(`/piggy-bank/jars/${encodeURIComponent(jarId)}`, {
+    method: 'PATCH',
     body: JSON.stringify(payload),
   });
   return res.jar;
@@ -178,6 +215,7 @@ export async function addPiggyContribution(
       contributorName: role === 'me' ? 'Bạn' : 'Người ấy',
       amount: payload.amount,
       note: payload.note ?? null,
+      source: payload.source === 'momo' ? 'momo' : 'manual',
       createdAt: now,
     };
     if (role === 'me') target.mySaved += payload.amount;
@@ -193,6 +231,33 @@ export async function addPiggyContribution(
   const res = await apiFetch<{ jar: PiggyJarDto }>(
     `/piggy-bank/jars/${encodeURIComponent(jarId)}/contributions`,
     { method: 'POST', body: JSON.stringify(payload) },
+  );
+  return res.jar;
+}
+
+export async function deletePiggyContribution(
+  jarId: string,
+  contributionId: string,
+): Promise<PiggyJarDto> {
+  if (isMockPreviewMode()) {
+    const target = mockJars.find((j) => j.id === jarId);
+    if (!target) throw new Error('Không tìm thấy ống heo');
+    const removed = target.recentContributions.find((c) => c.id === contributionId);
+    target.recentContributions = target.recentContributions.filter((c) => c.id !== contributionId);
+    if (removed) {
+      if (removed.contributorRole === 'me') target.mySaved = Math.max(0, target.mySaved - removed.amount);
+      else target.partnerSaved = Math.max(0, target.partnerSaved - removed.amount);
+    }
+    target.totalSaved = target.mySaved + target.partnerSaved;
+    target.percent = Math.min(100, Math.round((target.totalSaved / Math.max(1, target.targetAmount)) * 100));
+    target.isCompleted = target.totalSaved >= target.targetAmount;
+    target.lastContribution = target.recentContributions[0] ?? null;
+    target.updatedAt = new Date().toISOString();
+    return { ...target };
+  }
+  const res = await apiFetch<{ jar: PiggyJarDto }>(
+    `/piggy-bank/jars/${encodeURIComponent(jarId)}/contributions/${encodeURIComponent(contributionId)}`,
+    { method: 'DELETE' },
   );
   return res.jar;
 }

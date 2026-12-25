@@ -10,6 +10,7 @@ import type { HonoAppEnv } from '../types/hono';
 import { runInBackground } from '../utils/background';
 import { AppError } from '../utils/errors';
 import { generateId } from '../utils/id';
+import { normalizeMomoShareUrl } from '../utils/momo-link';
 
 export const piggyBankRoutes = new Hono<HonoAppEnv>();
 
@@ -25,6 +26,7 @@ interface PiggyJarRow {
   target_amount: number;
   countdown_id: string | null;
   note: string | null;
+  momo_url?: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -37,6 +39,7 @@ interface PiggyContributionRow {
   user_id: string;
   amount: number;
   note: string | null;
+  source?: string | null;
   created_at: string;
 }
 
@@ -64,6 +67,7 @@ export interface PiggyContributionDto {
   contributorName: string;
   amount: number;
   note: string | null;
+  source: 'manual' | 'momo';
   createdAt: string;
 }
 
@@ -76,6 +80,7 @@ export interface PiggyJarDto {
   targetAmount: number;
   countdownId: string | null;
   note: string | null;
+  momoUrl: string | null;
   mySaved: number;
   partnerSaved: number;
   totalSaved: number;
@@ -132,6 +137,7 @@ export async function ensurePiggyBankSchema(db: D1Database): Promise<void> {
       target_amount INTEGER NOT NULL,
       countdown_id TEXT,
       note TEXT,
+      momo_url TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL,
       deleted_at TEXT
@@ -151,6 +157,7 @@ export async function ensurePiggyBankSchema(db: D1Database): Promise<void> {
       user_id TEXT NOT NULL,
       amount INTEGER NOT NULL,
       note TEXT,
+      source TEXT NOT NULL DEFAULT 'manual',
       created_at TEXT NOT NULL
     )`,
   );
@@ -182,6 +189,17 @@ export async function ensurePiggyBankSchema(db: D1Database): Promise<void> {
     `CREATE INDEX IF NOT EXISTS idx_piggy_expenses_couple_date
      ON piggy_expenses(couple_id, created_at DESC)`,
   );
+
+  // Backfill new columns on existing databases before migration 0010 is applied.
+  const jarCols = await queryAll<{ name: string }>(db, `PRAGMA table_info(piggy_jars)`);
+  if (!jarCols.some((col) => col.name === 'momo_url')) {
+    await execute(db, `ALTER TABLE piggy_jars ADD COLUMN momo_url TEXT`);
+  }
+  const contribCols = await queryAll<{ name: string }>(db, `PRAGMA table_info(piggy_contributions)`);
+  if (!contribCols.some((col) => col.name === 'source')) {
+    await execute(db, `ALTER TABLE piggy_contributions ADD COLUMN source TEXT NOT NULL DEFAULT 'manual'`);
+  }
+
   bootstrappedDbs.add(db);
 }
 
@@ -195,6 +213,20 @@ const createJarSchema = z.object({
     .max(2_000_000_000, 'Số tiền mục tiêu quá lớn'),
   countdownId: z.string().trim().max(80).nullable().optional(),
   note: z.string().trim().max(200).nullable().optional(),
+  momoUrl: z.string().trim().max(1000).nullable().optional(),
+});
+
+const updateJarSchema = z.object({
+  title: z.string().trim().min(1, 'Nhập tên mục tiêu ống heo nhé').max(80, 'Tên mục tiêu tối đa 80 ký tự').optional(),
+  emoji: z.string().trim().min(1).max(16).optional(),
+  targetAmount: z.coerce
+    .number()
+    .int('Số tiền mục tiêu phải là số nguyên')
+    .min(10_000, 'Mục tiêu tối thiểu 10.000 ₫')
+    .max(2_000_000_000, 'Số tiền mục tiêu quá lớn')
+    .optional(),
+  note: z.string().trim().max(200).nullable().optional(),
+  momoUrl: z.string().trim().max(1000).nullable().optional(),
 });
 
 const createContributionSchema = z.object({
@@ -205,6 +237,7 @@ const createContributionSchema = z.object({
     .max(500_000_000, 'Số tiền bỏ ống quá lớn'),
   contributor: z.enum(['me', 'partner']).optional(),
   note: z.string().trim().max(140).nullable().optional(),
+  source: z.enum(['manual', 'momo']).default('manual'),
 });
 
 const createExpenseSchema = z.object({
@@ -294,6 +327,7 @@ function buildJarDto(
       contributorName: isMe ? myName : partnerName,
       amount: item.amount,
       note: item.note,
+      source: item.source === 'momo' ? 'momo' : 'manual',
       createdAt: item.created_at,
     };
   });
@@ -310,6 +344,7 @@ function buildJarDto(
     targetAmount: row.target_amount,
     countdownId: row.countdown_id,
     note: row.note,
+    momoUrl: row.momo_url ?? null,
     mySaved,
     partnerSaved,
     totalSaved,
@@ -457,13 +492,30 @@ piggyBankRoutes.post('/piggy-bank/jars', authenticate, async (c) => {
   const emoji = parsed.data.emoji || '🐷';
   const countdownId = parsed.data.countdownId?.trim() || null;
   const note = parsed.data.note?.trim() || null;
+  const momoResult = normalizeMomoShareUrl(parsed.data.momoUrl);
+  if (momoResult.error) {
+    throw new AppError(momoResult.error, 400, 'VALIDATION_ERROR');
+  }
+  const momoUrl = momoResult.url;
 
   await execute(
     c.env.DB,
     `INSERT INTO piggy_jars
-      (id, couple_id, created_by, title, emoji, target_amount, countdown_id, note, created_at, updated_at, deleted_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
-    [id, auth.coupleId, auth.id, parsed.data.title, emoji, parsed.data.targetAmount, countdownId, note, now, now],
+      (id, couple_id, created_by, title, emoji, target_amount, countdown_id, note, momo_url, created_at, updated_at, deleted_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)`,
+    [
+      id,
+      auth.coupleId,
+      auth.id,
+      parsed.data.title,
+      emoji,
+      parsed.data.targetAmount,
+      countdownId,
+      note,
+      momoUrl,
+      now,
+      now,
+    ],
   );
 
   const members = await resolveMemberNames(c.env.DB, auth.coupleId, auth.id, auth.displayName || 'Bạn');
@@ -476,6 +528,7 @@ piggyBankRoutes.post('/piggy-bank/jars', authenticate, async (c) => {
     target_amount: parsed.data.targetAmount,
     countdown_id: countdownId,
     note,
+    momo_url: momoUrl,
     created_at: now,
     updated_at: now,
     deleted_at: null,
@@ -487,11 +540,99 @@ piggyBankRoutes.post('/piggy-bank/jars', authenticate, async (c) => {
     c,
     notifyPartnerPiggyUpdate(c.env, config, auth.coupleId!, auth.id, members.myName, {
       title: `${emoji} ${members.myName} vừa tạo ống heo mới`,
-      body: `"${jar.title}" · mục tiêu ${formatVndSimple(jar.targetAmount)}`,
+      body: `"${jar.title}" · mục tiêu ${formatVndSimple(jar.targetAmount)}${momoUrl ? ' · 💜 Đã gắn Quỹ MoMo' : ''}`,
     }),
   );
 
   return c.json({ jar }, 201);
+});
+
+piggyBankRoutes.patch('/piggy-bank/jars/:id', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) {
+    throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+  }
+  await ensurePiggyBankSchema(c.env.DB);
+
+  const jarId = c.req.param('id');
+  const existing = await queryOne<PiggyJarRow>(
+    c.env.DB,
+    `SELECT * FROM piggy_jars WHERE id = ? AND couple_id = ? AND deleted_at IS NULL`,
+    [jarId, auth.coupleId],
+  );
+  if (!existing) {
+    throw new AppError('Không tìm thấy ống heo này', 404, 'NOT_FOUND');
+  }
+
+  const rawBody = await c.req.json().catch(() => ({}));
+  const parsed = updateJarSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    throw new AppError(parsed.error.issues[0]?.message || 'Dữ liệu ống heo không hợp lệ', 400, 'VALIDATION_ERROR');
+  }
+
+  let nextMomoUrl: string | null = existing.momo_url ?? null;
+  if (parsed.data.momoUrl !== undefined) {
+    const momoResult = normalizeMomoShareUrl(parsed.data.momoUrl);
+    if (momoResult.error) {
+      throw new AppError(momoResult.error, 400, 'VALIDATION_ERROR');
+    }
+    nextMomoUrl = momoResult.url;
+  }
+
+  const nextTitle = parsed.data.title ?? existing.title;
+  const nextEmoji = parsed.data.emoji ?? existing.emoji;
+  const nextTarget = parsed.data.targetAmount ?? existing.target_amount;
+  const nextNote = parsed.data.note !== undefined ? parsed.data.note?.trim() || null : existing.note;
+  const now = new Date().toISOString();
+  const newlyAttachedMomo = Boolean(!existing.momo_url && nextMomoUrl);
+
+  await execute(
+    c.env.DB,
+    `UPDATE piggy_jars
+     SET title = ?, emoji = ?, target_amount = ?, note = ?, momo_url = ?, updated_at = ?
+     WHERE id = ? AND couple_id = ?`,
+    [nextTitle, nextEmoji, nextTarget, nextNote, nextMomoUrl, now, jarId, auth.coupleId],
+  );
+
+  const [members, rows] = await Promise.all([
+    resolveMemberNames(c.env.DB, auth.coupleId, auth.id, auth.displayName || 'Bạn'),
+    queryAll<PiggyContributionRow>(
+      c.env.DB,
+      `SELECT * FROM piggy_contributions WHERE jar_id = ? AND couple_id = ? ORDER BY created_at DESC`,
+      [jarId, auth.coupleId],
+    ),
+  ]);
+
+  const updatedRow: PiggyJarRow = {
+    ...existing,
+    title: nextTitle,
+    emoji: nextEmoji,
+    target_amount: nextTarget,
+    note: nextNote,
+    momo_url: nextMomoUrl,
+    updated_at: now,
+  };
+  const jar = buildJarDto(updatedRow, rows, auth.id, members.myName, members.partnerName);
+
+  const config = c.get('config');
+  void runInBackground(
+    c,
+    notifyPartnerPiggyUpdate(
+      c.env,
+      config,
+      auth.coupleId!,
+      auth.id,
+      members.myName,
+      newlyAttachedMomo
+        ? {
+            title: `💜 ${members.myName} vừa gắn Quỹ MoMo`,
+            body: `Ống heo "${jar.title}" giờ có thể mở MoMo chuyển tiền thật ngay!`,
+          }
+        : undefined,
+    ),
+  );
+
+  return c.json({ jar });
 });
 
 piggyBankRoutes.post('/piggy-bank/jars/:id/contributions', authenticate, async (c) => {
@@ -523,12 +664,13 @@ piggyBankRoutes.post('/piggy-bank/jars/:id/contributions', authenticate, async (
   const now = new Date().toISOString();
   const contribId = generateId();
   const note = parsed.data.note?.trim() || null;
+  const source = parsed.data.source;
 
   await execute(
     c.env.DB,
-    `INSERT INTO piggy_contributions (id, jar_id, couple_id, user_id, amount, note, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [contribId, jarId, auth.coupleId, contributorId, parsed.data.amount, note, now],
+    `INSERT INTO piggy_contributions (id, jar_id, couple_id, user_id, amount, note, source, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [contribId, jarId, auth.coupleId, contributorId, parsed.data.amount, note, source, now],
   );
   await execute(c.env.DB, `UPDATE piggy_jars SET updated_at = ? WHERE id = ? AND couple_id = ?`, [
     now,
@@ -556,7 +698,9 @@ piggyBankRoutes.post('/piggy-bank/jars/:id/contributions', authenticate, async (
     notifyPartnerPiggyUpdate(c.env, config, auth.coupleId!, auth.id, members.myName, {
       title: updatedJar.isCompleted
         ? `🎉 Đủ 100% quỹ "${updatedJar.title}" rồi!`
-        : `🐷 ${actorLabel} vừa bỏ ống +${formatVndSimple(parsed.data.amount)}`,
+        : source === 'momo'
+          ? `💜 ${actorLabel} vừa chuyển MoMo +${formatVndSimple(parsed.data.amount)}`
+          : `🐷 ${actorLabel} vừa bỏ ống +${formatVndSimple(parsed.data.amount)}`,
       body: note
         ? `"${note}" · Đã đạt ${updatedJar.percent}% (${formatVndSimple(updatedJar.totalSaved)})`
         : `"${updatedJar.title}" đã đạt ${updatedJar.percent}% (${formatVndSimple(updatedJar.totalSaved)})`,
@@ -564,6 +708,67 @@ piggyBankRoutes.post('/piggy-bank/jars/:id/contributions', authenticate, async (
   );
 
   return c.json({ jar: updatedJar }, 201);
+});
+
+piggyBankRoutes.delete('/piggy-bank/jars/:id/contributions/:contribId', authenticate, async (c) => {
+  const auth = c.get('user')!;
+  if (!auth.coupleId) {
+    throw new AppError('Bạn chưa tham gia nhóm cặp đôi', 400, 'NO_COUPLE');
+  }
+  await ensurePiggyBankSchema(c.env.DB);
+
+  const jarId = c.req.param('id');
+  const contribId = c.req.param('contribId');
+  const existingJar = await queryOne<PiggyJarRow>(
+    c.env.DB,
+    `SELECT * FROM piggy_jars WHERE id = ? AND couple_id = ? AND deleted_at IS NULL`,
+    [jarId, auth.coupleId],
+  );
+  if (!existingJar) {
+    throw new AppError('Không tìm thấy ống heo này', 404, 'NOT_FOUND');
+  }
+
+  const existingContrib = await queryOne<PiggyContributionRow>(
+    c.env.DB,
+    `SELECT * FROM piggy_contributions WHERE id = ? AND jar_id = ? AND couple_id = ?`,
+    [contribId, jarId, auth.coupleId],
+  );
+  if (!existingContrib) {
+    throw new AppError('Không tìm thấy lượt bỏ ống này', 404, 'NOT_FOUND');
+  }
+
+  const now = new Date().toISOString();
+  await execute(
+    c.env.DB,
+    `DELETE FROM piggy_contributions WHERE id = ? AND jar_id = ? AND couple_id = ?`,
+    [contribId, jarId, auth.coupleId],
+  );
+  await execute(c.env.DB, `UPDATE piggy_jars SET updated_at = ? WHERE id = ? AND couple_id = ?`, [
+    now,
+    jarId,
+    auth.coupleId,
+  ]);
+
+  const [members, rows] = await Promise.all([
+    resolveMemberNames(c.env.DB, auth.coupleId, auth.id, auth.displayName || 'Bạn'),
+    queryAll<PiggyContributionRow>(
+      c.env.DB,
+      `SELECT * FROM piggy_contributions WHERE jar_id = ? AND couple_id = ? ORDER BY created_at DESC`,
+      [jarId, auth.coupleId],
+    ),
+  ]);
+
+  const updatedJar = buildJarDto(
+    { ...existingJar, updated_at: now },
+    rows,
+    auth.id,
+    members.myName,
+    members.partnerName,
+  );
+
+  const config = c.get('config');
+  void runInBackground(c, notifyPartnerPiggyUpdate(c.env, config, auth.coupleId!, auth.id, members.myName));
+  return c.json({ jar: updatedJar });
 });
 
 piggyBankRoutes.delete('/piggy-bank/jars/:id', authenticate, async (c) => {

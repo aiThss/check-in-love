@@ -40,7 +40,7 @@
   :root[data-skin='glass'] .p-home-cd-slot { order: 2; padding-bottom: 0; }
   :root[data-skin='glass'] :is(.p-home-journey, .p-home-piggy-slot) { order: 3; }
   :root[data-skin='glass'] .p-home-piggy-strip { margin-top: 10px; border: 1px solid var(--border-subtle); border-radius: 22px; }
-  :root[data-skin='glass'] :is(.p-piggy-hero, .p-jar-card, .p-dates-summary, .p-expense-card) { border-width: 1px; border-color: var(--border-subtle); box-shadow: var(--elev-1); }
+  :root[data-skin='glass'] :is(.p-piggy-hero, .p-jar-card, .p-dates-summary, .p-expense-card, .p-piggy-pending-momo) { border-width: 1px; border-color: var(--border-subtle); box-shadow: var(--elev-1); }
   :root[data-skin='glass'] .p-piggy-hero { border: 0; box-shadow: var(--elev-3); }
   :root[data-skin='glass'] .p-home-push-slot { order: 4; }
   :root[data-skin='glass'] .p-home-section-head { order: 5; margin-top: 14px; padding-bottom: 8px; }

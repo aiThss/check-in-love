@@ -16,6 +16,7 @@ import { openSheet } from './overlays';
 import { createButton, createIconButton } from './primitives';
 
 export const WHATS_NEW_SEEN_KEY = 'lovecheck_ui_v2_whats_new_seen';
+export const WHATS_NEW_SEEN_ITEMS_KEY = 'lovecheck_ui_v2_whats_new_seen_items';
 export const WHATS_NEW_CARD_HIDDEN_KEY = 'lovecheck_ui_v2_whats_new_card_hidden';
 export const WHATS_NEW_READ_MS = 5000;
 const TICK_MS = 100;
@@ -34,6 +35,38 @@ function writeFlag(key: string): void {
   } catch {}
 }
 
+function getItemKey(item: ReleaseItem): string {
+  return item.id || item.title;
+}
+
+function readSeenItemIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(WHATS_NEW_SEEN_ITEMS_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.filter((v): v is string => typeof v === 'string')) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function writeSeenItemIds(items: ReleaseItem[]): void {
+  try {
+    const next = Array.from(new Set(items.map(getItemKey)));
+    localStorage.setItem(WHATS_NEW_SEEN_ITEMS_KEY, JSON.stringify(next));
+  } catch {}
+}
+
+function formatShortItemDate(iso?: string): string {
+  if (!iso) return '';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return '';
+  const vn = new Date(ms + 7 * 60 * 60 * 1000);
+  const dd = String(vn.getUTCDate()).padStart(2, '0');
+  const mm = String(vn.getUTCMonth() + 1).padStart(2, '0');
+  return `${dd}/${mm}`;
+}
+
 export function getReleaseItems(): ReleaseItem[] {
   return RELEASE_NOTES.items.filter((item) => !item.androidOnly || isAndroidOs());
 }
@@ -42,6 +75,15 @@ export function hasUnreadRelease(): boolean {
   if (readFlag(WHATS_NEW_SEEN_KEY)) return false;
   const createdAt = store.get().user?.createdAt;
   return !(createdAt && Date.parse(createdAt) > Date.parse(RELEASE_NOTES.publishedAt));
+}
+
+export function getUnreadReleaseItems(): ReleaseItem[] {
+  if (!hasUnreadRelease()) return [];
+  const visible = getReleaseItems();
+  const seen = readSeenItemIds();
+  if (seen.size === 0) return visible;
+  const unseen = visible.filter((item) => !seen.has(getItemKey(item)));
+  return unseen.length > 0 ? unseen : visible;
 }
 
 /** Cuộn tới ô "Kiểu giao diện" trong Hồ sơ. Trang tải lười và vẽ lại sau khi gọi API nên phải chờ. */
@@ -68,7 +110,11 @@ function revealSkinSetting(): void {
   window.addEventListener('touchstart', stop, { passive: true });
 }
 
-function createItem(item: ReleaseItem, onGo: (item: ReleaseItem) => void): HTMLLIElement {
+function createItem(
+  item: ReleaseItem,
+  onGo: (item: ReleaseItem) => void,
+  isNew = false,
+): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'c-whats-new__item';
   const tile = document.createElement('span');
@@ -76,11 +122,34 @@ function createItem(item: ReleaseItem, onGo: (item: ReleaseItem) => void): HTMLL
   tile.appendChild(icon(item.icon, { size: 24 }));
 
   const copy = document.createElement('div');
+  const titleRow = document.createElement('div');
+  titleRow.className = 'c-whats-new__title-row';
   const title = document.createElement('h3');
   title.textContent = item.title;
+  titleRow.appendChild(title);
+  if (isNew) {
+    const newPill = document.createElement('span');
+    newPill.className = 'c-whats-new__new-pill';
+    newPill.textContent = 'Mới';
+    titleRow.appendChild(newPill);
+  }
+  copy.appendChild(titleRow);
+
+  const metaParts: string[] = [];
+  if (item.category === 'feature') metaParts.push('Tính năng mới');
+  else if (item.category === 'ui') metaParts.push('Giao diện');
+  const datePart = formatShortItemDate(item.publishedAt);
+  if (datePart) metaParts.push(datePart);
+  if (metaParts.length > 0) {
+    const meta = document.createElement('span');
+    meta.className = 'c-whats-new__meta';
+    meta.textContent = metaParts.join(' · ');
+    copy.appendChild(meta);
+  }
+
   const body = document.createElement('p');
   body.textContent = item.body;
-  copy.append(title, body);
+  copy.appendChild(body);
   if (item.note) {
     const note = document.createElement('small');
     note.textContent = item.note;
@@ -100,6 +169,7 @@ function createItem(item: ReleaseItem, onGo: (item: ReleaseItem) => void): HTMLL
 
 export function openWhatsNewSheet(onRead: () => void): void {
   let read = !hasUnreadRelease();
+  const unseenIds = new Set(getUnreadReleaseItems().map(getItemKey));
   let timer: number | undefined;
 
   const content = document.createElement('div');
@@ -131,6 +201,7 @@ export function openWhatsNewSheet(onRead: () => void): void {
     if (read) return;
     read = true;
     writeFlag(WHATS_NEW_SEEN_KEY);
+    writeSeenItemIds(RELEASE_NOTES.items);
     showAsRead();
     onRead();
   };
@@ -143,7 +214,9 @@ export function openWhatsNewSheet(onRead: () => void): void {
     navigate(cta.route);
     if (cta.focus === 'skin') revealSkinSetting();
   };
-  content.querySelector('ul')!.append(...getReleaseItems().map((item) => createItem(item, onGo)));
+  content
+    .querySelector('ul')!
+    .append(...getReleaseItems().map((item) => createItem(item, onGo, !read && unseenIds.has(getItemKey(item)))));
 
   const sheet = openSheet({
     title: 'Có gì mới',
@@ -230,7 +303,7 @@ export function createWhatsNewEntry(): { button: HTMLButtonElement; card: HTMLEl
 
   function paint(): void {
     const unread = hasUnreadRelease();
-    const count = getReleaseItems().length;
+    const count = unread ? getUnreadReleaseItems().length : getReleaseItems().length;
     badge.textContent = String(count);
     if (unread) button.appendChild(badge);
     else badge.remove();

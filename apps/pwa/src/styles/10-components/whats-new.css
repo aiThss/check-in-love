@@ -134,7 +134,29 @@
   .c-whats-new__list { margin: 0; padding: 4px 0 0; list-style: none; }
   .c-whats-new__item { display: flex; gap: 12px; padding: 12px 0; }
   .c-whats-new__item + .c-whats-new__item { border-top: 1px solid var(--border-subtle); }
+  .c-whats-new__title-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; }
   .c-whats-new__item h3 { margin: 0 0 2px; font: 700 14.5px/1.35 var(--font-sans); }
+  .c-whats-new__new-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-100);
+    color: var(--accent-700);
+    font: 700 10.5px/1.2 var(--font-sans);
+    white-space: nowrap;
+  }
+  [data-theme='dark'] .c-whats-new__new-pill {
+    background: var(--surface-subtle);
+    color: var(--accent-300);
+  }
+  .c-whats-new__meta {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--ink-3);
+    font-size: 11px;
+    font-weight: 600;
+  }
   .c-whats-new__item p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
   .c-whats-new__item small { display: block; margin-top: 4px; color: var(--ink-3); font-size: 11.5px; }
 

@@ -157,4 +157,73 @@ describe('Piggy Bank & Date Fund API (/api/piggy-bank)', () => {
     const afterDel = (await (await authed(tokenA1, 'GET', '/api/piggy-bank')).json()) as { jars: PiggyJarDto[] };
     expect(afterDel.jars).toHaveLength(0);
   });
+
+  it('validates and stores MoMo share links, supports PATCH jar, momo contribution source, and undo delete', async () => {
+    // Reject non-MoMo phishing URL
+    const badRes = await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
+      title: 'Quỹ giả',
+      targetAmount: 500_000,
+      momoUrl: 'https://momo.vn.evil.com/fake',
+    });
+    expect(badRes.status).toBe(400);
+
+    // Extract & normalize URL from pasted MoMo share message
+    const createRes = await authed(tokenA1, 'POST', '/api/piggy-bank/jars', {
+      title: 'Phú Quốc 2026',
+      emoji: '🏝️',
+      targetAmount: 4_000_000,
+      momoUrl: 'Mời bạn tham gia Quỹ nhóm "Phú Quốc 2026" trên MoMo: http://link.momo.vn/pq2026.',
+    });
+    expect(createRes.status).toBe(201);
+    const { jar } = (await createRes.json()) as { jar: PiggyJarDto };
+    expect(jar.momoUrl).toBe('https://link.momo.vn/pq2026');
+
+    // Couple A2 records a MoMo-sourced contribution
+    const contribRes = await authed(tokenA2, 'POST', `/api/piggy-bank/jars/${jar.id}/contributions`, {
+      amount: 1_000_000,
+      note: 'Chuyển qua Quỹ nhóm',
+      source: 'momo',
+    });
+    expect(contribRes.status).toBe(201);
+    const { jar: afterContrib } = (await contribRes.json()) as { jar: PiggyJarDto };
+    expect(afterContrib.lastContribution?.source).toBe('momo');
+    expect(afterContrib.totalSaved).toBe(1_000_000);
+    const contribId = afterContrib.lastContribution!.id;
+
+    // PATCH jar updates title, target, and clears momoUrl
+    const patchRes = await authed(tokenA1, 'PATCH', `/api/piggy-bank/jars/${jar.id}`, {
+      title: 'Phú Quốc 4N3Đ',
+      targetAmount: 5_000_000,
+      momoUrl: '',
+    });
+    expect(patchRes.status).toBe(200);
+    const { jar: patched } = (await patchRes.json()) as { jar: PiggyJarDto };
+    expect(patched.title).toBe('Phú Quốc 4N3Đ');
+    expect(patched.targetAmount).toBe(5_000_000);
+    expect(patched.momoUrl).toBeNull();
+
+    // Couple B cannot PATCH or delete Couple A's contribution
+    const forbiddenPatch = await authed(tokenB1, 'PATCH', `/api/piggy-bank/jars/${jar.id}`, {
+      title: 'Hack',
+    });
+    expect(forbiddenPatch.status).toBe(404);
+    const forbiddenUndo = await authed(
+      tokenB1,
+      'DELETE',
+      `/api/piggy-bank/jars/${jar.id}/contributions/${contribId}`,
+    );
+    expect(forbiddenUndo.status).toBe(404);
+
+    // Couple A1 undoes the contribution and totals recalculate
+    const undoRes = await authed(
+      tokenA1,
+      'DELETE',
+      `/api/piggy-bank/jars/${jar.id}/contributions/${contribId}`,
+    );
+    expect(undoRes.status).toBe(200);
+    const { jar: afterUndo } = (await undoRes.json()) as { jar: PiggyJarDto };
+    expect(afterUndo.totalSaved).toBe(0);
+    expect(afterUndo.percent).toBe(0);
+    expect(afterUndo.recentContributions).toHaveLength(0);
+  });
 });

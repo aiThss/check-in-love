@@ -21,6 +21,7 @@ import {
   hasUnreadRelease,
   WHATS_NEW_CARD_HIDDEN_KEY,
   WHATS_NEW_READ_MS,
+  WHATS_NEW_SEEN_ITEMS_KEY,
   WHATS_NEW_SEEN_KEY,
 } from './whats-new';
 
@@ -65,15 +66,39 @@ describe('Có gì mới', () => {
   });
 
   it('shows the badge and card, and only lists Android news on Android', () => {
+    const nonAndroidCount = RELEASE_NOTES.items.filter((item) => !item.androidOnly).length;
     const { card } = mount();
-    expect(badge()?.textContent).toBe('3');
+    expect(badge()?.textContent).toBe(String(nonAndroidCount));
     expect(card.hidden).toBe(false);
-    expect(card.textContent).toContain('Có 3 điều mới');
+    expect(card.textContent).toContain(`Có ${nonAndroidCount} điều mới`);
 
     document.body.innerHTML = '';
     setUserAgent(ANDROID_UA);
     mount();
     expect(badge()?.textContent).toBe(String(RELEASE_NOTES.items.length));
+  });
+
+  it('counts and highlights only newly added items when prior release items were seen', () => {
+    const nonAndroid = RELEASE_NOTES.items.filter((item) => !item.androidOnly);
+    expect(nonAndroid.length).toBeGreaterThanOrEqual(2);
+    const previouslySeen = nonAndroid.slice(1).map((item) => item.id || item.title);
+
+    localStorage.setItem(WHATS_NEW_SEEN_KEY, 'older-release-id');
+    localStorage.setItem(WHATS_NEW_SEEN_ITEMS_KEY, JSON.stringify(previouslySeen));
+
+    const { button: gift, card } = mount();
+    expect(badge()?.textContent).toBe('1');
+    expect(card.textContent).toContain('Có 1 điều mới');
+
+    gift.click();
+    const newPills = document.querySelectorAll('.c-whats-new__new-pill');
+    expect(newPills.length).toBe(1);
+    expect(newPills[0].textContent).toBe('Mới');
+
+    button('Đã hiểu')!.click();
+    expect(localStorage.getItem(WHATS_NEW_SEEN_KEY)).toBe(RELEASE_NOTES.id);
+    const savedIds = JSON.parse(localStorage.getItem(WHATS_NEW_SEEN_ITEMS_KEY) || '[]') as string[];
+    expect(savedIds).toContain(nonAndroid[0].id || nonAndroid[0].title);
   });
 
   it('counts as read after five seconds on screen', () => {
