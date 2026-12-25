@@ -1,0 +1,258 @@
+/* ============================================================
+   20-pages/piggy-bank.css — Ống Heo & Quỹ Hẹn Hò Chung
+   Hỗ trợ đồng bộ Nguyên bản + Liquid Glass, Sáng & Tối (<= 400 lines)
+   ============================================================ */
+
+@layer components {
+  /* ── Lối vào gọn trên Trang chủ ── */
+  .p-home-piggy-slot { padding: 0 var(--space-4); }
+
+  .p-home-piggy-strip {
+    width: 100%;
+    margin-top: var(--space-3);
+    padding: 11px 14px;
+    border-radius: var(--radius-lg);
+    border: 1.5px solid var(--border-subtle);
+    background-color: var(--surface-paper);
+    box-shadow: var(--elev-1);
+    color: var(--ink-1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform var(--duration-fast) var(--ease-standard);
+  }
+  .p-home-piggy-strip:active { transform: scale(0.985); }
+  .p-home-piggy-strip__lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .p-home-piggy-strip__icon {
+    width: 38px; height: 38px; border-radius: var(--radius-md);
+    background-color: var(--accent-100); color: var(--accent-700);
+    display: grid; place-items: center; font-size: 18px; flex-shrink: 0;
+  }
+  .p-home-piggy-strip__copy { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+  .p-home-piggy-strip__title {
+    font-family: var(--font-display); font-size: 14.5px; font-weight: 600;
+    color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .p-home-piggy-strip__sub {
+    font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-home-piggy-strip__badge {
+    padding: 4px 10px; border-radius: var(--radius-pill);
+    background-color: var(--accent-100); color: var(--accent-700);
+    font-size: 11.5px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Trang chính /app/piggy-bank ── */
+  .p-piggy {
+    max-width: 500px;
+    margin: 0 auto;
+    width: 100%;
+    min-height: 100dvh;
+    padding: calc(14px + var(--safe-top, 0px)) var(--space-4) calc(114px + var(--safe-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+    overflow-x: clip;
+  }
+
+  .p-piggy-header { display: flex; align-items: center; gap: 10px; }
+  .p-piggy-header__title {
+    flex: 1; min-width: 0; margin: 0;
+    font-family: var(--font-display); font-size: var(--text-lg); font-weight: 600;
+    color: var(--ink-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .p-piggy-celebrate {
+    display: flex; align-items: center; gap: 10px; padding: 11px 14px;
+    border-radius: var(--radius-lg); background-color: var(--color-success-soft);
+    color: var(--color-success); border: 1px solid color-mix(in srgb, var(--color-success) 26%, transparent);
+    font-size: 12.5px; font-weight: 700;
+  }
+  .p-piggy-celebrate[hidden] { display: none; }
+  [data-theme='dark'] .p-piggy-celebrate { background-color: rgba(34, 197, 94, 0.16); color: #86efac; }
+
+  .p-piggy-body { display: flex; flex-direction: column; gap: 12px; }
+
+  /* ── Hero tổng quỹ ── */
+  .p-piggy-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px;
+    padding: 18px 18px 16px;
+    background: linear-gradient(140deg, #4b1430 0%, var(--accent-600) 56%, #df6156 100%);
+    color: #ffffff;
+    border: 2px solid var(--ink-stroke-color);
+    box-shadow: var(--sticker-shadow), var(--elev-3);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .p-piggy-hero__orb { position: absolute; border-radius: 50%; pointer-events: none; }
+  .p-piggy-hero__orb--a { width: 136px; height: 136px; right: -28px; top: -36px; background: rgba(255, 214, 130, 0.34); }
+  .p-piggy-hero__orb--b { width: 96px; height: 96px; left: 42%; bottom: -38px; background: rgba(255, 130, 178, 0.3); }
+
+  .p-piggy-hero__eyebrow {
+    position: relative; display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; font-weight: 600; opacity: 0.94;
+  }
+  .p-piggy-hero__amount {
+    position: relative; font-family: var(--font-display); font-size: clamp(28px, 7.6vw, 34px);
+    font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
+  }
+
+  .p-piggy-split {
+    position: relative; display: flex; flex-direction: column; gap: 6px;
+    padding: 10px 12px; border-radius: 18px;
+    background: rgba(24, 6, 16, 0.32); border: 1px solid rgba(255, 255, 255, 0.22);
+  }
+  .p-piggy-split__labels {
+    display: flex; justify-content: space-between; gap: 8px;
+    font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums;
+  }
+  .p-piggy-split__bar {
+    height: 7px; border-radius: var(--radius-pill); background: rgba(255, 255, 255, 0.24);
+    overflow: hidden; display: flex;
+  }
+  .p-piggy-split__me { height: 100%; background: #ffd88a; transition: width 320ms var(--ease-standard); }
+  .p-piggy-split__partner { height: 100%; flex: 1; background: #ff9ec0; }
+
+  .p-piggy-hero__actions { position: relative; display: flex; gap: 8px; }
+  .p-piggy-hero-btn {
+    flex: 1; min-height: 44px; padding: 0 12px; border-radius: var(--radius-pill);
+    border: 1px solid rgba(255, 255, 255, 0.48); background: rgba(255, 255, 255, 0.2);
+    color: #ffffff; font-size: 13px; font-weight: 700; cursor: pointer;
+    touch-action: manipulation;
+  }
+  .p-piggy-hero-btn--solid { background: #ffffff; color: #8f1040; border-color: #ffffff; }
+
+  /* ── Danh sách Ống heo ── */
+  .p-piggy-list { display: flex; flex-direction: column; gap: 11px; }
+
+  .p-jar-card {
+    padding: 14px; border-radius: var(--radius-xl);
+    border: 2px solid var(--ink-stroke-color); background-color: var(--surface-paper);
+    box-shadow: var(--sticker-shadow-sm), var(--elev-1);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .p-jar-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .p-jar-card__lead { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .p-jar-card__emoji {
+    width: 42px; height: 42px; border-radius: 15px; background-color: var(--accent-50);
+    border: 1px solid color-mix(in srgb, var(--accent-500) 20%, transparent);
+    display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
+  }
+  .p-jar-card__title { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink-1); line-height: 1.25; }
+  .p-jar-card__meta { margin: 2px 0 0; font-size: 11.5px; color: var(--ink-3); }
+
+  .p-jar-pct {
+    padding: 4px 10px; border-radius: var(--radius-pill);
+    background-color: var(--accent-100); color: var(--accent-700);
+    font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .p-jar-pct.is-done { background-color: var(--color-success-soft); color: var(--color-success); }
+  [data-theme='dark'] .p-jar-pct.is-done { background-color: rgba(34, 197, 94, 0.18); color: #86efac; }
+
+  .p-jar-progress { height: 9px; border-radius: var(--radius-pill); background-color: var(--surface-sunken); overflow: hidden; }
+  .p-jar-progress__fill {
+    height: 100%; border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent-500), #ff8f70);
+    transition: width 360ms var(--ease-standard);
+  }
+  .p-jar-progress__fill.is-done { background: linear-gradient(90deg, #16a34a, #22c55e); }
+
+  .p-jar-amounts {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12.5px; font-variant-numeric: tabular-nums;
+  }
+  .p-jar-amounts strong { color: var(--ink-1); font-size: 14px; }
+  .p-jar-amounts span { color: var(--ink-3); }
+
+  .p-jar-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 8px; border-top: 1px dashed var(--border-subtle); font-size: 12px; color: var(--ink-2);
+  }
+  .p-jar-footer__note { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .p-jar-footer__actions { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .p-jar-del-btn {
+    width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border-subtle);
+    background: transparent; color: var(--ink-3); display: grid; place-items: center; cursor: pointer;
+  }
+  .p-jar-del-btn:hover { color: var(--color-danger); }
+
+  /* ── Sổ đi chơi (Khao nhau & Góp đôi) ── */
+  .p-dates-summary {
+    padding: 14px; border-radius: var(--radius-xl);
+    border: 2px solid var(--ink-stroke-color);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--gold-bg) 42%, var(--surface-paper)), var(--surface-paper));
+    box-shadow: var(--sticker-shadow-sm); display: flex; flex-direction: column; gap: 9px;
+  }
+  .p-dates-treats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .p-dates-treat-box {
+    padding: 9px 11px; border-radius: 16px;
+    background-color: var(--surface-elevated); border: 1px solid var(--border-subtle); font-size: 12px;
+  }
+  .p-dates-treat-box strong {
+    display: block; margin-top: 2px; font-size: 15px; color: var(--accent-700);
+    font-variant-numeric: tabular-nums;
+  }
+  .p-dates-gentle { margin: 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
+
+  .p-expense-card {
+    padding: 4px 14px; border-radius: var(--radius-xl);
+    border: 2px solid var(--ink-stroke-color); background-color: var(--surface-paper);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+  .p-expense-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 11px 0; border-bottom: 1px solid var(--border-subtle);
+  }
+  .p-expense-row:last-child { border-bottom: 0; }
+  .p-expense-lead { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .p-expense-badge {
+    width: 34px; height: 34px; border-radius: 50%; background-color: var(--accent-100);
+    color: var(--accent-700); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex-shrink: 0;
+  }
+  .p-expense-copy { min-width: 0; }
+  .p-expense-copy strong {
+    display: block; font-size: 13.5px; color: var(--ink-1);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .p-expense-copy small { display: block; font-size: 11.5px; color: var(--ink-3); }
+  .p-expense-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .p-expense-amt { text-align: right; font-variant-numeric: tabular-nums; }
+  .p-expense-amt b { display: block; font-size: 13.5px; color: var(--ink-1); }
+  .p-expense-tag {
+    display: inline-block; margin-top: 2px; padding: 2px 8px; border-radius: var(--radius-pill);
+    font-size: 10.5px; font-weight: 700;
+  }
+  .p-expense-tag--treat { background-color: var(--accent-50); color: var(--accent-700); }
+  .p-expense-tag--split { background-color: var(--surface-sunken); color: var(--ink-2); }
+
+  /* ── Sheet Form Controls ── */
+  .p-piggy-form { display: flex; flex-direction: column; gap: 10px; }
+  .p-piggy-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .p-piggy-chip {
+    min-height: 36px; padding: 0 12px; border-radius: var(--radius-pill);
+    border: 1px solid var(--border-strong); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-size: 12px; font-weight: 600; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .p-piggy-chip.is-active { border-color: var(--accent-600); background-color: var(--accent-100); color: var(--accent-700); }
+
+  .p-piggy-choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .p-piggy-choice {
+    min-height: 44px; padding: 0 10px; border-radius: 14px;
+    border: 1.5px solid var(--border-subtle); background-color: var(--surface-elevated);
+    color: var(--ink-1); font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .p-piggy-choice[aria-pressed='true'] {
+    border-color: var(--accent-600); background-color: var(--accent-50); color: var(--accent-700);
+  }
+}

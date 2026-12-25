@@ -31,6 +31,7 @@ import { triggerHaptic } from '../ui/haptics';
 import { createVnVenueChip } from '../ui/vn-icon';
 import { createVoicePlayer } from '../ui/voice-player';
 import { renderHomeCountdownStrip } from './countdowns';
+import { renderHomePiggyBanner } from './piggy-bank';
 import { renderHomeRecapNudge } from './recap';
 import { getResolvedTheme, setUiTheme, type UiThemePreference } from '../ui/theme/index';
 import { getCachedThumbObjectUrl, loadMemoryImage, prewarmMemoryThumbs } from '../utils/memory-image-loader';
@@ -968,6 +969,7 @@ export function renderHomePage(): HTMLElement {
   `;
   journeyBanner.addEventListener('click', () => navigate('/app/journey'));
   page.appendChild(journeyBanner);
+  page.appendChild(renderHomePiggyBanner());
 
   // ── 6. Today's Sent Photos ──
   page.appendChild(buildRecentMemoriesSection());

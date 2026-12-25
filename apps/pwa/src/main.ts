@@ -169,6 +169,7 @@ const startRouter = (): void => initRouter({
   '/app/journey': () => import('./pages/love-journey').then(({ renderLoveJourneyPage }) => renderLoveJourneyPage()),
   '/app/bucket-list': () => import('./pages/love-journey').then(({ renderLoveJourneyPage }) => renderLoveJourneyPage()),
   '/app/countdowns': () => import('./pages/countdowns').then(({ renderCountdownsPage }) => renderCountdownsPage()),
+  '/app/piggy-bank': () => import('./pages/piggy-bank').then(({ renderPiggyBankPage }) => renderPiggyBankPage()),
   '/app/recap-album': () => import('./pages/recap-album').then(({ renderRecapAlbumPage }) => renderRecapAlbumPage()),
   '/app/recap': () => import('./pages/recap').then(({ renderRecapPage }) => renderRecapPage()),
 });

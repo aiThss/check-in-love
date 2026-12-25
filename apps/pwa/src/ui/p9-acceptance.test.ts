@@ -20,6 +20,7 @@ import { renderCardPreviewPage } from '../pages/card-preview';
 import { renderCardsStudioPage } from '../pages/cards-studio';
 import { renderTestMailPage } from '../pages/test-mail';
 import { renderPrivacyPage } from '../pages/privacy';
+import { renderPiggyBankPage } from '../pages/piggy-bank';
 
 const PWA_ROOT = path.resolve(__dirname, '../..');
 const SRC_ROOT = path.join(PWA_ROOT, 'src');
@@ -199,6 +200,7 @@ describe('P9 Acceptance Criteria — Hygiene, PWA & Full-App Accessibility', () 
       ['cards-studio', renderCardsStudioPage()],
       ['test-mail', renderTestMailPage()],
       ['privacy', renderPrivacyPage()],
+      ['piggy-bank', renderPiggyBankPage()],
     ];
 
     const unlabeledButtons: string[] = [];

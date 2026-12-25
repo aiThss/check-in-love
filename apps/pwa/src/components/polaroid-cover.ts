@@ -590,7 +590,7 @@ function drawLoveFoil(
   let line = '';
   const maxWidth = cardW - 34;
   ctx.fillStyle = isDark ? '#fff5f8' : '#3a1322';
-  ctx.font = "italic 600 16.5px 'Fraunces', Georgia, serif";
+  ctx.font = "italic 600 16.5px 'Fraunces Variable', 'Be Vietnam Pro', 'Times New Roman', serif";
   words.forEach((word) => {
     const candidate = line ? `${line} ${word}` : word;
     if (line && ctx.measureText(candidate).width > maxWidth && lines.length < 2) {

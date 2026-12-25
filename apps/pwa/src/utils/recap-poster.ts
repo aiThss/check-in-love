@@ -240,7 +240,7 @@ export async function renderRecapPosterBlob(
 
   // Editorial Display Title
   ctx.fillStyle = p.ink;
-  ctx.font = 'italic 700 84px "Fraunces Variable", Georgia, serif';
+  ctx.font = 'italic 700 84px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
   ctx.fillText(truncateText(ctx, data.kind === 'year' ? `Recap ${data.period}` : data.label, contentW), margin, 250);
 
   ctx.fillStyle = p.inkSub;
@@ -322,7 +322,7 @@ export async function renderRecapPosterBlob(
   // Caption & signature inside Polaroid chin
   const topPhoto = data.topPhotos[0];
   ctx.fillStyle = p.polaroidInk;
-  ctx.font = 'italic 600 32px "Fraunces Variable", Georgia, serif';
+  ctx.font = 'italic 600 32px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
   const captionText = topPhoto?.caption?.trim() || `${data.award.emoji} ${data.award.title}`;
   ctx.fillText(truncateText(ctx, `“${captionText}”`, imgW - 12), imgX + 6, imgY + imgH + 50);
 
@@ -411,7 +411,7 @@ export async function renderRecapPosterBlob(
     ctx.fillText(`${stat.index} / ${stat.label}`, cx, cy);
 
     ctx.fillStyle = p.ink;
-    ctx.font = '700 46px "Fraunces Variable", Georgia, serif';
+    ctx.font = '700 46px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
     ctx.fillText(truncateText(ctx, stat.value, cellW - 64), cx, cy + 59);
 
     ctx.fillStyle = p.inkSub;
@@ -433,7 +433,7 @@ export async function renderRecapPosterBlob(
   ctx.font = '700 20px "Be Vietnam Pro", system-ui, sans-serif';
   ctx.fillText('DANH HIỆU KỲ NÀY', margin + 36, sealY + 42);
 
-  ctx.font = '700 36px "Fraunces Variable", Georgia, serif';
+  ctx.font = '700 36px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
   ctx.fillText(truncateText(ctx, `${data.award.emoji}  ${data.award.title}`, contentW - 72), margin + 36, sealY + 92);
 
   ctx.font = '600 24px "Be Vietnam Pro", system-ui, sans-serif';

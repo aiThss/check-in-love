@@ -880,7 +880,7 @@ export async function exportOccasionCardPng(card: OccasionCard): Promise<void> {
 
   // Title
   ctx.fillStyle = card.colors[2];
-  ctx.font = '700 62px "Fraunces", Georgia, serif';
+  ctx.font = '700 62px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
   const titleLines = wrapCanvasLines(ctx, card.title, W - 240).slice(0, 2);
   titleLines.forEach((line, idx) => {
     ctx.fillText(line, W / 2, 415 + idx * 74);
@@ -897,7 +897,7 @@ export async function exportOccasionCardPng(card: OccasionCard): Promise<void> {
 
   // Message
   ctx.fillStyle = '#3d2634';
-  ctx.font = '500 42px "Fraunces", Georgia, serif';
+  ctx.font = '500 42px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
   const msgLines = wrapCanvasLines(ctx, card.message, W - 250).slice(0, 11);
   msgLines.forEach((line, idx) => {
     ctx.fillText(line, W / 2, divY + 86 + idx * 66);
@@ -906,7 +906,7 @@ export async function exportOccasionCardPng(card: OccasionCard): Promise<void> {
   // Signature + Love Seal
   ctx.textAlign = 'left';
   ctx.fillStyle = card.colors[1];
-  ctx.font = 'italic 600 44px "Fraunces", Georgia, serif';
+  ctx.font = 'italic 600 44px "Fraunces Variable", "Be Vietnam Pro", "Times New Roman", serif';
   const sigLines = wrapCanvasLines(ctx, card.signature, W - 460).slice(0, 2);
   sigLines.forEach((line, idx) => {
     ctx.fillText(line, 136, H - 210 + idx * 54);

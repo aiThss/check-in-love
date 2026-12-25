@@ -18,6 +18,7 @@ export interface RealtimeEventData {
     | 'reminder'
     | 'journey.updated'
     | 'countdown.updated'
+    | 'piggy.updated'
     | 'app.update'
     | 'connected';
   version?: string;

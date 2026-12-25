@@ -76,7 +76,7 @@ describe('ui/theme/skin', () => {
 
     const recapOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-recap-slot\s*\{[^}]*\border:\s*(\d+)/);
     const cdOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-cd-slot\s*\{[^}]*\border:\s*(\d+)/);
-    const journeyOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-journey\s*\{[^}]*\border:\s*(\d+)/);
+    const journeyOrder = readOrder(/:root\[data-skin='glass'\]\s+(?:\.p-home-journey|:is\([^)]*\.p-home-journey[^)]*\))\s*\{[^}]*\border:\s*(\d+)/);
     const stageOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-stage\s*\{[^}]*\border:\s*(\d+)/);
     const ctaOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-hero__cta-row\s*\{[^}]*\border:\s*(\d+)/);
     const defaultOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home\s*>\s*\*\s*\{[^}]*\border:\s*(\d+)/);

@@ -16,6 +16,7 @@ import { messageStickerRoutes } from './routes/message-stickers';
 import { messageRoutes } from './routes/messages';
 import { occasionCardRoutes } from './routes/occasion-cards';
 import { passwordResetRoutes } from './routes/password-reset';
+import { piggyBankRoutes } from './routes/piggy-bank';
 import { pushRoutes } from './routes/push';
 import { randomRoutes } from './routes/random';
 import { recapRoutes } from './routes/recap';
@@ -153,6 +154,7 @@ export function createApp(): Hono<HonoAppEnv> {
   api.route('/', checkinRoutes);
   api.route('/', albumRoutes);
   api.route('/', countdownRoutes);
+  api.route('/', piggyBankRoutes);
   api.route('/', messageRoutes);
   api.route('/', messageStickerRoutes);
   api.route('/', chatBackgroundRoutes);

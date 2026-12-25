@@ -561,3 +561,12 @@ Mẫu mỗi mục:
   - **Test (`apps/pwa/src/components/polaroid-cover.test.ts`)**: bổ sung test xác minh thanh đầu thẻ, không có dòng chữ nhắc chạm và nhãn tiếp cận đầy đủ.
 - Kiểm: `npm run lint` ✅ · `polaroid-cover/home/memories/albums/skin/p9-acceptance` ✅ · `npm run build --workspace=apps/pwa` ✅.
 - Dở: không có.
+
+
+## 2026-12-25 12:08 — Fix lỗi font dấu `ồ`/`ố` (Georgia fallback) + Tính năng mới Ống Heo & Quỹ Hẹn Hò Chung (`/app/piggy-bank`) (Antigravity)
+- Làm:
+  - **Fix font tiếng Việt (`00-tokens.css`, `polaroid-cover.ts`, `anniversary-cards.ts`, `recap-poster.ts`)**: loại bỏ `Georgia` khỏi chuỗi fallback `--font-display` & Canvas `ctx.font`, chuẩn hoá tên `'Fraunces Variable', 'Be Vietnam Pro', 'Times New Roman', serif` giúp các chữ `ồ`, `ố`, `ộ`, `ề`, `ế` hiển thị liền khối sắc nét trên mọi trình duyệt Windows/Android/iOS.
+  - **Backend API + D1 (`0009_piggy_bank.sql`, `apps/api/src/routes/piggy-bank.ts`, `app.ts`, `piggy-bank.test.ts`)**: bảng `piggy_jars`, `piggy_contributions`, `piggy_expenses` cô lập chặt theo `couple_id`, chunking D1 `<= 80`, SSE `piggy.updated` + Push nền.
+  - **PWA (`/app/piggy-bank`: `api/piggy-bank.ts`, `pages/piggy-bank.ts`, `styles/20-pages/piggy-bank.css`, `home.ts`, `profile.ts`, `main.ts`, `events.ts`, `glass-pages.css`, `piggy-bank.test.ts`)**: dựng đúng giao diện đã duyệt với 2 tab `Ống heo` / `Sổ đi chơi`, gợi ý từ Đếm ngược hẹn hò, chế độ `Khao người yêu ♥` & `Góp đôi 50/50`, gắn lối vào trên Trang chủ & Hồ sơ, tương thích cả `Nguyên bản` và `Liquid Glass` (Sáng/Tối).
+- Kiểm: `npm run lint` ✅ · API + PWA unit tests (`piggy-bank.test.ts`, `p9-acceptance.test.ts`, `skin.test.ts`, `home.test.ts`, `profile.test.ts`) ✅ · `build` API & PWA ✅.
+- Dở: không có.

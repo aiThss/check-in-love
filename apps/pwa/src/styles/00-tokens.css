@@ -111,7 +111,7 @@
 
     /* ── Typography Scale ──────────────────────────────────────── */
     --font-sans: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-    --font-display: 'Fraunces Variable', 'Iowan Old Style', Georgia, serif;
+    --font-display: 'Fraunces Variable', 'Be Vietnam Pro', 'Times New Roman', serif;
     --text-xs: 0.75rem;    /* 12px */
     --text-sm: 0.8125rem;  /* 13px */
     --text-base: 0.9375rem;/* 15px */

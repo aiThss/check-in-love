@@ -724,8 +724,16 @@ export function renderProfilePage(): HTMLElement {
 
     locationCard.append(locHead, locationPicker.element, locActions);
 
+    const piggyRow = createListRow({
+      title: 'Ống heo & Quỹ hẹn hò',
+      subtitle: 'Cùng góp quỹ chuyến đi và ghi nhanh buổi hẹn',
+      leadingIcon: 'anniversary',
+      chevron: true,
+      onClick: () => navigate('/app/piggy-bank'),
+    });
+
     settingsContainer.appendChild(
-      buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, cardsRow, recapRow]), bdayCard, locationCard),
+      buildSection('Hồ sơ & Kỷ niệm', createListGroup([editRow, journeyRow, piggyRow, cardsRow, recapRow]), bdayCard, locationCard),
     );
 
     // ── Section 2: Giao diện (Theme + Free Accent Picker + Reduced Motion) ──
