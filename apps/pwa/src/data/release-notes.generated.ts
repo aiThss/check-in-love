@@ -4,18 +4,31 @@ import type { ReleaseNotes } from './release-notes';
 
 export const GENERATED_RELEASE_NOTES: ReleaseNotes = /* @release-notes-json:start */
 {
-  "id": "2026-12-25-ea32534",
-  "dateLabel": "25/12/2026",
-  "publishedAt": "2026-12-25T06:15:29+00:00",
+  "id": "2026-12-26-aed47b3",
+  "dateLabel": "26/12/2026",
+  "publishedAt": "2026-12-26T00:11:23+07:00",
   "teaser": "Ống heo, lớp cào mới, album & ảnh",
   "items": [
+    {
+      "id": "aed47b3:trailer",
+      "icon": "gift",
+      "title": "Ống heo VietQR chung & Tự động cộng quỹ",
+      "body": "Hỗ trợ ống góp tự do không giới hạn mục tiêu, nhập nhanh số tiền mở app ngân hàng qua VietQR (có QR offline) và tự động cộng quỹ qua Webhook hoặc đọc thông báo trên Android APK…",
+      "commitHash": "aed47b3",
+      "publishedAt": "2026-12-26T00:11:23+07:00",
+      "category": "feature",
+      "cta": {
+        "label": "Mở ống heo",
+        "route": "/app/piggy-bank"
+      }
+    },
     {
       "id": "ea32534:trailer",
       "icon": "gift",
       "title": "Ống heo kết nối Quỹ MoMo",
       "body": "Thêm nhanh ống heo từ link Quỹ MoMo, mở app MoMo chuyển tiền thật, tự nhắc ghi sổ khi quay lại và hỗ trợ sửa ống hoặc hoàn tác lượt bỏ ống.",
       "commitHash": "ea32534",
-      "publishedAt": "2026-12-25T06:15:29+00:00",
+      "publishedAt": "2026-12-25T06:15:29Z",
       "category": "feature",
       "cta": {
         "label": "Mở ống heo",
