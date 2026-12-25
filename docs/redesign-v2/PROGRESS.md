@@ -547,3 +547,8 @@ Mẫu mỗi mục:
   - **Test (`apps/pwa/src/ui/theme/skin.test.ts`)**: thêm test khoá thứ tự các mục Home, hình dáng pill của `.p-album-chip` và phạm vi cô lập `:root[data-skin='glass']`.
 - Kiểm: `npm run lint` ✅ (0 lỗi) · `skin.test.ts` + `p9-acceptance.test.ts` + `home/memories/albums/recap/countdowns` ✅ · `npm run build --workspace=apps/pwa` ✅ · `git diff --stat -- apps/api packages` rỗng ✅.
 - Dở: không có.
+
+## 2026-12-25 — "Có gì mới" trên Trang chủ (Claude Code)
+- Làm: nút hộp quà + chấm số, thẻ nhỏ, bảng 4 mục (mục camera chỉ hiện trên Android); "Bật thử" mở Hồ sơ và làm nổi ô Kiểu giao diện; theme Liquid Glass có luật riêng trong `styles/30-skins/glass-whats-new.css`.
+- Kiểm: `whats-new.test.ts` 8/8; `npm test` 327/328 (chỉ test CSP fail do CRLF có sẵn trên Windows); lint 0 lỗi; build PWA; xem ở 375px (sáng, tối, Liquid Glass).
+- Dở: chưa thử trên điện thoại thật.
