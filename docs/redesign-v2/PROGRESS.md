@@ -538,3 +538,12 @@ Mẫu mỗi mục:
   - **Check-in-Love Recap 1 năm qua (`routes/recap.ts`, `api/recap.ts`, `utils/yearly-recap.ts`, `pages/recap.ts`, `utils/recap-poster.ts`, `pages/memories-albums.ts`, `pages/memories.ts`, `styles/20-pages/recap-archive.css`, `session.ts`)**: thêm lịch VN tự bật từ `19/12/2026 – 31/12/2026` và `15/12 – 31/12` từ 2027+, biểu đồ nhịp 12 tháng, lưu tự động qua `POST/GET /api/recap/saved` (`system_kv`) + `localStorage` ngay khi xem hết thẻ 6, và hiển thị mục **`Recap`** (`Recap 20xx`) ngay bên cạnh nút **`+ Tạo album`** trong Kỷ niệm.
 - Kiểm: 7/7 suite liên quan (**26/26 test**, gồm `p9-acceptance.test.ts` & test lịch 19/12/2026 + 15–31/12/2027+) pass ✅ · `npm run lint` (0 lỗi) ✅ · `build` API & PWA ✅.
 - Dở: không có.
+
+
+## 2026-12-25 11:05 — Tinh chỉnh thứ tự Trang chủ & Pill Album ảnh Kỷ niệm ở theme Liquid Glass (Antigravity)
+- Làm:
+  - **Home (`apps/pwa/src/styles/30-skins/glass-pages.css`)**: đổi thứ tự CSS Grid chỉ cho `:root[data-skin='glass']` ngay dưới thanh Header đầu trang thành: **Recap** (`order: 1`) → **Lên lịch hẹn** (`order: 2`) → **Bản đồ hẹn hò & Điều ước** (`order: 3`) → **Khung ảnh người ấy** (`order: 5`) → **2 nút Gửi khoảnh khắc / Nhắn tin** (`order: 6`) → **Nhật ký hôm nay** (`order: 7`); chuẩn hoá bo góc `22px` và khử margin kép trong Grid.
+  - **Kỷ niệm (`apps/pwa/src/styles/30-skins/{glass-base,glass-pages}.css`)**: chuyển thanh `.p-album-chip` ở Liquid Glass từ ô vuông `78×78px` sang dạng viên thuốc ngang (`--radius-pill`, ảnh thumb tròn `24px`) như bản Nguyên bản nhưng giữ chất liệu Liquid Glass (`--lq-tint`, `--lq-rim`, `--lq-filter`, active gradient, biến thể `+ Tạo album` & `Recap` cho cả Sáng/Tối).
+  - **Test (`apps/pwa/src/ui/theme/skin.test.ts`)**: thêm test khoá thứ tự các mục Home, hình dáng pill của `.p-album-chip` và phạm vi cô lập `:root[data-skin='glass']`.
+- Kiểm: `npm run lint` ✅ (0 lỗi) · `skin.test.ts` + `p9-acceptance.test.ts` + `home/memories/albums/recap/countdowns` ✅ · `npm run build --workspace=apps/pwa` ✅ · `git diff --stat -- apps/api packages` rỗng ✅.
+- Dở: không có.

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const startGlassSkin = vi.fn();
@@ -59,5 +61,45 @@ describe('ui/theme/skin', () => {
     });
     await expect(setUiSkin('glass')).resolves.toBe(false);
     expect(isGlassSkinActive()).toBe(false);
+  });
+
+  it('orders Home sections as Recap -> Countdown -> Journey -> Partner Stage -> CTAs -> Recent and renders Memories album chips as Liquid Glass pills only in glass skin', () => {
+    const skinsDir = path.resolve(__dirname, '../../styles/30-skins');
+    const glassBase = fs.readFileSync(path.join(skinsDir, 'glass-base.css'), 'utf8');
+    const glassPages = fs.readFileSync(path.join(skinsDir, 'glass-pages.css'), 'utf8');
+
+    const readOrder = (selectorPattern: RegExp): number => {
+      const match = glassPages.match(selectorPattern);
+      expect(match, `Missing order rule for ${selectorPattern}`).not.toBeNull();
+      return Number(match![1]);
+    };
+
+    const recapOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-recap-slot\s*\{[^}]*\border:\s*(\d+)/);
+    const cdOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-cd-slot\s*\{[^}]*\border:\s*(\d+)/);
+    const journeyOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-journey\s*\{[^}]*\border:\s*(\d+)/);
+    const stageOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-stage\s*\{[^}]*\border:\s*(\d+)/);
+    const ctaOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home-hero__cta-row\s*\{[^}]*\border:\s*(\d+)/);
+    const defaultOrder = readOrder(/:root\[data-skin='glass'\]\s+\.p-home\s*>\s*\*\s*\{[^}]*\border:\s*(\d+)/);
+
+    expect(recapOrder).toBeLessThan(cdOrder);
+    expect(cdOrder).toBeLessThan(journeyOrder);
+    expect(journeyOrder).toBeLessThan(stageOrder);
+    expect(stageOrder).toBeLessThan(ctaOrder);
+    expect(ctaOrder).toBeLessThan(defaultOrder);
+
+    // Every CSS rule header in glass-pages.css is strictly scoped to :root[data-skin='glass']
+    const stripped = glassPages.replace(/\/\*[\s\S]*?\*\//g, '');
+    const ruleHeaders = [...stripped.matchAll(/(?:^|[{}])\s*([^{}@]+?)\s*\{/g)].map((m) =>
+      m[1]!.replace(/\s+/g, ' ').trim(),
+    );
+    expect(ruleHeaders.length).toBeGreaterThan(20);
+    expect(ruleHeaders.filter((sel) => !sel.startsWith(":root[data-skin='glass']"))).toEqual([]);
+
+    // Memories album chips use Liquid Glass pill shape, not 78x78 square cover tiles
+    expect(glassBase).toContain('.p-album-chip');
+    expect(glassPages).toMatch(/:root\[data-skin='glass'\]\s+\.p-album-chip\s*\{[^}]*border-radius:\s*var\(--radius-pill\)/);
+    expect(glassPages).toMatch(/:root\[data-skin='glass'\]\s+\.p-album-chip__thumb\s*\{[^}]*border-radius:\s*50%/);
+    expect(glassPages).not.toContain('width: 78px');
+    expect(glassPages).not.toContain('height: 78px');
   });
 });

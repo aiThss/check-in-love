@@ -75,6 +75,8 @@
     .c-icon-btn:not(.c-icon-btn--accent, .c-icon-btn--ghost, .c-icon-btn--sticker),
     .messages-header-action-btn,
     .p-albums-select-toggle,
+    .p-album-chip,
+    .p-album-active-bar,
     .p-memories-month-pill,
     .c-segmented,
     .c-glass-group.has-thumb

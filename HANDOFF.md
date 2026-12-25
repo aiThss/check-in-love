@@ -1,5 +1,5 @@
 # HANDOFF — Check IN Love (Redesign v2)
-Updated: 2026-12-23 bởi Antigravity
+Updated: 2026-12-25 bởi Antigravity
 
 ## 0. Câu dán cho AI mới
 "Đọc HANDOFF.md ở gốc repo + docs/redesign-v2/REPORT.md + docs/redesign-v2/PROGRESS.md, chạy `git status` và `git log -5` để nắm toàn bộ trạng thái dự án."
@@ -171,6 +171,10 @@ Yêu cầu phụ: "tôi cần thêm 1 cái log hay gì đó để nếu bạn h�
   - Chưa đo độ mượt trên máy thật. Lỗi có sẵn ở Nguyên bản, chưa sửa: `.c-nav` mang `view-transition-name` nên thanh dưới không làm mờ nền.
   - Sửa ở cả hai theme theo yêu cầu user: ảnh kỷ niệm mở to (`polaroid-cover`, dùng ở Home/Kỷ niệm/Recap/ảnh kỷ niệm trích trong chat) luôn vuông 1:1, bỏ `fitStageToImage`; ảnh gửi trong Chat vẫn đủ khổ (`message-image-viewer`). Poster Recap 9:16 (`utils/recap-poster.ts`) và bản xem trước dùng ảnh vuông 700×700, khối số liệu và danh hiệu thu gọn. Thẻ địa điểm trên bản đồ: ảnh bìa vuông cạnh trạng thái/khu vực/ngày ghé, thẻ nằm trên ghim (`z-index: 35`), chạm địa điểm thì `easeToPlace` đưa ghim lên phần bản đồ phía trên thẻ. Home: bỏ class cũ `checkin-card-overlay` để chữ mô tả nằm dưới ảnh.
   - Android nâng lên `v0.0.8` (`versionCode = 8`) để `android-patch-release.yml` phát hành: lần chạy của `bf68a49` và `f5da260` bị bỏ qua vì release `v0.0.7` đã có. **Đổi `apps/android/app/src/**` thì phải tăng `versionCode` + `versionName` trong cùng commit.**
+- **Tinh chỉnh bố cục Home & Pill Album ảnh Kỷ niệm cho riêng theme Liquid Glass (2026-12-25, Antigravity)**:
+  - **Thứ tự các mục trên Trang chủ (`styles/30-skins/glass-pages.css`)**: chỉ áp dụng khi `:root[data-skin='glass']` (giữ nguyên 100% theme `Nguyên bản`), sắp xếp ngay dưới Header đầu trang theo đúng thứ tự: **Recap** (`.p-home-recap-slot`, `order: 1`) → **Lên lịch hẹn** (`.p-home-cd-slot`, `order: 2`) → **Bản đồ hẹn hò & Điều ước** (`.p-home-journey`, `order: 3`) → *(thẻ thông báo đẩy `order: 4` nếu có)* → **Khung ảnh check-in mới nhất của người ấy** (`.p-home-section-head` + `.p-home-stage`, `order: 5`) → **2 nút `Gửi khoảnh khắc` & `Nhắn tin`** (`.p-home-hero__cta-row`, `order: 6`) → **Nhật ký hôm nay** (`.p-home-recent`, `order: 7`), đồng bộ bo góc `22px` và khoảng cách đều không cộng dồn margin trong CSS Grid.
+  - **Danh sách Album ảnh ở Kỷ niệm dạng viên Liquid Glass (`styles/30-skins/{glass-base,glass-pages}.css`)**: bỏ ô bìa vuông `78×78px`, chuyển `.p-album-chip` về dạng viên thuốc ngang (`border-radius: var(--radius-pill)`, ảnh đại diện tròn `24×24px`, icon địa danh + tên + số lượng inline như `Nguyên bản`) nhưng mang vật liệu kính mờ Liquid Glass (`--lq-tint`, `--lq-line`, `--lq-rim`, `backdrop-filter: var(--lq-filter)`, trạng thái active gradient hồng phát sáng, biến thể `+ Tạo album` viền nét đứt kính & `Recap` kính hổ phách-hồng cho cả Sáng/Tối, tự tắt blur khi bật `reduced-motion`).
+  - Kiểm chứng: mở rộng `apps/pwa/src/ui/theme/skin.test.ts` + pass `p9-acceptance.test.ts` (`glass-pages.css` 375 dòng <= 400, 0 `!important`) + `npm run lint` + `npm run build --workspace=apps/pwa`.
 
 ## 2. Trạng thái hiện tại
 - **Toàn bộ P0 → P9, Phase A–D, Emoji Picker #477, Shared Countdown, Wrapped `/app/recap`, Voice Whisper (Native Android + Web), và hệ thống cập nhật Real-time + R2 APK Mirror (`v0.0.6`) đã hoàn thành 100%.**
