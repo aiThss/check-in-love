@@ -19,6 +19,7 @@ import { MOOD_ICON_LOOKUP, createReactionTray } from '../ui/reactions';
 import { refreshIconMarkup, setRefreshButtonLoading } from '../components/refresh-icon';
 import { smilePlusIconMarkup } from '../components/smile-plus-icon';
 import { openPolaroidCoverModal } from '../components/polaroid-cover';
+import { createWhatsNewEntry } from '../ui/whats-new';
 import { createReplyToggle, getReplyPagePath } from '../components/reply-toggle';
 import { createMessage } from '../api/messages';
 import { icon, iconMarkup, type IconName } from '../ui/icons/icons';
@@ -865,9 +866,10 @@ export function renderHomePage(): HTMLElement {
     void loadCheckin(true, true);
   });
 
-  rightActions.append(themeBtn, refreshBtn);
+  const whatsNew = createWhatsNewEntry();
+  rightActions.append(whatsNew.button, themeBtn, refreshBtn);
   topBar.append(brandWrap, rightActions);
-  page.appendChild(topBar);
+  page.append(topBar, whatsNew.card);
 
   // Live sync streak & theme icon from store
   const unsubStore = store.subscribe?.((nextState) => {

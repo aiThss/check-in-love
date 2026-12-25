@@ -1,0 +1,10 @@
+/*
+   30-skins/glass-whats-new.css — "Có gì mới" trên Home (theme Liquid Glass)
+   Thẻ nằm ngay dưới đầu trang. Hàng đầu chỉ đủ chỗ cho hai nút, nên khi còn tin chưa đọc thì
+   hộp quà thế chỗ nút Làm mới (vẫn kéo xuống để làm mới được); đọc xong thì hộp quà ẩn đi.
+*/
+@layer skin {
+  :root[data-skin='glass'] .p-home > .c-whats-new-card { order: 0; margin: 10px 0 0; }
+  :root[data-skin='glass'] .p-home-actions:has(.c-whats-new-btn.has-new) > [aria-label='Làm mới'] { display: none; }
+  :root[data-skin='glass'] .c-whats-new-btn:not(.has-new) { display: none; }
+}

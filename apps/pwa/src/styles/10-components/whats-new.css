@@ -1,0 +1,173 @@
+/* ============================================================
+   10-components/whats-new.css — Hộp quà, thẻ nhỏ và bảng "Có gì mới"
+   ============================================================ */
+
+@layer components {
+  /* ── Hộp quà trên thanh đầu Trang chủ ───────────────────── */
+  .c-whats-new-btn__badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--surface-paper);
+    border-radius: var(--radius-pill);
+    background: var(--accent-600);
+    color: var(--accent-on-solid);
+    font: 700 11px/1 var(--font-sans);
+    pointer-events: none;
+  }
+
+  .c-whats-new-btn.has-new svg {
+    transform-origin: 50% 80%;
+    animation: c-whats-new-wiggle 3.2s ease-in-out 0.6s 3;
+  }
+
+  @keyframes c-whats-new-wiggle {
+    0%, 78%, 100% { transform: rotate(0); }
+    82% { transform: rotate(-14deg); }
+    87% { transform: rotate(11deg); }
+    92% { transform: rotate(-6deg); }
+    96% { transform: rotate(3deg); }
+  }
+
+  /* ── Thẻ nhỏ dưới thanh đầu ─────────────────────────────── */
+  .c-whats-new-card {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 var(--space-4) var(--space-3);
+    padding-right: 4px;
+    border: 1.5px solid var(--accent-300);
+    border-radius: 18px;
+    background: var(--surface-elevated);
+    box-shadow: var(--elev-2);
+  }
+
+  .c-whats-new-card[hidden] { display: none; }
+
+  .c-whats-new-card__open {
+    flex: 1;
+    min-width: 0;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 4px 8px 12px;
+    border: 0;
+    background: none;
+    color: var(--ink-1);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .c-whats-new-card__text { display: flex; flex-direction: column; min-width: 0; }
+  .c-whats-new-card__text strong { font-size: 14px; }
+
+  .c-whats-new-card__text span {
+    overflow: hidden;
+    color: var(--ink-3);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .c-whats-new-card__go {
+    flex: none;
+    margin-left: auto;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-600);
+    color: var(--accent-on-solid);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .c-whats-new__tile {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 13px;
+    background: var(--accent-100);
+    color: var(--accent-700);
+  }
+
+  [data-theme='dark'] .c-whats-new__tile { background: var(--surface-subtle); }
+
+  /* ── Nội dung bảng ──────────────────────────────────────── */
+  /* Nền đặc để dòng ngày và nút dính trên/dưới không thành hai dải lệch màu. */
+  .c-sheet.c-whats-new-sheet { background: var(--surface-paper); }
+
+  .c-whats-new__head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding-bottom: 2px;
+    background: var(--surface-paper);
+  }
+
+  .c-whats-new__status { margin: 0 0 8px; color: var(--ink-3); font-size: 12px; }
+
+  .c-whats-new__track {
+    height: 3px;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--border-subtle);
+  }
+
+  .c-whats-new__track i {
+    display: block;
+    height: 100%;
+    background: var(--accent-600);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+
+  .c-whats-new.is-read .c-whats-new__track i { background: var(--color-success); }
+
+  .c-whats-new__list { margin: 0; padding: 4px 0 0; list-style: none; }
+  .c-whats-new__item { display: flex; gap: 12px; padding: 12px 0; }
+  .c-whats-new__item + .c-whats-new__item { border-top: 1px solid var(--border-subtle); }
+  .c-whats-new__item h3 { margin: 0 0 2px; font: 700 14.5px/1.35 var(--font-sans); }
+  .c-whats-new__item p { margin: 0; color: var(--ink-2); font-size: 13px; line-height: 1.5; }
+  .c-whats-new__item small { display: block; margin-top: 4px; color: var(--ink-3); font-size: 11.5px; }
+
+  .c-whats-new__cta {
+    min-height: 44px;
+    margin: 2px 0 -6px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-700);
+    font: 700 13px var(--font-sans);
+    cursor: pointer;
+  }
+
+  [data-theme='dark'] .c-whats-new__cta { color: var(--accent-300); }
+
+  .c-whats-new__foot {
+    position: sticky;
+    bottom: 0;
+    padding-top: 8px;
+    background: var(--surface-paper);
+  }
+
+  /* Đích của nút "Bật thử" trong Hồ sơ. */
+  .is-whats-new-target {
+    outline: 3px solid var(--accent-500);
+    outline-offset: 4px;
+    border-radius: var(--radius-pill);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .c-whats-new-btn.has-new svg { animation: none; }
+  }
+
+  [data-reduced-motion='on'] .c-whats-new-btn.has-new svg { animation: none; }
+}

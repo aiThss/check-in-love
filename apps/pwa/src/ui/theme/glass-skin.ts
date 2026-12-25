@@ -10,6 +10,7 @@ import '../../styles/30-skins/glass-base.css';
 import '../../styles/30-skins/glass-pages.css';
 import '../../styles/30-skins/glass-forms.css';
 import '../../styles/30-skins/glass-chat.css';
+import '../../styles/30-skins/glass-whats-new.css';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const FILTER_ID = 'cil-glass-edge';

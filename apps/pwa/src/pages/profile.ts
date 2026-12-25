@@ -823,6 +823,7 @@ export function renderProfilePage(): HTMLElement {
     });
     motionRow.appendChild(motionSwitch.element);
 
+    skinSeg.element.dataset.whatsNewTarget = 'skin';
     appearanceCard.append(skinHeader, skinSeg.element, themeHeader, themeSeg.element, accentHeader, accentPicker.element, motionRow);
     settingsContainer.appendChild(buildSection('Giao diện', appearanceCard));
 
